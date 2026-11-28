@@ -39,12 +39,21 @@ def test_command_pass_and_numeric_stdout(tmp_path: Path):
     assert r.passed and r.measured == 0.997
 
 
-def test_command_failure_blocks(tmp_path: Path):
+def test_command_failure_without_a_measure_is_unknown(tmp_path: Path):
+    """A failed command that printed nothing measured nothing, whatever the
+    target. Reading it as 0.0 would fabricate a failure that reads like a real
+    one: for a ">=0.95" coverage target a broken instrument would record 0.0
+    coverage instead of "cannot see". An objective that means 0 must print 0.
+    """
     ctx = EvaluationContext(project_path=tmp_path, allowlist={PY})
-    r = DEFAULT_EVALUATOR.evaluate(
-        obj(command=[PY, "-c", "raise SystemExit(2)"]), ctx
-    )
-    assert not r.passed and r.measured == 0.0
+    for target in (">=1", ">=0.95", "<=0", "==1", "!=0"):
+        r = DEFAULT_EVALUATOR.evaluate(
+            obj(command=[PY, "-c", "raise SystemExit(2)"], target=target), ctx
+        )
+        assert not r.passed, target
+        assert r.measured is None, target
+        assert r.state == "unknown", target
+        assert "no_measure" in r.detail and "exit=2" in r.detail, target
 
 
 def test_non_allowlisted_objective_blocked_not_crashed(tmp_path: Path):
@@ -84,6 +93,17 @@ def test_failed_count_with_a_measure_keeps_it(tmp_path: Path):
         obj(command=[PY, "-c", "print(3); raise SystemExit(1)"], target="<=0"), ctx
     )
     assert r.measured == 3.0 and r.state == "failed" and "no_measure" not in r.detail
+
+
+def test_failed_command_that_prints_zero_is_believed(tmp_path: Path):
+    """The other direction: a command that reports 0.0 and then fails has
+    measured 0.0 — a real zero is a measurement, not an unknown."""
+    ctx = EvaluationContext(project_path=tmp_path, allowlist={PY})
+    r = DEFAULT_EVALUATOR.evaluate(
+        obj(command=[PY, "-c", "print(0.0); raise SystemExit(1)"], target=">=0.95"), ctx
+    )
+    assert r.measured == 0.0 and r.state == "failed"
+    assert not r.passed and not r.target_met and "no_measure" not in r.detail
 
 
 def test_stderr_detail_cap_defaults_to_200_and_is_configurable(tmp_path: Path):

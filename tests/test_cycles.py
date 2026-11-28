@@ -86,10 +86,13 @@ def test_objective_failure_drives_proposals(engine, enabled, svc, tmp_path):
                member_profiles=["coder", "qa"], autonomy_level=3)
     repo = make_repo(tmp_path / "r")
     wire_repo(svc, enabled, repo)
-    # failing high-severity objective
+    # failing high-severity objective. It prints its measure (0) before failing:
+    # a command that fails without printing a number measured nothing, and
+    # "measured nothing" is unknown — which fail-closes proposals (see the
+    # companion test below), so a proposable failure must carry a number.
     svc.add_objective(enabled, name="ci", evaluator_type="command",
                       target=">=1", severity="high",
-                      command=["python3", "-c", "raise SystemExit(1)"])
+                      command=["python3", "-c", "print(0); raise SystemExit(1)"])
     proposals = []
 
     def proposer(pid, verdict, results, cycle_id):
@@ -127,6 +130,28 @@ def test_crashed_count_objective_is_unknown_not_healthy(engine, enabled, svc, tm
     assert objective["target_met"] is False
     assert r["health"]["state"] == "unknown"
     assert r["initiatives"] == []
+
+
+def test_unmeasurable_high_objective_is_unknown_and_proposes_nothing(engine, enabled, svc, tmp_path):
+    """The ">=" twin of the crashed-count test above: a high-severity command
+    objective that fails without printing a number is unknown, not 0.0. It is
+    the same rule (a legitimate zero must be printed), and it fail-closes
+    proposals — an objective whose instrument is blind must not read as a
+    measured failure that someone can act on."""
+    svc.enable(enabled, mission="keep CI green", lead_profile="lead",
+               member_profiles=["coder"], autonomy_level=3)
+    wire_repo(svc, enabled, make_repo(tmp_path / "r"))
+    svc.add_objective(enabled, name="coverage", evaluator_type="command",
+                      target=">=0.95", severity="high",
+                      command=["python3", "-c", "raise SystemExit(2)"])
+    engine.proposal_fn = lambda *a: [{"title": "Should never be created", "rationale": "x"}]
+    r = engine.run_cycle(enabled)
+    [objective] = r["objectives"]
+    assert objective["measured"] is None and objective["state"] == "unknown"
+    assert objective["passed"] is False and objective["target_met"] is False
+    assert r["health"]["state"] == "unknown"
+    assert r["initiatives"] == []
+    assert r["mutation_blocked_reason"] == "fail-closed: health=unknown"
 
 
 def test_cycle_uses_the_project_objective_detail_cap(engine, enabled, svc, tmp_path):

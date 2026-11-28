@@ -5,8 +5,10 @@ Targets use a small, strict comparison grammar:
 The measured value is:
 - command evaluator: exit code 0 => 1.0 else 0.0 (unless the command's stdout
   ends with a single float on the last line — then that float is the measure).
-  A non-zero exit with no printed number is unknown (None) instead of 0.0 when
-  0.0 would meet the target: a crashed counter must never read as "0 found";
+  A non-zero exit with no printed number measured nothing — the command either
+  crashed or refused — so the measure is unknown (None) for every target, not
+  zero: a crashed counter must never read as "0 found", and a legitimate 0 has
+  to be printed to be believed;
 - manual evaluator: the recorded status passed with evidence.
 
 Command evaluators ALWAYS run through security.allowlist.run_allowlisted.
@@ -240,11 +242,13 @@ class ObjectiveEvaluator:
                 return float(m.group(0))
         if result.ok:
             return 1.0
-        # A failed command that printed no number measured nothing. Reading it
-        # as 0.0 is safe only when 0.0 fails the target (exit-code objectives
-        # such as ">=1"); for a count target such as "<=0" it would read as
-        # "nothing found", so the measure is unknown instead.
-        return None if _compare(0.0, target) else 0.0
+        # A failed command that printed no number measured nothing: it either
+        # crashed or refused. Reading it as 0.0 fabricates a measurement, and
+        # because 0.0 fails every ">=" target it fabricates the *worst* one —
+        # a broken coverage instrument records zero coverage, indistinguishable
+        # in the snapshot from a fleet that really earned none. A legitimate
+        # zero has to be printed to be believed.
+        return None
 
 
 DEFAULT_EVALUATOR = ObjectiveEvaluator()
