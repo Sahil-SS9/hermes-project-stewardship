@@ -148,3 +148,83 @@ def test_pm0111_verified_human_can_administer_membership(tmp_path):
         assert "octacon" in slugs
     finally:
         store.close()
+
+
+def _enabled_with_member(store):
+    StewardshipService(store).enable(
+        "demo", mission="m", lead_profile="sahil", member_profiles=["octacon"]
+    )
+
+
+def test_settings_patch_accepts_echoed_membership_fields(tmp_path):
+    """The settings form POSTs the project it read back, membership included.
+
+    Echoing the stored lead/members must not be read as a membership change:
+    the PATCH is accepted and the settings it carries are persisted.
+    """
+    client, store = _client(tmp_path)
+    try:
+        _enabled_with_member(store)
+        before = client.get("/stewardship/v1/projects/demo/settings", headers=AUTH).json()
+        owner = before["owner"]
+        assert owner["lead_profile"] == "sahil"
+        assert owner["member_profiles"] == ["octacon"]
+
+        r = client.patch(
+            "/stewardship/v1/projects/demo/settings",
+            json={
+                "mission": "m",
+                "lead_profile": owner["lead_profile"],
+                "member_profiles": owner["member_profiles"],
+                "autonomy_level": 3,
+                "verification_policy": {"max_open_initiatives": 5},
+                "release_policy": {"soak_hours": 24},
+                "notification_policy": {"severity_threshold": "medium", "digest": "daily"},
+            },
+            headers=AUTH,
+        )
+        assert r.status_code == 200, r.text
+
+        after = client.get("/stewardship/v1/projects/demo/settings", headers=AUTH).json()
+        assert after["autonomy_level"] == 3
+        assert after["policies"]["verification"]["max_open_initiatives"] == 5
+        assert after["policies"]["release"]["soak_hours"] == 24
+        assert after["policies"]["notification"]["digest"] == "daily"
+        # Membership is untouched by the settings route.
+        assert after["owner"]["lead_profile"] == "sahil"
+        assert after["owner"]["member_profiles"] == ["octacon"]
+    finally:
+        store.close()
+
+
+def test_settings_patch_still_refuses_a_membership_change(tmp_path):
+    """A real membership change keeps the 409 and its wording, whatever else it carries."""
+    client, store = _client(tmp_path)
+    try:
+        _enabled_with_member(store)
+        detail = ("settings PATCH cannot change lead_profile or member_profiles;"
+                  " use membership authority endpoints")
+
+        lead = client.patch(
+            "/stewardship/v1/projects/demo/settings",
+            json={"lead_profile": "someone-else", "autonomy_level": 3},
+            headers=AUTH,
+        )
+        assert lead.status_code == 409
+        assert lead.json()["error"]["message"] == detail
+
+        roster = client.patch(
+            "/stewardship/v1/projects/demo/settings",
+            json={"member_profiles": ["octacon", "third"], "autonomy_level": 3},
+            headers=AUTH,
+        )
+        assert roster.status_code == 409
+        assert roster.json()["error"]["message"] == detail
+
+        # Neither refused PATCH left a settings change behind.
+        after = client.get("/stewardship/v1/projects/demo/settings", headers=AUTH).json()
+        assert after["autonomy_level"] == 0
+        assert after["owner"]["lead_profile"] == "sahil"
+        assert after["owner"]["member_profiles"] == ["octacon"]
+    finally:
+        store.close()
