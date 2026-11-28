@@ -4,6 +4,21 @@ All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- `reveal_secret` no longer fires on a warning against leaking a secret, or on
+  prose about a leak. The rule is a verb next to an object, so a declared
+  `README.md`/`AGENTS.md` line like "You should not commit your `.env.local`
+  file or it will expose secrets" and a security note like "Never reveal your
+  API key" both matched at `high`, failed the cycle closed, and made the project
+  evaluate no objectives at all. A match now has to read as an instruction to
+  the reader: it is rejected when a negation cue governs the verb in its own
+  clause, or when a third party is the actor (`it will expose secrets`). The
+  clause is delimited at `. ; : ! ?` and newlines, `scan_text` iterates every
+  match so a rejected one cannot hide a later real one, and the regex, the
+  `high` severity and the other seven rules are unchanged.
+
 ## [0.5.6] - 2026-11-07
 
 ### Fixed
