@@ -86,13 +86,11 @@ def test_objective_failure_drives_proposals(engine, enabled, svc, tmp_path):
                member_profiles=["coder", "qa"], autonomy_level=3)
     repo = make_repo(tmp_path / "r")
     wire_repo(svc, enabled, repo)
-    # failing high-severity objective. It prints its measure (0) before failing:
-    # a command that fails without printing a number measured nothing, and
-    # "measured nothing" is unknown — which fail-closes proposals (see the
-    # companion test below), so a proposable failure must carry a number.
+    # failing high-severity exit-code objective: exit 1 with no printed
+    # number is the check failing, so it still drives a proposal.
     svc.add_objective(enabled, name="ci", evaluator_type="command",
                       target=">=1", severity="high",
-                      command=["python3", "-c", "print(0); raise SystemExit(1)"])
+                      command=["python3", "-c", "raise SystemExit(1)"])
     proposals = []
 
     def proposer(pid, verdict, results, cycle_id):

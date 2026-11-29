@@ -5,10 +5,12 @@ Targets use a small, strict comparison grammar:
 The measured value is:
 - command evaluator: exit code 0 => 1.0 else 0.0 (unless the command's stdout
   ends with a single float on the last line — then that float is the measure).
-  A non-zero exit with no printed number measured nothing — the command either
-  crashed or refused — so the measure is unknown (None) for every target, not
-  zero: a crashed counter must never read as "0 found", and a legitimate 0 has
-  to be printed to be believed;
+  A failed command with no printed number is 0.0 only when it exited 1, the
+  conventional "the check ran and failed" status, and 0.0 fails the target
+  (exit-code objectives such as ">=1"). Any other failure - exit 2 and up, a
+  signal, a command that never started - measured nothing, so the measure is
+  unknown (None): a broken instrument must never read as a real 0, and a
+  crashed counter must never read as "0 found";
 - manual evaluator: the recorded status passed with evidence.
 
 Command evaluators ALWAYS run through security.allowlist.run_allowlisted.
@@ -242,12 +244,17 @@ class ObjectiveEvaluator:
                 return float(m.group(0))
         if result.ok:
             return 1.0
-        # A failed command that printed no number measured nothing: it either
-        # crashed or refused. Reading it as 0.0 fabricates a measurement, and
-        # because 0.0 fails every ">=" target it fabricates the *worst* one —
-        # a broken coverage instrument records zero coverage, indistinguishable
-        # in the snapshot from a fleet that really earned none. A legitimate
-        # zero has to be printed to be believed.
+        # A failed command that printed no number. Exit 1 is the conventional
+        # "the check ran and failed" answer (pytest, ruff, mypy, grep), so
+        # against an exit-code target such as ">=1" it is a measured 0.0 and
+        # the objective fails as documented. Any other status - 2 and up
+        # (usage error, refusal, internal error), a signal, or none because
+        # the command never started - says the instrument could not measure:
+        # reading that as 0.0 would record a broken coverage tool as zero
+        # coverage. For a count target such as "<=0", 0.0 would read as
+        # "nothing found", so even exit 1 is unknown there.
+        if result.exit_code == 1 and not _compare(0.0, target):
+            return 0.0
         return None
 
 

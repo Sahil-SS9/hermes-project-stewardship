@@ -40,10 +40,10 @@ def test_command_pass_and_numeric_stdout(tmp_path: Path):
 
 
 def test_command_failure_without_a_measure_is_unknown(tmp_path: Path):
-    """A failed command that printed nothing measured nothing, whatever the
-    target. Reading it as 0.0 would fabricate a failure that reads like a real
-    one: for a ">=0.95" coverage target a broken instrument would record 0.0
-    coverage instead of "cannot see". An objective that means 0 must print 0.
+    """A command that refused or crashed (exit 2 and up) and printed nothing
+    measured nothing, whatever the target. Reading it as 0.0 would fabricate a
+    failure that reads like a real one: for a ">=0.95" coverage target a broken
+    instrument would record 0.0 coverage instead of "cannot see".
     """
     ctx = EvaluationContext(project_path=tmp_path, allowlist={PY})
     for target in (">=1", ">=0.95", "<=0", "==1", "!=0"):
@@ -93,6 +93,30 @@ def test_failed_count_with_a_measure_keeps_it(tmp_path: Path):
         obj(command=[PY, "-c", "print(3); raise SystemExit(1)"], target="<=0"), ctx
     )
     assert r.measured == 3.0 and r.state == "failed" and "no_measure" not in r.detail
+
+
+def test_exit_one_without_a_measure_is_a_failed_check(tmp_path: Path):
+    """Exit 1 is "the check ran and failed": against an exit-code target it
+    measures 0.0 and fails, as documented. Against a count target such as
+    "<=0" a 0.0 would read as "nothing found", so it stays unknown."""
+    ctx = EvaluationContext(project_path=tmp_path, allowlist={PY})
+    r = DEFAULT_EVALUATOR.evaluate(
+        obj(command=[PY, "-c", "raise SystemExit(1)"], target=">=1"), ctx
+    )
+    assert r.measured == 0.0 and r.state == "failed" and not r.passed
+    assert "no_measure" not in r.detail
+    r = DEFAULT_EVALUATOR.evaluate(
+        obj(command=[PY, "-c", "raise SystemExit(1)"], target="<=0"), ctx
+    )
+    assert r.measured is None and r.state == "unknown"
+
+
+def test_command_that_never_starts_is_unknown(tmp_path: Path):
+    """No exit status at all (the binary is missing) measured nothing."""
+    missing = str(tmp_path / "no-such-tool")
+    ctx = EvaluationContext(project_path=tmp_path, allowlist={missing})
+    r = DEFAULT_EVALUATOR.evaluate(obj(command=[missing], target=">=1"), ctx)
+    assert r.measured is None and not r.passed
 
 
 def test_failed_command_that_prints_zero_is_believed(tmp_path: Path):
