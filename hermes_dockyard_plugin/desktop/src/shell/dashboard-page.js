@@ -249,7 +249,7 @@ export function DashboardPage({ inboxCss = '' } = {}) {
       : tab === 'backlog'
         ? () => loadBacklogData(selectedProject)
       : tab === 'teams'
-        ? loadTeamsData
+        ? () => loadTeamsData(selectedProject)
       : tab === 'inbox'
         ? loadInboxData
         : async () => api('/notifications?limit=200')
