@@ -228,3 +228,37 @@ def test_settings_patch_still_refuses_a_membership_change(tmp_path):
         assert after["owner"]["member_profiles"] == ["octacon"]
     finally:
         store.close()
+
+
+def test_settings_patch_echo_rules_whitespace_order_and_null(tmp_path):
+    """The echo rules the route promises: surrounding whitespace on the lead,
+    a reordered roster and an explicit null are not membership changes; a
+    roster that drops or adds a member is."""
+    client, store = _client(tmp_path)
+    try:
+        StewardshipService(store).enable(
+            "demo", mission="m", lead_profile="sahil",
+            member_profiles=["octacon", "quan"],
+        )
+        url = "/stewardship/v1/projects/demo/settings"
+        for body in (
+            {"lead_profile": "  sahil  ", "autonomy_level": 1},
+            {"member_profiles": ["quan", " octacon "], "autonomy_level": 2},
+            {"lead_profile": None, "member_profiles": None, "autonomy_level": 3},
+        ):
+            r = client.patch(url, json=body, headers=AUTH)
+            assert r.status_code == 200, (body, r.text)
+            assert r.json()["autonomy_level"] == body["autonomy_level"]
+        for body in (
+            {"member_profiles": ["octacon"]},
+            {"member_profiles": ["octacon", "quan", "quan2"]},
+            {"lead_profile": ""},
+        ):
+            r = client.patch(url, json={**body, "autonomy_level": 0}, headers=AUTH)
+            assert r.status_code == 409, (body, r.text)
+        after = client.get(url, headers=AUTH).json()
+        assert after["autonomy_level"] == 3
+        assert after["owner"]["lead_profile"] == "sahil"
+        assert sorted(after["owner"]["member_profiles"]) == ["octacon", "quan"]
+    finally:
+        store.close()
