@@ -23706,9 +23706,6 @@ function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pe
 }
 
 // hermes_dockyard_plugin/desktop/src/views/teams.js
-function teamsProjectId(view) {
-  return view?.project?.id || "";
-}
 function TeamsView({ view, onRefresh }) {
   const bots = view.bots ?? [];
   const workload = view.workload ?? { busy: [], idle: [], stuck: [], offline: [] };
@@ -23998,6 +23995,9 @@ function TeamsView({ view, onRefresh }) {
       ] })
     ] }) : null
   ] });
+}
+function teamsProjectId(view) {
+  return view?.project?.id || "";
 }
 
 // hermes_dockyard_plugin/desktop/src/views/inbox.js

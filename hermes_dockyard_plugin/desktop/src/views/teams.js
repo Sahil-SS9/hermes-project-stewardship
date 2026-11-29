@@ -16,16 +16,6 @@ import { Icon } from '../lib/ui.js'
 import { formatWhen } from '../lib/ui.js'
 import { UnlinkedNotice } from '../lib/ui.js'
 import { isUnlinked } from '../data/unlinked.js'
-// The project whose team this tab edits. loadTeamsData already picks it:
-// the chosen project, or the first one when nothing is chosen. A null project
-// means the chosen one is gone (archived meanwhile), so the tab edits nothing.
-// Never fall back to another listed project here: Add member, Transfer lead
-// and transfers would change that project's team under the missing one's
-// name (#48 review).
-export function teamsProjectId(view) {
-  return view?.project?.id || ''
-}
-
 export function TeamsView({ view, onRefresh }) {
   const bots = view.bots ?? []
   const workload = view.workload ?? { busy: [], idle: [], stuck: [], offline: [] }
@@ -299,4 +289,14 @@ export function TeamsView({ view, onRefresh }) {
           ]}),
     ]}) : null,
   ]})
+}
+
+// The project whose team this tab edits. loadTeamsData already picks it:
+// the chosen project, or the first one when nothing is chosen. A null project
+// means the chosen one is gone (archived meanwhile), so the tab edits nothing.
+// Never fall back to another listed project here: Add member, Transfer lead
+// and transfers would change that project's team under the missing one's
+// name (#48 review).
+export function teamsProjectId(view) {
+  return view?.project?.id || ''
 }
