@@ -23,7 +23,7 @@ import tempfile
 import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from ..domain.constants import (
     ApprovalState,
@@ -33,6 +33,7 @@ from ..domain.constants import (
 from ..domain.models import Objective
 from .anchored import AnchoredDirectory, is_link, open_anchored
 from .file_identity import sqlite_file_identity
+from .project_registry import known_project_check
 from .store import Store, iso
 
 logger = logging.getLogger(__name__)
@@ -82,10 +83,24 @@ class StewardshipService:
         *,
         clock=None,
         default_suppression_days: int = 14,
+        project_registry: Optional[Callable[[str], bool]] = None,
     ) -> None:
         self.store = store
         self._clock = clock or store._clock
         self.default_suppression_days = default_suppression_days
+        # Registry guard: stewardship is keyed on the ids of the Hermes project
+        # registry that owns this store, so an id the registry does not know is
+        # a typo that would otherwise become a parallel project with its own
+        # objectives, members, cycles and evaluations. ``None`` means "resolve
+        # it only when the store lives in a Hermes home" - a standalone store
+        # (tests, demos, an explicit --db) has no registry to judge ids by and
+        # the guard stays inert there. A caller that knows its registry (a host
+        # wiring, a test) may pass its own predicate.
+        self._project_registry = (
+            project_registry
+            if project_registry is not None
+            else known_project_check(self.store.db_path)
+        )
         # Batch E: optional domain-event bus for initiative lifecycle emits
         # (APPROVAL_REQUIRED and decision events). Set by attach_event_bus();
         # every interface (API, CLI, gateway, desktop integration) constructs
@@ -144,6 +159,9 @@ class StewardshipService:
         interface: str = "service",
     ) -> Dict[str, Any]:
         self._check_verification_policy(verification_policy)
+        # This call CREATES the stewardship row, so it is the one place a typo'd
+        # id would be born: accept an id the registry knows, refuse any other.
+        self._require_registry_project(project_id)
         now = iso(self._clock())
         # PM-0102 (fix 1, atomic seeding): the project row is inserted with
         # EMPTY projection fields; normalised membership is seeded and the
@@ -353,7 +371,22 @@ class StewardshipService:
     # Reads                                                              #
     # ------------------------------------------------------------------ #
 
+    def _require_registry_project(self, project_id: str) -> None:
+        """Refuse an id the owning Hermes project registry does not know.
+
+        Every mutating entry point funnels through ``_require`` (and ``enable``
+        creates the row before any ``_require`` could), so a typo has to die
+        here: writing it would seed a parallel project with its own mission,
+        objectives, members, cycles and evaluations, all invisible to the real
+        one. Inert when no registry owns this store.
+        """
+        if self._project_registry is None:
+            return
+        if not self._project_registry(project_id):
+            raise ServiceError(f"unknown project '{project_id}'")
+
     def _require(self, project_id: str) -> sqlite3.Row:
+        self._require_registry_project(project_id)
         row = self.store._conn.execute(
             "SELECT * FROM project_stewardship WHERE project_id=?", (project_id,)
         ).fetchone()
