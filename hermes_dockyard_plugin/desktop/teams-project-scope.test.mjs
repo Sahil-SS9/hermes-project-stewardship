@@ -1,8 +1,30 @@
 // Focused check of the Bot teams scoping fix.
 // Runs the real src modules with a stubbed host transport.
 import assert from 'node:assert/strict'
-import { bindContext } from './src/runtime/context.js'
-import { loadTeamsData } from './src/data/loaders.js'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+// The source modules import React, which is installed only in the dashboard
+// workspace (as test-support/load-plugin.mjs uses it). Bundle just the two
+// modules under test from there, so the file runs in the plain suite without
+// a node_modules folder here.
+const HERE = dirname(fileURLToPath(import.meta.url))
+const DASHBOARD = join(HERE, '..', 'dashboard')
+const { buildSync } = createRequire(join(DASHBOARD, 'package.json'))('esbuild')
+const built = buildSync({
+  stdin: {
+    contents: "export { bindContext } from './src/runtime/context.js'\n"
+      + "export { loadTeamsData } from './src/data/loaders.js'\n",
+    resolveDir: HERE, sourcefile: 'teams-entry.js', loader: 'js',
+  },
+  bundle: true, write: false, format: 'esm', platform: 'node', target: 'es2022',
+  absWorkingDir: DASHBOARD, nodePaths: [join(DASHBOARD, 'node_modules')],
+  logLevel: 'silent',
+})
+const { bindContext, loadTeamsData } = await import(
+  'data:text/javascript;base64,' + Buffer.from(built.outputFiles[0].text).toString('base64')
+)
 
 const calls = []
 const projects = [
