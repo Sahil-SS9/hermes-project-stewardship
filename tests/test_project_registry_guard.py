@@ -157,3 +157,15 @@ def test_a_caller_supplied_registry_wins(tmp_path: Path) -> None:
             svc.enable("p_other", mission="no")
     finally:
         store.close()
+
+
+def test_an_unreadable_registry_does_not_stop_the_operator(tmp_path: Path) -> None:
+    """A damaged projects.db is a reason to stop guessing, not to stop working."""
+    store_db = hermes_home(tmp_path / "home")
+    (tmp_path / "home" / "projects.db").write_bytes(b"not a database at all" * 100)
+    store = Store(store_db)
+    try:
+        # Logged, then let through: the guard never invents a refusal either.
+        assert StewardshipService(store).enable("p_whatever", mission="m")["enabled"] is True
+    finally:
+        store.close()
