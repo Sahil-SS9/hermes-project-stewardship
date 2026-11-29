@@ -9,9 +9,9 @@ is enough, and nothing ever reported it.
 
 ``known_project_check`` returns a read-only predicate over that registry, or
 ``None`` when the store does not live in a Hermes home (tests, demos, an
-explicit ``--db`` path) or when no registry sits beside it. ``None`` means the
-service cannot judge ids and must not pretend to: the guard stays inert there
-rather than failing every call.
+explicit ``--db`` path). ``None`` means the service cannot judge ids and must
+not pretend to: the guard stays inert there rather than failing every call. In
+a Hermes home with no registry yet, ids pass until the registry appears.
 
 Rules the predicate keeps:
 
@@ -46,25 +46,41 @@ def registry_path_for(store_db: Path) -> Optional[Path]:
     anything else - a pytest temp store, a demo, an explicit path - is
     standalone, and its ids are the operator's business, not the registry's.
     """
+    candidate = _registry_location(store_db)
+    if candidate is not None and candidate.is_file():
+        return candidate
+    return None
+
+
+def _registry_location(store_db: Path) -> Optional[Path]:
+    """Where the owning registry lives (or will live) for a Hermes-layout store."""
     db = Path(store_db)
     if db.parent.name == "hermes-dockyard" and db.parent.parent.name == "plugin-data":
-        candidate = db.parent.parent.parent / REGISTRY_FILENAME
-        if candidate.is_file():
-            return candidate
+        return db.parent.parent.parent / REGISTRY_FILENAME
     return None
 
 
 def known_project_check(store_db: Path) -> Optional[Callable[[str], bool]]:
-    """A predicate ``project_id -> exists in the owning registry``, or ``None``."""
-    path = registry_path_for(store_db)
+    """A predicate ``project_id -> exists in the owning registry``, or ``None``.
+
+    ``None`` only for a standalone store. A store in the Hermes layout always
+    gets a predicate, even before ``projects.db`` exists: a fresh profile's
+    first onboarding creates the registry while this service is already
+    running, and the guard must start judging ids then, not after a restart
+    (#48 review). Until the file exists there is nothing to judge by, so ids
+    pass, exactly as before.
+    """
+    path = _registry_location(store_db)
     if path is None:
-        return None
-    try:
-        uri = path.resolve().as_uri() + "?mode=ro"
-    except ValueError:  # pragma: no cover - non-filesystem path
         return None
 
     def known(project_id: str) -> bool:
+        if not path.is_file():
+            return True
+        try:
+            uri = path.resolve().as_uri() + "?mode=ro"
+        except ValueError:  # pragma: no cover - non-filesystem path
+            return True
         try:
             with closing(sqlite3.connect(uri, uri=True, timeout=2)) as conn:
                 row = conn.execute(

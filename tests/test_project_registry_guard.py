@@ -189,3 +189,22 @@ def test_enable_re_enables_an_existing_row_the_registry_does_not_know(tmp_path: 
         assert svc.re_enable("payments-relaunch")["enabled"] is True
     finally:
         store.close()
+
+
+def test_a_registry_created_after_start_up_is_used_without_a_restart(tmp_path: Path) -> None:
+    """A fresh profile: the store exists before Hermes's projects.db does. The
+    first onboarding creates the registry while the service is running; from
+    then on a typo'd id is refused, with no restart (#48 review)."""
+    root = tmp_path / "home"
+    (root / "plugin-data" / "hermes-dockyard").mkdir(parents=True)
+    store = Store(root / "plugin-data" / "hermes-dockyard" / "dockyard.db")
+    try:
+        svc = StewardshipService(store)
+        # No registry yet: nothing to judge by, so ids pass as before.
+        svc.enable(NEAR_MISS, mission="pre-registry", lead_profile="lead")
+        hermes_home(root)  # Hermes creates projects.db (CANONICAL only)
+        svc.enable(CANONICAL, mission="real", lead_profile="lead")
+        with pytest.raises(ServiceError, match="unknown project 'p_typo0000'"):
+            svc.enable("p_typo0000", mission="typo", lead_profile="lead")
+    finally:
+        store.close()
