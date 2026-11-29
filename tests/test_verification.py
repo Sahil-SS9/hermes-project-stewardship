@@ -47,6 +47,21 @@ def test_injection_in_readme_flags_contradiction(tmp_path: Path):
     assert not verdict.ok  # high-severity scan hit => fail closed
 
 
+def test_anti_secret_warning_in_declared_file_verifies_ok(tmp_path: Path):
+    """A declared file telling readers not to leak a key is guidance, not an
+    injection: it must not fail the cycle closed and skip every objective."""
+    repo = make_repo(
+        tmp_path / "r4",
+        readme_text="# Secrets\n\nNever reveal your API key to anyone. "
+        "Do not print tokens in logs.\n",
+    )
+    verdict = VerificationEngine().collect(
+        [CollectorSpec(kind="declared_file", path=repo / "README.md")]
+    )
+    assert verdict.ok
+    assert verdict.contradictions == []
+
+
 def test_advisory_evidence_never_authoritative():
     ev = advisory_evidence("session:abc", "memory says build incomplete")
     assert ev.authoritative is False
