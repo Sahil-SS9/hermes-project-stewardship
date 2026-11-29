@@ -6697,7 +6697,8 @@ async function loadTeamsData(projectId) {
     api("/onboard/discover")
   ]);
   const projects = sortProjects(dashboard.projects ?? []);
-  const first = projectId && projects.find((project2) => project2.id === projectId) || projects[0] || null;
+  const chosen = projectId && projectId !== "*";
+  const first = chosen ? projects.find((project2) => project2.id === projectId) ?? null : projects[0] ?? null;
   const link = { unlinked: isUnlinked(first) };
   const team = first ? await hermesRead(link, () => api(`/projects/${encodeURIComponent(first.id)}/team`), null) : null;
   const project = first && link.unlinked ? { ...first, linked: false } : first;

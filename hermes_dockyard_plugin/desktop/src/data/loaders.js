@@ -209,10 +209,15 @@ export async function loadTeamsData(projectId) {
   ])
   const projects = sortProjects(dashboard.projects ?? [])
   // The project switcher owns this tab: its roster, transfers and unlinked
-  // notice are that project's. Only "All projects" (*) falls back to the
-  // first listed project, which is what the tab always showed before.
-  const first = (projectId && projects.find((project) => project.id === projectId))
-    || projects[0] || null
+  // notice are that project's. Only "All projects" (*) or no choice yet falls
+  // back to the first listed project, which is what the tab always showed. A
+  // chosen project missing from the list (archived meanwhile) shows no
+  // project, never another project's roster under its name.
+  // "*" is ALL_PROJECTS (lib/project-switcher.js, which pulls in React).
+  const chosen = projectId && projectId !== '*'
+  const first = chosen
+    ? projects.find((project) => project.id === projectId) ?? null
+    : projects[0] ?? null
   // The roster lives in Hermes: none to read for an unlinked project.
   const link = { unlinked: isUnlinked(first) }
   const team = first

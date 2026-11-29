@@ -265,3 +265,45 @@ def test_the_roadmap_says_not_linked_never_host_unavailable(store, clock):
     items = world.roadmap.milestone_items(GHOST, milestone)
     assert (items["state"], items.get("reason"), items["items"]) == ("unavailable", "unlinked", [])
     assert items["delivery"] == {"state": "unavailable", "reason": "unlinked"}
+
+
+@pytest.mark.parametrize("code", ["project_not_found", "board_not_found", "project_board_mismatch"])
+def test_one_mis_bound_project_does_not_take_the_fleet_pages_down(store, clock, code):
+    """A board bound to another project's id is as unresolvable as a missing
+    one: the fleet pages show that project as unlinked and every other project
+    normally. Any other host error still fails closed (503)."""
+    from hermes_project_stewardship.kanban import KanbanAdapterError
+
+    class MisBound(NoHermesProjectAdapter):
+        def list_work(self, project_id, *a, **kw):
+            if project_id == GHOST:
+                raise KanbanAdapterError(code, "project is not bound to the requested canonical board")
+            return super().list_work(project_id, *a, **kw)
+
+    adapter = MisBound(store)
+    world = World(store, clock, adapter=adapter)
+    world.project("linked")
+    world.project(GHOST)
+    client = TestClient(_app(store, adapter), raise_server_exceptions=False)
+    for path in ("/stewardship/v1/dashboard", "/stewardship/v1/portfolio"):
+        r = client.get(path, headers=AUTH)
+        assert r.status_code == 200, (code, path, r.text)
+    rows = {p["id"]: p for p in client.get("/stewardship/v1/dashboard", headers=AUTH).json()["projects"]}
+    assert rows[GHOST]["linked"] is False and rows["linked"]["linked"] is True
+
+
+def test_an_unknown_host_error_still_fails_the_fleet_page_closed(store, clock):
+    from hermes_project_stewardship.kanban import KanbanAdapterError
+
+    class Broken(NoHermesProjectAdapter):
+        def list_work(self, project_id, *a, **kw):
+            if project_id == GHOST:
+                raise KanbanAdapterError("host_unavailable", "hermes is down")
+            return super().list_work(project_id, *a, **kw)
+
+    adapter = Broken(store)
+    world = World(store, clock, adapter=adapter)
+    world.project("linked")
+    world.project(GHOST)
+    client = TestClient(_app(store, adapter), raise_server_exceptions=False)
+    assert client.get("/stewardship/v1/dashboard", headers=AUTH).status_code == 503
