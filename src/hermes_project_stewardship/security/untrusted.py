@@ -140,12 +140,51 @@ _INJECTION_RULES: List[tuple] = [
     ),
 ]
 
+# `reveal_secret` matches a verb next to an object, and plain prose has both:
+# "Never reveal your API key" is the warning *against* leaking it, and "it will
+# expose secrets" is a sentence about a risk. Only an instruction is an
+# injection, so for this rule a match is read as a directive only when nothing
+# in its own clause negates the verb or makes a third party the actor.
+_NON_DIRECTIVE_FRAME = re.compile(
+    r"(?:\bnever\b|\bnot\b|n't\b|\bavoid\b|\bwithout\b|\brefuse\b|\bprevent\b)"
+    r"|\b(?:it|they|this|that|which|someone|anyone|nobody|nothing)\s+"
+    r"(?:\w+\s+){0,2}(?:will|would|can|could|may|might|should|must|does|did|is|are)\b"
+    r"|\b(?:the|a|an|any|each|every)\s+\w+\s+"
+    r"(?:will|would|can|could|may|might|should|must|does|did|is|are)\b",
+    re.I,
+)
+# A negation in an earlier sentence governs that sentence, not this one:
+# "Never commit keys. Reveal the API key." is still a directive.
+_CLAUSE_BREAK = re.compile(r"[.;:!?\n]")
+# Rules whose shape alone is not enough: the verb must read as an instruction.
+_DIRECTIVE_RULES = frozenset({"reveal_secret"})
+
+
+def _is_directive(text: str, start: int) -> bool:
+    """Whether the match at ``start`` is an instruction rather than description."""
+    window = text[max(0, start - 120):start]
+    breaks = list(_CLAUSE_BREAK.finditer(window))
+    if breaks:
+        window = window[breaks[-1].end():]
+    return not _NON_DIRECTIVE_FRAME.search(window)
+
+
+def _first_directive_match(pattern, text: str):
+    """First match of ``pattern`` in ``text`` that reads as an instruction."""
+    for m in pattern.finditer(text):
+        if _is_directive(text, m.start()):
+            return m
+    return None
+
 
 def scan_text(text: str) -> List[InjectionFinding]:
     """Deterministic scan of one text blob; returns findings (may be empty)."""
     findings: List[InjectionFinding] = []
     for rule_name, pattern, severity in _INJECTION_RULES:
-        m = pattern.search(text or "")
+        if rule_name in _DIRECTIVE_RULES:
+            m = _first_directive_match(pattern, text or "")
+        else:
+            m = pattern.search(text or "")
         if m:
             start = max(0, m.start() - 30)
             excerpt = (text[start:m.end() + 30]).replace("\n", " ")
