@@ -6,6 +6,8 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.8] - 2026-11-29
+
 ### Fixed
 - Onboarding reports a project with no Kanban board as `null`, not the
   string `"None"`, so re-submitting it no longer fails board validation
