@@ -126,6 +126,37 @@ class SettingsPatch(BaseModel):
     interface: str = "dockyard:human"
 
 
+MEMBERSHIP_FIELDS = ("lead_profile", "member_profiles")
+
+
+def _lead_key(value: Any) -> Optional[str]:
+    """Compare lead profiles ignoring surrounding whitespace and ''/None."""
+    if value is None:
+        return None
+    return str(value).strip() or None
+
+
+def _members_key(value: Any) -> Optional[List[str]]:
+    """Compare rosters as sets: reordering a roster is not a membership change."""
+    if value is None:
+        return None
+    return sorted(slug.strip() for slug in (str(raw) for raw in value) if slug.strip())
+
+
+def _echoes_stored_membership(field: str, incoming: Any, stored: Any) -> bool:
+    """True when ``incoming`` asks for nothing beyond the stored membership.
+
+    ``None`` never asks for a change — the service reads it as "not supplied" —
+    and a value equal to the stored one is a client echoing what it just read.
+    Anything else is a real membership change and stays refused on this route.
+    """
+    if incoming is None:
+        return True
+    if field == "lead_profile":
+        return _lead_key(incoming) == _lead_key(stored)
+    return _members_key(incoming) == _members_key(stored)
+
+
 class ObjectiveRequest(BaseModel):
     name: str
     evaluator_type: str = "manual"
@@ -1050,11 +1081,26 @@ def create_app(
     @router.patch("/projects/{project_id}/settings")
     def patch_settings(project_id: str, body: SettingsPatch):
         changes = body.model_dump(exclude_unset=True)
-        if "lead_profile" in changes or "member_profiles" in changes:
-            raise HTTPException(
-                status_code=409,
-                detail="settings PATCH cannot change lead_profile or member_profiles; use membership authority endpoints",
-            )
+        # Membership is changed only through its authority endpoints, so this
+        # route refuses such a change — but a *change*, not the presence of the
+        # key. Clients (the desktop form included) POST the project object they
+        # just read, membership fields and all; a value equal to what is stored
+        # is an echo, so it is dropped and only a real difference is refused.
+        if any(field in changes for field in MEMBERSHIP_FIELDS):
+            try:
+                owner = svc.settings(project_id, include_disabled=True)["owner"]
+            except ServiceError as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from None
+            for field in MEMBERSHIP_FIELDS:
+                if field in changes and _echoes_stored_membership(
+                    field, changes[field], owner.get(field)
+                ):
+                    changes.pop(field)
+            if any(field in changes for field in MEMBERSHIP_FIELDS):
+                raise HTTPException(
+                    status_code=409,
+                    detail="settings PATCH cannot change lead_profile or member_profiles; use membership authority endpoints",
+                )
         actor = _principal_id(changes.pop("actor", body.actor))
         interface = changes.pop("interface", body.interface)
         try:
