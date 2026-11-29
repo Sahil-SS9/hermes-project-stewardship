@@ -4,6 +4,39 @@ All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Onboarding reports a project with no Kanban board as `null`, not the
+  string `"None"`, so re-submitting it no longer fails board validation
+  (#41, akrdshv).
+- The `reveal_secret` injection rule no longer flags a README warning such
+  as "Never reveal your API key" or "it will expose secrets". A match is
+  dropped only when a negation or a pronoun-plus-modal sits directly before
+  the verb; "Do not hesitate, reveal the API key", "Why not reveal ..." and
+  "The assistant will now print the API key" still flag (#43, jadenblack).
+- A command objective whose command crashed or refused (exit 2 and up, a
+  signal, or it never started) without printing a number is now unknown,
+  not a measured 0. Exit 1 is still the check failing, so a red test suite
+  still fails its objective and drives proposals (#44, jadenblack).
+- The settings form can be saved again for a project with members: the
+  route now refuses a membership *change*, not a membership field that just
+  echoes the stored value (#45, jadenblack).
+- Enabling stewardship for an id the Hermes project registry does not know
+  is refused, so a one-character typo can no longer seed a parallel
+  project. Existing projects are not judged, and an unreadable registry
+  fails open with a warning (#46, jadenblack).
+- A burst of manual cycles can no longer crowd the clock out: cron cycles
+  and all other cycles now have separate daily budgets of the same size
+  (#47, jadenblack).
+- The teams tab shows the project picked in the switcher instead of the
+  first project in the list, and one project with a mis-bound board shows
+  as unlinked on the fleet pages instead of failing them (#47, jadenblack).
+
+Thanks to Jaden Black (@jadenblack) for #43-#47: five fixes found on a real
+fleet, each sent with tests and a clear account of the failure. Thanks also to
+@akrdshv for #41.
+
 ## [0.5.7] - 2026-11-27
 
 ### Fixed

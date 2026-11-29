@@ -163,7 +163,7 @@ uvicorn --factory hermes_project_stewardship.api.server:create_app --host 127.0.
 
 ## Contributing
 
-Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Thanks to everyone who has reported a bug or sent a fix, including Apostol Apostolov (#6) and Teknium (#2).
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Thanks to everyone who has reported a bug or sent a fix, including Apostol Apostolov (#6), Teknium (#2), Jaden Black (#43-#47) and akrdshv (#41).
 
 ## Licence
 
