@@ -23706,6 +23706,9 @@ function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pe
 }
 
 // hermes_dockyard_plugin/desktop/src/views/teams.js
+function teamsProjectId(view) {
+  return view?.project?.id || "";
+}
 function TeamsView({ view, onRefresh }) {
   const bots = view.bots ?? [];
   const workload = view.workload ?? { busy: [], idle: [], stuck: [], offline: [] };
@@ -23725,7 +23728,7 @@ function TeamsView({ view, onRefresh }) {
   const [operation, setOperation] = useState(null);
   const [pendingOperations, setPendingOperations] = useState([]);
   const transferScope = useRef(null);
-  const projectId = view.project?.id || view.projects?.[0]?.id || "";
+  const projectId = teamsProjectId(view);
   const unlinked = isUnlinked(view.project);
   useEffect(() => {
     const members = team?.members ?? [];
@@ -23870,7 +23873,7 @@ function TeamsView({ view, onRefresh }) {
         jsxs("label", { className: "dockyard-field", children: [jsx("span", { children: "Member leaving" }), jsx("select", { ["data-transfer-from"]: true, value: transferFrom, onChange: (event) => setTransferFrom(event.target.value), children: (team?.members ?? []).map((member) => jsx("option", { value: member.profile_slug, children: member.profile_slug }, member.profile_slug)) })] }),
         jsxs("label", { className: "dockyard-field", children: [jsx("span", { children: "Replacement" }), jsx("select", { "data-transfer-to": true, value: transferTo, onChange: (event) => setTransferTo(event.target.value), children: (team?.members ?? []).map((member) => jsx("option", { value: member.profile_slug, children: member.profile_slug }, member.profile_slug)) })] })
       ] }),
-      jsx(Button, { action: "preview-work-transfer", disabled: !transferFrom || !transferTo || transferFrom === transferTo, onClick: previewTransfer, children: "Preview exact consequences" }),
+      jsx(Button, { action: "preview-work-transfer", disabled: !projectId || !transferFrom || !transferTo || transferFrom === transferTo, onClick: previewTransfer, children: "Preview exact consequences" }),
       preview ? jsxs("div", { "data-transfer-preview": preview.fingerprint, children: [
         jsx("strong", { children: `${number(preview.enumerated_count)} items enumerated \xB7 fingerprint ${preview.fingerprint}` }),
         jsx("ul", { children: [...preview.eligible_items ?? [], ...preview.excluded_items ?? []].map((item) => jsx("li", { children: `${item.id} \xB7 ${item.title || ""} \xB7 ${item.status} \xB7 ${item.reason || "eligible"}` }, item.id)) }),

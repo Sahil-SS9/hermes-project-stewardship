@@ -15,14 +15,15 @@ const { buildSync } = createRequire(join(DASHBOARD, 'package.json'))('esbuild')
 const built = buildSync({
   stdin: {
     contents: "export { bindContext } from './src/runtime/context.js'\n"
-      + "export { loadTeamsData } from './src/data/loaders.js'\n",
+      + "export { loadTeamsData } from './src/data/loaders.js'\n"
+      + "export { teamsProjectId } from './src/views/teams.js'\n",
     resolveDir: HERE, sourcefile: 'teams-entry.js', loader: 'js',
   },
   bundle: true, write: false, format: 'esm', platform: 'node', target: 'es2022',
   absWorkingDir: DASHBOARD, nodePaths: [join(DASHBOARD, 'node_modules')],
   logLevel: 'silent',
 })
-const { bindContext, loadTeamsData } = await import(
+const { bindContext, loadTeamsData, teamsProjectId } = await import(
   'data:text/javascript;base64,' + Buffer.from(built.outputFiles[0].text).toString('base64')
 )
 
@@ -87,9 +88,13 @@ view = await loadTeamsData('p_gone')
 assert.equal(view.project, null)
 assert.equal(view.team, null)
 assert.ok(!calls.some((p) => p.endsWith('/team')), 'no roster read for a missing project')
+// ...and the tab's actions target no project, not the first listed one.
+assert.ok(view.projects.length > 0, 'other projects are still listed')
+assert.equal(teamsProjectId(view), '')
 
 // 5. No choice yet (first paint) behaves like All projects.
 view = await loadTeamsData(null)
 assert.equal(view.project.id, 'p_unlinked1')
+assert.equal(teamsProjectId(view), 'p_unlinked1')
 
-console.log('ok: selected project scoping, All-projects fallback, unlinked notice, missing project')
+console.log('ok: selected project scoping, All-projects fallback, unlinked notice, missing project, actions target only the shown project')
