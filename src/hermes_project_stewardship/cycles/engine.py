@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import timedelta
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 from ..domain.constants import (
     CycleState,
@@ -58,6 +58,7 @@ class CycleEngine:
         clock=None,
         max_initiatives_per_cycle: int = 3,
         max_cycles_per_day: int = 6,
+        budget_exempt_triggers: Optional[Iterable[str]] = None,
         proposal_fn=None,
     ) -> None:
         self.svc = service
@@ -66,6 +67,14 @@ class CycleEngine:
         self._clock = clock or service.store._clock
         self.max_initiatives_per_cycle = max_initiatives_per_cycle
         self.max_cycles_per_day = max_cycles_per_day
+        # Trigger classes that bypass *and* do not count toward the daily budget.
+        # Default: cron only — the weekly clock must never be refused by manual
+        # cycles that spent the day's slots first.
+        self.budget_exempt_triggers = set(
+            budget_exempt_triggers
+            if budget_exempt_triggers is not None
+            else {TriggerType.CRON.value}
+        )
         # Optional event bus; when present, lifecycle transitions emit the
         # PRD §13 vocabulary (durable + subscribed consumers).
         self.events: Optional[EventBus] = None
@@ -121,13 +130,25 @@ class CycleEngine:
                 )
             prior_failed = True
 
-        # Budget guard
-        window_start = (self._clock() - timedelta(days=1)).isoformat()
-        recent = self.svc.cycles_since(project_id, window_start)
-        if recent >= self.max_cycles_per_day:
-            raise CycleRefused(
-                f"daily cycle budget exhausted ({recent}/{self.max_cycles_per_day})"
+        # Budget guard. The daily cap bounds how much *triggered* cycling one
+        # project accumulates in 24h. Clock (cron) cycles are exempt from it, in
+        # both directions: they neither consume a slot nor are refused by an
+        # exhausted one. Rationale — the weekly clock is the cadence of record and
+        # is already idempotent to one cycle per ISO week per project, while a
+        # burst of manual cycles earlier the same day could otherwise crowd the
+        # clock out (6 manual cycles in the 24h before a clock fire refused it
+        # at 6/6).
+        if trigger_type not in self.budget_exempt_triggers:
+            window_start = (self._clock() - timedelta(days=1)).isoformat()
+            recent = self.svc.cycles_since(
+                project_id,
+                window_start,
+                exclude_trigger_types=sorted(self.budget_exempt_triggers),
             )
+            if recent >= self.max_cycles_per_day:
+                raise CycleRefused(
+                    f"daily cycle budget exhausted ({recent}/{self.max_cycles_per_day})"
+                )
 
         holder = f"cycle:{key}"
         if not self.store.mutex_acquire(project_id, holder):

@@ -2768,11 +2768,23 @@ class StewardshipService:
             for r in rows
         ]
 
-    def cycles_since(self, project_id: str, since: str) -> int:
-        row = self.store._conn.execute(
-            "SELECT COUNT(*) AS n FROM project_cycles WHERE project_id=? AND started_at >= ?",
-            (project_id, since),
-        ).fetchone()
+    def cycles_since(
+        self, project_id: str, since: str, *, exclude_trigger_types=()
+    ) -> int:
+        """Cycles started at/after ``since`` for one project.
+
+        ``exclude_trigger_types`` keeps selected trigger classes out of a caller's
+        arithmetic — the daily budget counts everything except the classes it is
+        told to exempt (the weekly clock), so an exempt class neither consumes a
+        slot nor is refused by an exhausted one.
+        """
+        sql = "SELECT COUNT(*) AS n FROM project_cycles WHERE project_id=? AND started_at >= ?"
+        params: list = [project_id, since]
+        excluded = [t for t in exclude_trigger_types if t]
+        if excluded:
+            sql += " AND COALESCE(trigger_type,'') NOT IN (%s)" % ",".join("?" * len(excluded))
+            params.extend(excluded)
+        row = self.store._conn.execute(sql, params).fetchone()
         return int(row["n"])
 
     def cycle_by_key(self, idempotency_key: str) -> Optional[Dict[str, Any]]:

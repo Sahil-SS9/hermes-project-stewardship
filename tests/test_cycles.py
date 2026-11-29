@@ -235,6 +235,29 @@ def test_daily_budget_enforced(engine, enabled):
         engine.run_cycle(enabled)
 
 
+def test_clock_cycle_exempt_from_daily_budget(engine, enabled):
+    """A cron (weekly clock) cycle is neither refused by nor counted toward the cap.
+
+    Regression: 2026-11-29, six manual cycles for one project spent the 6/6 budget
+    and the weekly clock fire for that project was refused on every fire day.
+    """
+    from hermes_project_stewardship.domain.constants import TriggerType
+
+    engine.max_cycles_per_day = 2
+    engine.run_cycle(enabled)
+    engine.run_cycle(enabled)
+    with pytest.raises(CycleRefused, match="budget"):
+        engine.run_cycle(enabled)  # manual stays capped
+
+    # The clock still runs, and does not push the manual count over the cap.
+    engine.run_cycle(enabled, trigger_type=TriggerType.CRON.value,
+                     trigger_ref="clock:hps-cycle-runs", idempotency_key="clock:w1")
+    with pytest.raises(CycleRefused, match="budget"):
+        engine.run_cycle(enabled)
+    engine.run_cycle(enabled, trigger_type=TriggerType.CRON.value,
+                     trigger_ref="clock:hps-cycle-runs", idempotency_key="clock:w2")
+
+
 def test_mutex_prevents_parallel_cycles(engine, enabled, store):
     assert store.mutex_acquire(enabled, "other-holder", ttl_seconds=600)
     with pytest.raises(CycleRefused, match="mutex"):
