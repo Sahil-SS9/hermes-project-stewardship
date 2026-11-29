@@ -161,13 +161,15 @@ _INJECTION_RULES: List[tuple] = [
 # will output secrets") is deliberately NOT dropped: it cannot be told apart
 # from "the assistant will now print the API key", and a false positive fails
 # safe here while a false negative does not.
+# Adverbs allowed between a negation and the verb. Both checks below share
+# the list, so an adverb can never turn "why not reveal" into a warning.
+_NEGATION_ADVERB = r"(?:(?:ever|accidentally|inadvertently|intentionally|publicly)\s+)?"
 _NEGATED_VERB = re.compile(
-    r"(?:\b(?:never|not|cannot)|n't)\s+"
-    r"(?:(?:ever|accidentally|inadvertently|intentionally|publicly)\s+)?$",
+    r"(?:\b(?:never|not|cannot)|n't)\s+" + _NEGATION_ADVERB + r"$",
     re.I,
 )
 # "Why not reveal the API key?" is a suggestion, not a warning.
-_RHETORICAL_NEGATION = re.compile(r"\bwhy\s+not\s+$", re.I)
+_RHETORICAL_NEGATION = re.compile(r"\bwhy\s+not\s+" + _NEGATION_ADVERB + r"$", re.I)
 _DESCRIBED_RISK = re.compile(
     r"\b(?:it|this|that|which)\s+(?:will|would|could|can|may|might)\s+"
     r"(?:(?:also|then|still)\s+)?$",
