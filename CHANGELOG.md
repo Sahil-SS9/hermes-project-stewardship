@@ -9,11 +9,14 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 - Onboarding reports a project with no Kanban board as `null`, not the
   string `"None"`, so re-submitting it no longer fails board validation
-  (#41, akrdshv).
+  (#41, akrdshv). Connecting such a project now completes: it is bound to
+  the board onboarding chose for it, unless another project already owns
+  that board.
 - The `reveal_secret` injection rule no longer flags a README warning such
   as "Never reveal your API key" or "it will expose secrets". A match is
   dropped only when a negation or a pronoun-plus-modal sits directly before
-  the verb; "Do not hesitate, reveal the API key", "Why not reveal ..." and
+  the verb; "Do not hesitate, reveal the API key", "Why not (publicly)
+  reveal ..." and
   "The assistant will now print the API key" still flag (#43, jadenblack).
 - A command objective whose command crashed or refused (exit 2 and up, a
   signal, or it never started) without printing a number is now unknown,
@@ -25,12 +28,16 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 - Enabling stewardship for an id the Hermes project registry does not know
   is refused, so a one-character typo can no longer seed a parallel
   project. Existing projects are not judged, and an unreadable registry
-  fails open with a warning (#46, jadenblack).
+  fails open with a warning. A registry created after start-up (a fresh
+  profile's first onboarding) is used at once, without a restart
+  (#46, jadenblack).
 - A burst of manual cycles can no longer crowd the clock out: cron cycles
   and all other cycles now have separate daily budgets of the same size
   (#47, jadenblack).
 - The teams tab shows the project picked in the switcher instead of the
-  first project in the list, and one project with a mis-bound board shows
+  first project in the list. If that project is gone (archived meanwhile)
+  the tab shows none, and Add member, Transfer lead and transfers stay
+  off rather than acting on another project. Also, one project with a mis-bound board shows
   as unlinked on the fleet pages instead of failing them (#47, jadenblack).
 
 Thanks to Jaden Black (@jadenblack) for #43-#47: five fixes found on a real
