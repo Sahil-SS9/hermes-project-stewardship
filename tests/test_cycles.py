@@ -236,7 +236,7 @@ def test_daily_budget_enforced(engine, enabled):
 
 
 def test_clock_cycle_exempt_from_daily_budget(engine, enabled):
-    """A cron (weekly clock) cycle is neither refused by nor counted toward the cap.
+    """A cron (clock) cycle is neither refused by nor counted toward the manual cap.
 
     Regression: 2026-11-29, six manual cycles for one project spent the 6/6 budget
     and the weekly clock fire for that project was refused on every fire day.
@@ -256,6 +256,37 @@ def test_clock_cycle_exempt_from_daily_budget(engine, enabled):
         engine.run_cycle(enabled)
     engine.run_cycle(enabled, trigger_type=TriggerType.CRON.value,
                      trigger_ref="clock:hps-cycle-runs", idempotency_key="clock:w2")
+
+
+def test_cron_cycles_have_their_own_budget(engine, enabled):
+    """The exemption separates the clock from the manual budget; it does not
+    make cron unlimited. ``trigger_type`` is caller-supplied (POST /cycle,
+    POST /reconcile), and the engine enforces no weekly idempotency of its
+    own, so an unbounded cron class would let any caller loop cycles past
+    the cap by labelling them "cron". Cron counts against its own cap, and
+    a full cron budget still leaves manual cycles their slots."""
+    from hermes_project_stewardship.domain.constants import TriggerType
+
+    engine.max_cycles_per_day = 2
+    engine.run_cycle(enabled, trigger_type=TriggerType.CRON.value)
+    engine.run_cycle(enabled, trigger_type=TriggerType.CRON.value)
+    with pytest.raises(CycleRefused, match="budget"):
+        engine.run_cycle(enabled, trigger_type=TriggerType.CRON.value)
+    engine.run_cycle(enabled)  # manual still has its own slots
+    engine.run_cycle(enabled)
+    with pytest.raises(CycleRefused, match="budget"):
+        engine.run_cycle(enabled)
+
+
+def test_cron_budget_resets_after_a_day(engine, enabled, clock):
+    from hermes_project_stewardship.domain.constants import TriggerType
+
+    engine.max_cycles_per_day = 1
+    engine.run_cycle(enabled, trigger_type=TriggerType.CRON.value)
+    with pytest.raises(CycleRefused, match="budget"):
+        engine.run_cycle(enabled, trigger_type=TriggerType.CRON.value)
+    clock.advance(hours=25)
+    engine.run_cycle(enabled, trigger_type=TriggerType.CRON.value)
 
 
 def test_mutex_prevents_parallel_cycles(engine, enabled, store):

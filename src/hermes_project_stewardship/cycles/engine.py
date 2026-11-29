@@ -67,9 +67,9 @@ class CycleEngine:
         self._clock = clock or service.store._clock
         self.max_initiatives_per_cycle = max_initiatives_per_cycle
         self.max_cycles_per_day = max_cycles_per_day
-        # Trigger classes that bypass *and* do not count toward the daily budget.
-        # Default: cron only — the weekly clock must never be refused by manual
-        # cycles that spent the day's slots first.
+        # Trigger classes with their own daily budget, separate from the one
+        # manual/webhook/gateway cycles share. Default: cron only, so the clock
+        # is never refused by manual cycles that spent the day's slots first.
         self.budget_exempt_triggers = set(
             budget_exempt_triggers
             if budget_exempt_triggers is not None
@@ -130,25 +130,31 @@ class CycleEngine:
                 )
             prior_failed = True
 
-        # Budget guard. The daily cap bounds how much *triggered* cycling one
-        # project accumulates in 24h. Clock (cron) cycles are exempt from it, in
-        # both directions: they neither consume a slot nor are refused by an
-        # exhausted one. Rationale — the weekly clock is the cadence of record and
-        # is already idempotent to one cycle per ISO week per project, while a
-        # burst of manual cycles earlier the same day could otherwise crowd the
-        # clock out (6 manual cycles in the 24h before a clock fire refused it
-        # at 6/6).
-        if trigger_type not in self.budget_exempt_triggers:
-            window_start = (self._clock() - timedelta(days=1)).isoformat()
+        # Budget guard. The daily cap is kept per trigger class: clock (cron)
+        # cycles and everything else (manual, webhook, gateway, internal) each
+        # get ``max_cycles_per_day`` in a rolling 24h, and neither class spends
+        # the other's slots. A burst of manual cycles therefore cannot crowd
+        # the clock out (6 manual cycles in the 24h before a clock fire used to
+        # refuse it at 6/6), and the clock is still bounded: ``trigger_type``
+        # is caller-supplied and the engine enforces no weekly idempotency of
+        # its own, so an unlimited cron class would let any caller cycle past
+        # the cap by labelling cycles "cron".
+        exempt = sorted(self.budget_exempt_triggers)
+        window_start = (self._clock() - timedelta(days=1)).isoformat()
+        if trigger_type in self.budget_exempt_triggers:
             recent = self.svc.cycles_since(
-                project_id,
-                window_start,
-                exclude_trigger_types=sorted(self.budget_exempt_triggers),
+                project_id, window_start, only_trigger_types=exempt,
             )
-            if recent >= self.max_cycles_per_day:
-                raise CycleRefused(
-                    f"daily cycle budget exhausted ({recent}/{self.max_cycles_per_day})"
-                )
+            budget = "clock"
+        else:
+            recent = self.svc.cycles_since(
+                project_id, window_start, exclude_trigger_types=exempt,
+            )
+            budget = "daily"
+        if recent >= self.max_cycles_per_day:
+            raise CycleRefused(
+                f"{budget} cycle budget exhausted ({recent}/{self.max_cycles_per_day})"
+            )
 
         holder = f"cycle:{key}"
         if not self.store.mutex_acquire(project_id, holder):

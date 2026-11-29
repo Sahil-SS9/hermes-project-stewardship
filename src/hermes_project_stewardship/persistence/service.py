@@ -2769,18 +2769,22 @@ class StewardshipService:
         ]
 
     def cycles_since(
-        self, project_id: str, since: str, *, exclude_trigger_types=()
+        self, project_id: str, since: str, *, exclude_trigger_types=(),
+        only_trigger_types=(),
     ) -> int:
         """Cycles started at/after ``since`` for one project.
 
-        ``exclude_trigger_types`` keeps selected trigger classes out of a caller's
-        arithmetic — the daily budget counts everything except the classes it is
-        told to exempt (the weekly clock), so an exempt class neither consumes a
-        slot nor is refused by an exhausted one.
+        ``only_trigger_types`` counts just those trigger classes and
+        ``exclude_trigger_types`` counts everything else, so the engine can
+        keep the clock's daily budget apart from the one manual cycles share.
         """
         sql = "SELECT COUNT(*) AS n FROM project_cycles WHERE project_id=? AND started_at >= ?"
         params: list = [project_id, since]
+        only = [t for t in only_trigger_types if t]
         excluded = [t for t in exclude_trigger_types if t]
+        if only:
+            sql += " AND COALESCE(trigger_type,'') IN (%s)" % ",".join("?" * len(only))
+            params.extend(only)
         if excluded:
             sql += " AND COALESCE(trigger_type,'') NOT IN (%s)" % ",".join("?" * len(excluded))
             params.extend(excluded)
