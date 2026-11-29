@@ -1,6 +1,6 @@
 """A project id the Hermes registry does not know is refused, not written.
 
-The near-miss ``p_da94d452`` (the registry's id is ``p_da94f452``) survived as a
+A near-miss id (one character off the registry's id) survived as a
 full parallel project - mission, objectives, membership, cycles, evaluations -
 because nothing checked the caller's id against the profile's ``projects.db``:
 ``_require`` only asked whether a ``project_stewardship`` row existed. These
@@ -28,9 +28,9 @@ from hermes_project_stewardship.persistence.service import (
 )
 from hermes_project_stewardship.persistence.store import Store
 
-CANONICAL = "p_da94f452"
-NEAR_MISS = "p_da94d452"
-SLUG = "shop-roryskagenart-com"
+CANONICAL = "p_0a1b2c3d"
+NEAR_MISS = "p_0a1b2d3d"
+SLUG = "example-shop"
 
 REGISTRY_DDL = """
 CREATE TABLE projects (
@@ -89,8 +89,8 @@ def test_enable_accepts_a_registry_id_and_its_slug(tmp_path: Path) -> None:
     store = Store(hermes_home(tmp_path / "home"))
     try:
         svc = StewardshipService(store)
-        assert svc.enable(CANONICAL, mission="shop", lead_profile="rio-hps")["enabled"] is True
-        assert svc.enable(SLUG, mission="shop by slug", lead_profile="rio-hps")["enabled"] is True
+        assert svc.enable(CANONICAL, mission="shop", lead_profile="lead")["enabled"] is True
+        assert svc.enable(SLUG, mission="shop by slug", lead_profile="lead")["enabled"] is True
     finally:
         store.close()
 
@@ -100,33 +100,6 @@ def test_an_archived_registry_project_is_still_known(tmp_path: Path) -> None:
     store = Store(store_db)
     try:
         assert StewardshipService(store).enable("p_archived", mission="restore")["enabled"] is True
-    finally:
-        store.close()
-
-
-# ---- the mutation funnel -------------------------------------------------------
-
-
-def test_mutating_an_orphan_row_is_refused(tmp_path: Path) -> None:
-    """A row that predates the guard cannot grow: objectives are refused too."""
-    store = Store(hermes_home(tmp_path / "home"))
-    try:
-        svc = StewardshipService(store)
-        with store.tx() as cx:  # the orphan exactly as the old code left it
-            cx.execute(
-                "INSERT INTO project_stewardship (project_id, enabled, mission,"
-                " member_profiles_json, autonomy_level, verification_policy_json,"
-                " release_policy_json, notification_policy_json, phase,"
-                " created_at, updated_at)"
-                " VALUES (?,1,'orphan','[]',1,'{}','{}','{}','active','t','t')",
-                (NEAR_MISS,),
-            )
-        with pytest.raises(ServiceError, match=f"unknown project '{NEAR_MISS}'"):
-            svc.add_objective(NEAR_MISS, name="G1", evaluator_type="integration",
-                              target=">= 1", integration="github")
-        assert count(store, "project_objectives") == 0
-        with pytest.raises(ServiceError, match=f"unknown project '{NEAR_MISS}'"):
-            svc.freeze(NEAR_MISS)
     finally:
         store.close()
 
@@ -167,5 +140,52 @@ def test_an_unreadable_registry_does_not_stop_the_operator(tmp_path: Path) -> No
     try:
         # Logged, then let through: the guard never invents a refusal either.
         assert StewardshipService(store).enable("p_whatever", mission="m")["enabled"] is True
+    finally:
+        store.close()
+
+
+# ---- rows that already exist are not judged ------------------------------------
+
+
+def _legacy_row(store: Store, project_id: str = NEAR_MISS, enabled: int = 1) -> None:
+    """A stewardship row the registry does not know, exactly as older versions
+    (or a project created before Hermes had a registry) left it."""
+    with store.tx() as cx:
+        cx.execute(
+            "INSERT INTO project_stewardship (project_id, enabled, mission,"
+            " member_profiles_json, autonomy_level, verification_policy_json,"
+            " release_policy_json, notification_policy_json, phase,"
+            " created_at, updated_at)"
+            " VALUES (?,?,'legacy','[]',1,'{}','{}','{}','active','t','t')",
+            (project_id, enabled),
+        )
+
+
+def test_a_row_that_predates_the_guard_keeps_working(tmp_path: Path) -> None:
+    """Refusing writes to existing rows would turn every project created before
+    the registry existed into a read-only ghost on upgrade. Only a NEW id is
+    judged; an existing row keeps its settings, objectives and cycles."""
+    from hermes_project_stewardship.cycles.engine import CycleEngine
+
+    store = Store(hermes_home(tmp_path / "home"))
+    try:
+        _legacy_row(store)
+        svc = StewardshipService(store)
+        svc.update_settings(NEAR_MISS, mission="still mine")
+        svc.add_objective(NEAR_MISS, name="G1", evaluator_type="manual", target=">=1")
+        assert svc.settings(NEAR_MISS)["mission"] == "still mine"
+        CycleEngine(svc).run_cycle(NEAR_MISS)
+        assert count(store, "project_cycles") == 1
+    finally:
+        store.close()
+
+
+def test_enable_re_enables_an_existing_row_the_registry_does_not_know(tmp_path: Path) -> None:
+    store = Store(hermes_home(tmp_path / "home"))
+    try:
+        _legacy_row(store, "payments-relaunch", enabled=0)
+        svc = StewardshipService(store)
+        assert svc.enable("payments-relaunch", mission="back")["enabled"] is True
+        assert svc.re_enable("payments-relaunch")["enabled"] is True
     finally:
         store.close()

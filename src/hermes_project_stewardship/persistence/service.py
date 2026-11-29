@@ -160,8 +160,11 @@ class StewardshipService:
     ) -> Dict[str, Any]:
         self._check_verification_policy(verification_policy)
         # This call CREATES the stewardship row, so it is the one place a typo'd
-        # id would be born: accept an id the registry knows, refuse any other.
-        self._require_registry_project(project_id)
+        # id would be born: a NEW id must be one the registry knows. A row that
+        # already exists is re-enabled as before, so a project that predates
+        # the guard (or the Hermes registry) keeps working.
+        if not self._row_exists(project_id):
+            self.require_registry_project(project_id)
         now = iso(self._clock())
         # PM-0102 (fix 1, atomic seeding): the project row is inserted with
         # EMPTY projection fields; normalised membership is seeded and the
@@ -371,22 +374,27 @@ class StewardshipService:
     # Reads                                                              #
     # ------------------------------------------------------------------ #
 
-    def _require_registry_project(self, project_id: str) -> None:
+    def require_registry_project(self, project_id: str) -> None:
         """Refuse an id the owning Hermes project registry does not know.
 
-        Every mutating entry point funnels through ``_require`` (and ``enable``
-        creates the row before any ``_require`` could), so a typo has to die
-        here: writing it would seed a parallel project with its own mission,
+        ``enable`` calls it before creating a NEW stewardship row: writing a
+        typo'd id would seed a parallel project with its own mission,
         objectives, members, cycles and evaluations, all invisible to the real
-        one. Inert when no registry owns this store.
+        one. Rows that already exist are not judged, so a project created
+        before the guard, or before Hermes had a project registry, keeps
+        working. Inert when no registry owns this store.
         """
         if self._project_registry is None:
             return
         if not self._project_registry(project_id):
             raise ServiceError(f"unknown project '{project_id}'")
 
+    def _row_exists(self, project_id: str) -> bool:
+        return self.store._conn.execute(
+            "SELECT 1 FROM project_stewardship WHERE project_id=?", (project_id,)
+        ).fetchone() is not None
+
     def _require(self, project_id: str) -> sqlite3.Row:
-        self._require_registry_project(project_id)
         row = self.store._conn.execute(
             "SELECT * FROM project_stewardship WHERE project_id=?", (project_id,)
         ).fetchone()

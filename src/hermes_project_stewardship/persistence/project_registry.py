@@ -4,8 +4,8 @@ Hermes keeps one project registry (``projects.db``) per profile, beside that
 profile's ``plugin-data/`` directory. Project Stewardship is keyed on the ids in
 that registry, but nothing in the store enforced it: a typo'd id wrote a whole
 parallel project - its own mission, objectives, members, cycles and evaluations
-- and the next cycle ran against it happily. The near-miss ``p_da94d452`` for
-``p_da94f452`` on this fleet is exactly that, and it survived for weeks.
+- and the next cycle ran against it happily. A one-character slip in an id
+is enough, and nothing ever reported it.
 
 ``known_project_check`` returns a read-only predicate over that registry, or
 ``None`` when the store does not live in a Hermes home (tests, demos, an
