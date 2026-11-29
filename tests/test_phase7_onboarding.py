@@ -408,6 +408,65 @@ def test_onboard_discover_and_preflight_endpoints(tmp_path, monkeypatch):
         hermes_constants.reset_hermes_home_override(token)
 
 
+def test_connect_existing_completes_for_a_project_with_no_bound_board(
+    tmp_path, monkeypatch
+):
+    """#41 follow-up: discovery now reports an unbound board as null, so the
+    wizard adopts the project slug as the board. The commit must finish:
+    create the board for the EXISTING project and bind it, never 409 because
+    the stored board (NULL) differs from the adopted one."""
+    require_native()
+    monkeypatch.setenv("HERMES_KANBAN_HOME", str(tmp_path / "native-root"))
+    home = tmp_path / "hermes"
+    repo = tmp_path / "unbound"
+    repo.mkdir()
+    import hermes_constants
+    from hermes_cli import projects_db
+    from hermes_project_stewardship.kanban.host_adapter import (
+        create_project_kanban_adapter,
+    )
+    token = hermes_constants.set_hermes_home_override(home)
+    try:
+        monkeypatch.setattr(
+            hermes_constants, "get_hermes_home", lambda: str(home))
+        with projects_db.connect_closing(home / "projects.db") as conn:
+            projects_db.create_project(
+                conn, name="Unbound", slug="unbound", primary_path=str(repo),
+            )
+        store = Store(tmp_path / "dockyard.db")
+        try:
+            client = TestClient(create_app(
+                store,
+                kanban_adapter=create_project_kanban_adapter(hermes_home=home)))
+            # The wizard's connect-existing request: no name, no board.
+            payload = {
+                "project_id": "unbound", "slug": "unbound",
+                "repo_path": str(repo), "mission": "Keep it shipping",
+                "lead_profile": "default",
+                "idempotency_key": "dockyard-onboard-unbound",
+                "autonomy_level": 2, "actor_id": "sahil",
+            }
+            pre = client.post("/stewardship/v1/onboard/preflight", json=payload)
+            assert pre.status_code == 200, pre.text
+            assert pre.json()["mode"] == "connect_existing"
+            on = client.post(
+                "/stewardship/v1/onboard", json=_reviewed(client, payload))
+            assert on.status_code == 200, on.text
+            found = client.get("/stewardship/v1/onboard/discover").json()
+            assert [(p["slug"], p["board_slug"]) for p in found["projects"]] == [
+                ("unbound", "unbound")
+            ]
+            # One project, not a second record beside the first.
+            with projects_db.connect_closing(home / "projects.db") as conn:
+                assert [r.slug for r in projects_db.list_projects(conn)] == [
+                    "unbound"
+                ]
+        finally:
+            store.close()
+    finally:
+        hermes_constants.reset_hermes_home_override(token)
+
+
 def test_preflight_rejects_before_commitment(tmp_path, monkeypatch):
     """P7.2: preflight errors carry the host's field errors and write nothing."""
     require_native()

@@ -151,3 +151,53 @@ def test_two_projects_provisioned_at_once_cannot_both_take_one_board(env):
         for t in threads:
             t.join()
         assert sorted(results) == ["board_already_claimed", "ok"], (trial, results)
+
+
+def _unbound(home: Path, repo: Path, slug: str) -> None:
+    """A Hermes project that never bound a board (board_slug NULL)."""
+    (repo / slug).mkdir(exist_ok=True)
+    token = set_home(home)
+    try:
+        with projects_db.connect_closing() as conn:
+            projects_db.create_project(
+                conn, name=slug.title(), slug=slug, description=None,
+                primary_path=str(repo / slug),
+            )
+    finally:
+        reset_home(token)
+
+
+def _board_of(home: Path, slug: str):
+    token = set_home(home)
+    try:
+        with projects_db.connect_closing() as conn:
+            return projects_db.get_project(conn, slug).board_slug
+    finally:
+        reset_home(token)
+
+
+def test_connecting_an_unbound_project_binds_a_free_board(env):
+    """#41 follow-up: an existing project with no board connects by taking the
+    board onboarding adopted for it, created for THAT project id."""
+    home, repo = env
+    _unbound(home, repo, "loner")
+    host = ProjectKanbanHost(hermes_home=home)
+    result = _provision(host, repo, "loner", "loner")
+    assert result["status"] == "complete"
+    assert result["replayed"] is True  # the existing record, not a new one
+    assert _board_of(home, "loner") == "loner"
+    assert result["board"]["project_id"] == result["project"]["id"]
+    # Replaying the same connect is still a read-only replay.
+    assert _provision(host, repo, "loner", "loner")["replayed"] is True
+
+
+def test_an_unbound_project_cannot_take_another_projects_board(env):
+    home, repo = env
+    host = ProjectKanbanHost(hermes_home=home)
+    owner = _provision(host, repo, "owner", "shared", "k-owner")
+    _unbound(home, repo, "loner")
+    with pytest.raises(HostError) as err:
+        _provision(host, repo, "loner", "shared", "k-loner")
+    assert err.value.code == "board_already_claimed"
+    assert _board_of(home, "loner") is None  # left exactly as it was
+    assert kanban_db.read_board_metadata("shared")["project_id"] == owner["project"]["id"]

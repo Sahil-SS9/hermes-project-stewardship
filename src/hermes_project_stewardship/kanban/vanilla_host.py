@@ -341,10 +341,15 @@ class ProjectKanbanHost:
                 existing = projects_db.get_project(conn, clean["slug"])
                 if existing is not None:
                     record = _record(existing)
+                    # A project that never bound a board (board_slug NULL,
+                    # reported as null since #41) is connected by binding the
+                    # board onboarding adopted for it. Any other board
+                    # difference is still a real conflict.
+                    unbound = not str(record.get("board_slug") or "").strip()
                     same = (
                         record.get("name") == clean["name"]
                         and record.get("primary_path") == clean["repo_path"]
-                        and record.get("board_slug") == clean["board_slug"]
+                        and (unbound or record.get("board_slug") == clean["board_slug"])
                     )
                     if not same:
                         raise HostError("idempotency_conflict", "Project slug is already in use")
@@ -362,6 +367,14 @@ class ProjectKanbanHost:
                         self._journal_save(journal)
                         journal = self._journal_load()
                         journaled = journal[clean["slug"]]
+                    if unbound:
+                        # Same rule as a new project: never take a board that
+                        # already belongs to another project.
+                        if self._board_owner(conn, kanban_db, projects_db, clean["board_slug"]):
+                            raise HostError("board_already_claimed", _BOARD_CLAIMED_MESSAGE)
+                        projects_db.update_project(
+                            conn, str(record.get("id")), board_slug=clean["board_slug"])
+                        record = _record(projects_db.get_project(conn, clean["slug"]))
                     try:
                         board = self.get_board(clean["board_slug"])
                     except HostError:
