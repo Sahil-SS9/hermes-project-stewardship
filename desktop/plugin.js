@@ -6688,7 +6688,7 @@ async function loadRoadmapData(projectId) {
   const path = projectId ? `/roadmap?project_id=${encodeURIComponent(projectId)}` : "/roadmap";
   return api(path);
 }
-async function loadTeamsData() {
+async function loadTeamsData(projectId) {
   const [bots, workload, groups, dashboard, discovery] = await Promise.all([
     api("/bots"),
     api("/workload"),
@@ -6697,7 +6697,7 @@ async function loadTeamsData() {
     api("/onboard/discover")
   ]);
   const projects = sortProjects(dashboard.projects ?? []);
-  const first = projects[0] ?? null;
+  const first = projectId && projects.find((project2) => project2.id === projectId) || projects[0] || null;
   const link = { unlinked: isUnlinked(first) };
   const team = first ? await hermesRead(link, () => api(`/projects/${encodeURIComponent(first.id)}/team`), null) : null;
   const project = first && link.unlinked ? { ...first, linked: false } : first;
@@ -26192,7 +26192,7 @@ function DashboardPage({ inboxCss = "" } = {}) {
       setLoadScope(nextLoadScope);
     }
     setError(null);
-    const loader = isAll && (ONE_PROJECT_TABS[tab] || tab === "workflows") ? async () => ({}) : tab === "workflows-library" ? async () => ({ workflows: (await api("/workflow-library")).workflows ?? [] }) : tab === "dashboard" ? loadDashboardData : tab === "roadmap" ? async () => ({}) : tab === "settings" ? loadAppSettingsData : tab === "project" || tab === "workflows" ? () => loadProjectData(selectedProject) : tab === "backlog" ? () => loadBacklogData(selectedProject) : tab === "teams" ? loadTeamsData : tab === "inbox" ? loadInboxData : async () => api("/notifications?limit=200");
+    const loader = isAll && (ONE_PROJECT_TABS[tab] || tab === "workflows") ? async () => ({}) : tab === "workflows-library" ? async () => ({ workflows: (await api("/workflow-library")).workflows ?? [] }) : tab === "dashboard" ? loadDashboardData : tab === "roadmap" ? async () => ({}) : tab === "settings" ? loadAppSettingsData : tab === "project" || tab === "workflows" ? () => loadProjectData(selectedProject) : tab === "backlog" ? () => loadBacklogData(selectedProject) : tab === "teams" ? () => loadTeamsData(selectedProject) : tab === "inbox" ? loadInboxData : async () => api("/notifications?limit=200");
     const loading = loader();
     if (!selectedProject) rememberedProject();
     askAppearance();

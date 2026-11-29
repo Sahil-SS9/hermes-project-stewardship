@@ -203,12 +203,16 @@ export async function loadRoadmapData(projectId) {
   return api(path)
 }
 
-export async function loadTeamsData() {
+export async function loadTeamsData(projectId) {
   const [bots, workload, groups, dashboard, discovery] = await Promise.all([
     api('/bots'), api('/workload'), api('/bot-groups'), api('/dashboard'), api('/onboard/discover'),
   ])
   const projects = sortProjects(dashboard.projects ?? [])
-  const first = projects[0] ?? null
+  // The project switcher owns this tab: its roster, transfers and unlinked
+  // notice are that project's. Only "All projects" (*) falls back to the
+  // first listed project, which is what the tab always showed before.
+  const first = (projectId && projects.find((project) => project.id === projectId))
+    || projects[0] || null
   // The roster lives in Hermes: none to read for an unlinked project.
   const link = { unlinked: isUnlinked(first) }
   const team = first

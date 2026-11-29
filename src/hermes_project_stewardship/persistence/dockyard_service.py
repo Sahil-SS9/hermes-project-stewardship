@@ -1361,7 +1361,11 @@ class DockyardService:
 
     _STALLED_AFTER_DAYS = 14
 
-    _UNLINKED = MISSING_LINK_CODES
+    # A project whose board carries another project's id (or no board at all)
+    # cannot be resolved by Hermes either, so it is an unlinked project for
+    # every roll-up, not an outage: the same vocabulary
+    # ``dockyard_integration._BOARD_BINDING_CODES`` already uses.
+    _UNLINKED = MISSING_LINK_CODES | {"project_board_mismatch"}
 
     def _linked_work(self, project_id: str) -> Optional[List[Dict]]:
         """Canonical work for one project; None when Hermes has no such project.
