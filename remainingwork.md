@@ -1,6 +1,29 @@
 # Remaining work and current state
 
-Updated: 26/08/2026 (addenda 30/08/2026, 31/08/2026, 01/09/2026, 09/09/2026)
+Updated: 26/08/2026 (deferred list 07/12/2026; addenda 30/08/2026, 31/08/2026, 01/09/2026, 09/09/2026)
+
+## Deferred follow-ups (07/12/2026)
+
+These were deferred by the owner until the plugin is next worked on. Nothing is in progress.
+
+- **Desktop "not switched on for this profile" message.** It still suggests
+  `hermes -p <profile> plugins enable hermes-project-stewardship`, which fails on
+  current Hermes. Replace it with accurate guidance: one profile per install, so open
+  the plugin from the profile where it is enabled. First test whether a multi-profile
+  gateway can serve it from the root `plugins/` folder.
+  Files: `hermes_dockyard_plugin/desktop/src/data/plugin-off.js` and its test.
+- **Retry key for keyless API callers.** Callers that omit `idempotency_key` still
+  get the fixed per-project key, so a corrected retry is refused as a conflict. The
+  approved change is to key on the request fingerprint: an identical retry still
+  counts once, and a corrected one goes through. This changes documented behaviour,
+  so note it in the changelog.
+- **"Healthy" with no checks configured.** Keep the label and add
+  "0 checks configured, health not verified".
+- **Stale health snapshots.** The proposal tool should refuse snapshots older than
+  48 hours and prompt the user to run an assessment.
+
+Shipped from the same follow-up list in 0.5.7: first-assessment retry, onboarding
+preview accuracy, board-takeover guard.
 
 ## Addendum 09/09/2026 — phases 1–9 delivered on WIP branch
 
