@@ -19,6 +19,9 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   archive and restore were all refused, and the setting that unlocks them was
   not documented. They now work out of the box. Team changes, bulk moves and
   file removal still need an explicit grant.
+- The app opens the project you just onboarded, on its overview, and names it.
+  It read a field the backend never sends, so it stayed on All projects and said
+  "Project created onboarded".
 - A check a bot runs raises alerts like any other. When an agent ran a cycle
   through `steward_run_cycle`, a critical result was recorded but nobody was
   told, and `auto_freeze_on_critical` did not freeze the project. Both now work

@@ -361,7 +361,8 @@ async function createRuntime({ mode = 'populated', failOnce = false, failMutatio
       data.events[projectId] = { events: [] };
       data.backlog[projectId] = { backlog: [] };
       data.views[projectId] = { views: [] };
-      return { project_id: projectId, screen: 's2', group: `${projectId}-ops` };
+      // The backend's own answer (api/server.py onboard); first-day.test.mjs runs the real one.
+      return { project: projectId, screen: 's2', group: `${projectId}-ops`, view: 'Default board', next: 'Run first read-only assessment' };
     }
     if (method === 'POST' && path.startsWith('/initiatives/') && path.endsWith('/approve')) {
       const ref = decodeURIComponent(path.split('/')[2]);
@@ -1977,6 +1978,8 @@ async function testOnboardingWizardAndToastSurface() {
   assert(!doc.querySelector('[data-onboarding-wizard]'), 'wizard remained open after successful onboarding');
   assert.match(doc.querySelector('[data-toast-region]')?.textContent || '', /Project checkout-ops onboarded/);
   assert.equal(doc.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute('data-tab'), 'project', 'successful onboarding did not open the new project');
+  await runtime.flush(80);
+  assert(doc.querySelector('[data-project-dashboard="checkout-ops"]'), 'the project just onboarded is not the one on screen');
   await runtime.dispose();
 
   const failed = await createRuntime({ failMutationPath: '/initiatives/INI-DEMO-1/reject' });

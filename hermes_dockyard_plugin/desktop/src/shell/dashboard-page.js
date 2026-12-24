@@ -349,10 +349,11 @@ export function DashboardPage({ inboxCss = '' } = {}) {
   const navPending = pendingProject || pendingTab
   useDialogFocusManager(navPending ? '[data-project-switch-confirm] .dockyard-modal' : null)
   const dismissToast = (id) => setToasts((current) => current.filter((toast) => toast.id !== id))
+  // The backend answers { project }, not { project_id }. Reading the wrong one
+  // left All projects on screen after every onboarding (24/12/2026).
   const completeOnboarding = (result) => {
     setOnboarding(null)
-    setSelectedProject(result?.project_id ?? null)
-    setTab('project')
+    goTab('project', { project: result?.project })
   }
   const acknowledge = (id) => {
     setData((previous) => {

@@ -4262,7 +4262,7 @@ function bindContext(ctx) {
   _os = ctx.os;
 }
 function mutationMessage(path, result) {
-  if (path === "/onboard") return `Project ${result?.project_id || "created"} onboarded`;
+  if (path === "/onboard") return `Project ${result?.project || "created"} onboarded`;
   if (path.endsWith("/approve")) return "Initiative approved";
   if (path.endsWith("/reject")) return "Initiative rejected";
   if (path.endsWith("/ack")) return "Notification cleared";
@@ -26309,8 +26309,7 @@ function DashboardPage({ inboxCss = "" } = {}) {
   const dismissToast = (id) => setToasts((current) => current.filter((toast) => toast.id !== id));
   const completeOnboarding = (result) => {
     setOnboarding(null);
-    setSelectedProject(result?.project_id ?? null);
-    setTab("project");
+    goTab("project", { project: result?.project });
   };
   const acknowledge = (id) => {
     setData((previous) => {

@@ -31,7 +31,7 @@ export function bindContext(ctx) {
 }
 
 export function mutationMessage(path, result) {
-  if (path === '/onboard') return `Project ${result?.project_id || 'created'} onboarded`
+  if (path === '/onboard') return `Project ${result?.project || 'created'} onboarded`
   if (path.endsWith('/approve')) return 'Initiative approved'
   if (path.endsWith('/reject')) return 'Initiative rejected'
   if (path.endsWith('/ack')) return 'Notification cleared'
