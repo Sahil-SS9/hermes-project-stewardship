@@ -14,6 +14,11 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 - A project with nothing to check (no repository and no objectives) is
   `unknown` with the reason, never `healthy`, and a check that failed no longer
   carries a perfect score.
+- You can edit your own projects in the app. A standard install treated the
+  person signed in to Hermes as read-only: goals, memory rules, pause, resume,
+  archive and restore were all refused, and the setting that unlocks them was
+  not documented. They now work out of the box. Team changes, bulk moves and
+  file removal still need an explicit grant.
 - A check a bot runs raises alerts like any other. When an agent ran a cycle
   through `steward_run_cycle`, a critical result was recorded but nobody was
   told, and `auto_freeze_on_critical` did not freeze the project. Both now work
@@ -29,6 +34,9 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 ### Upgrade notes
 - A project that showed `healthy` may change after its next check, because that
   check now reads the repository. `unknown` or `critical` comes with the reason.
+- If other people sign in to your Hermes dashboard and should not edit projects,
+  set `STEWARD_RPC_CAPABILITIES` to an empty value before upgrading. An install
+  that already sets it keeps exactly what it named.
 
 ## [0.5.8] - 2026-11-29
 

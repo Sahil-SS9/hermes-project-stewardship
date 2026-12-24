@@ -93,6 +93,7 @@ WAKE → VERIFY → SNAPSHOT → ASSESS → PROPOSE → GATE → EXECUTE → MEA
 
 - **Autonomy per project, from 0 to 5.** Level 0 only answers questions; level 3 may write code and open pull requests, behind a capability check. Levels 4 and 5 ship switched off. Policy can only narrow what a bot may do; it never grants a permission the bot did not already have.
 - **Approval is never a model tool.** Bots propose; a person approves, in the app or through the API.
+- **You own your projects.** Whoever is signed in to Hermes can edit goals and memory, and pause, archive or restore a project. Changing a team, moving many tasks at once and removing files stay off until you [allow them](docs/api.md#security-and-errors).
 - **Nothing is deleted behind your back.** Archive hides a project everywhere, and Restore, from the project switcher, brings it back exactly as it was. Switching a feature off hides it; switching it back on restores it.
 - **Backups you can check.** `stewardctl export` writes a consistent snapshot with its checksum, size, schema version and integrity result; `stewardctl restore` refuses an archive whose checksum or schema does not match.
 - **No network services of its own.** The AI features use the model you set up in Hermes, the plugin keeps no API keys, and it sends no telemetry. The full list of what it touches is below.

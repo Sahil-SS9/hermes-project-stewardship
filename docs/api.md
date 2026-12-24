@@ -18,6 +18,14 @@ The running application is authoritative. Use:
   session headers as backend credentials. No reverse-proxy token injection is
   needed. The configured RPC principal takes precedence over the Desktop actor;
   human/capability grants remain explicit. Standalone RPC tokens are unchanged.
+- What the user signed in to Hermes may do in the app is set by
+  `STEWARD_RPC_CAPABILITIES`, a comma-separated list read when Hermes starts.
+  Unset, it is `project_archive`: create and edit goals and memory, pause,
+  resume, freeze, archive and restore. The others need naming:
+  `membership_admin` (who is on a team), `lead_transfer` (who leads it),
+  `bulk_reassignment` (moving many tasks) and `managed_file_removal`. The list
+  is obeyed exactly, so include `project_archive` when you add another, or set
+  it to an empty value to make a shared dashboard read-only for these actions.
 - Authenticated actor identity is bound server-side; body actor fields cannot
   override the configured principal (`STEWARD_RPC_PRINCIPAL`, default `rpc-token`).
 - Mutating routes are rate-limited with a bounded client cache.
