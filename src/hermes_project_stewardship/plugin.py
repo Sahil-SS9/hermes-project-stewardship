@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from .bot_context import project_memory_hook
-from .cycles.engine import CycleRefused
+from .cycles.engine import CycleEngine, CycleRefused
 from .persistence.service import ServiceError, StewardshipService
 from .persistence.store import Store
 from .runtime import bot_db_path, mark_hermes_host, open_store
@@ -19,30 +19,38 @@ class PluginState:
     """Process-wide service wiring owned by the plugin lifecycle."""
 
     _store: Optional[Store] = None
-    _svc: Optional[StewardshipService] = None
+    _engine: Optional[CycleEngine] = None
     db_path: Optional[Path] = None
 
     @classmethod
     def services(cls) -> StewardshipService:
-        if cls._svc is None:
+        return cls.engine().svc
+
+    @classmethod
+    def engine(cls) -> CycleEngine:
+        """The one cycle engine of this process, wired like the API's and the
+        terminal's: a cycle a bot starts raises the same alerts."""
+        if cls._engine is None:
             # A bot in another profile reads Project Stewardship where it runs (normally the
             # root profile) instead of opening an empty copy in its own profile
             # (checks round 1). Otherwise the usual resolution and its checks.
             cls._store = open_store(cls.db_path if cls.db_path is not None else bot_db_path())
-            cls._svc = StewardshipService(cls._store)
+            svc = StewardshipService(cls._store)
             # Review bug 2: the plugin tool path proposes initiatives, so it
             # must raise approval notifications like every other interface.
             from .events.notifications import wire_notification_stack
 
-            wire_notification_stack(cls._store, cls._svc)
-        return cls._svc
+            bus, _ = wire_notification_stack(cls._store, svc)
+            cls._engine = CycleEngine(svc)
+            cls._engine.attach_events(bus)
+        return cls._engine
 
     @classmethod
     def reset(cls) -> None:
         if cls._store is not None:
             cls._store.close()
         cls._store = None
-        cls._svc = None
+        cls._engine = None
 
 
 def tool_steward_status(project_id: str) -> dict:
@@ -90,11 +98,7 @@ def tool_steward_status(project_id: str) -> dict:
 
 
 def tool_steward_run_cycle(project_id: str, idempotency_key: Optional[str] = None) -> dict:
-    from .cycles.engine import CycleEngine
-
-    return CycleEngine(PluginState.services()).run_cycle(
-        project_id, idempotency_key=idempotency_key
-    )
+    return PluginState.engine().run_cycle(project_id, idempotency_key=idempotency_key)
 
 
 def tool_steward_propose_initiative(

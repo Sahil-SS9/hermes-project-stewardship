@@ -346,6 +346,13 @@ class CycleEngine:
             detail={"state": state.value, "notify": notify},
         )
 
+        auto_freeze = state == HealthState.CRITICAL and bool(
+            policies.get("release", {}).get("auto_freeze_on_critical", False))
+        # A safety action, not a notification: it comes first, and depends
+        # neither on a wired event bus nor on an alert being recorded.
+        if auto_freeze:
+            self.svc.freeze(project_id)
+
         # Domain events: verification failure, health change, critical.
         if self.events is not None:
             if not verdict.ok:
@@ -372,12 +379,9 @@ class CycleEngine:
                     subject=f"snapshot:{snapshot_id}",
                     payload={
                         "contradictions": [c.__dict__ for c in verdict.contradictions],
-                        "auto_freeze": bool(policies.get("release", {}).get("auto_freeze_on_critical", False)),
+                        "auto_freeze": auto_freeze,
                     },
                 )
-                if policies.get("release", {}).get("auto_freeze_on_critical", False):
-                    self.svc.freeze(project_id)
-
         # 3. PROPOSE INITIATIVES (gated; never on unknown/critical).
         # Re-observe phase immediately before any mutating step: a pause/freeze
         # that lands mid-cycle must stop new work from being proposed.

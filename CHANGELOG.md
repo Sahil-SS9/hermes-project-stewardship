@@ -6,6 +6,13 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- A check a bot runs raises alerts like any other. When an agent ran a cycle
+  through `steward_run_cycle`, a critical result was recorded but nobody was
+  told, and `auto_freeze_on_critical` did not freeze the project. Both now work
+  the same whether a bot, the app, the API or the terminal starts the cycle, and
+  the freeze no longer depends on alerts being wired up.
+
 ### Changed
 - Python 3.11 is now the minimum. Hermes itself needs 3.11, and Python 3.10
   went out of support in October 2026 with no patched release of a library the
