@@ -28,7 +28,7 @@ uv venv && uv pip install -e ".[dev]"
 pytest
 ```
 
-Python 3.10–3.12 supported. No third-party runtime dependencies for the core;
+Python 3.11 or later (CI runs 3.11, 3.12 and 3.14). No third-party runtime dependencies for the core;
 the optional FastAPI extra powers the RPC server only.
 
 ## Workflow

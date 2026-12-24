@@ -6,6 +6,12 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- Python 3.11 is now the minimum. Hermes itself needs 3.11, and Python 3.10
+  went out of support in October 2026 with no patched release of a library the
+  dependency audit relies on. The audit now runs without exceptions on every
+  supported version. Nothing changes if you run the plugin inside Hermes.
+
 ## [0.5.8] - 2026-11-29
 
 ### Fixed

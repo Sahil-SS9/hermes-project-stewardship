@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        # 3.10 is the declared floor; 3.14 is the interpreter Hermes ships.
-        python: ["3.10", "3.11", "3.12", "3.14"]
+        # 3.11 is the declared floor (Hermes' own); 3.14 is the interpreter Hermes ships.
+        python: ["3.11", "3.12", "3.14"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +37,7 @@ jobs:
           src/hermes_project_stewardship/plugin.py
           src/hermes_project_stewardship/persistence/store.py
       - name: Audit Python dependencies
-        run: uv run --locked --extra dev --extra plugin python scripts/audit_python.py
+        run: uv run --locked --extra dev --extra plugin python -m pip_audit
       - name: Byte-compile check
         run: uv run --locked --extra dev --extra plugin python -m compileall src tests
 

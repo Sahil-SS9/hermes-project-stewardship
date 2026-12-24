@@ -1,11 +1,8 @@
 from __future__ import annotations
 
 import json
+import tomllib
 from pathlib import Path
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python 3.10
-    import tomli as tomllib
 
 from hermes_project_stewardship.api.server import create_app
 from hermes_project_stewardship.cli.ui import __version__
@@ -98,19 +95,33 @@ def test_verify_bootstrap_installs_the_host_side_yaml_libraries():
     assert {"pyyaml", "ruamel.yaml"} <= installed, installed
 
 
-def test_audit_tool_constraints_are_secure_on_each_supported_python():
-    """Keep 3.10 support without admitting any locking release we can avoid.
+def test_the_python_floor_is_one_number_everywhere():
+    """Hermes itself needs Python 3.11, and 3.10 went out of support in October
+    2026 with no patched filelock release, so 3.11 is the floor. The package
+    metadata, the CI matrix and the public docs must all say so."""
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert project["requires-python"] == ">=3.11"
+    versions = [c.rsplit(" ", 1)[-1] for c in project["classifiers"]
+                if c.startswith("Programming Language :: Python :: 3.")]
+    assert versions[0] == "3.11"
+    workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    [matrix] = [line for line in workflow.splitlines() if line.strip().startswith("python: [")]
+    assert json.loads(matrix.split(":", 1)[1])[0] == "3.11"
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "Python 3.11+" in readme and "Python 3.11 or later" in readme
+    assert "3.10" not in readme
+    assert "3.10" not in (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
 
-    Python 3.11+ must take the patched filelock line. Python 3.10 has no patched
-    release at all, so it keeps the 3.20.3 line (fewest advisories) and the two
-    that remain are ignored by scripts/audit_python.py, tested below."""
+
+def test_audit_tool_constraints_are_secure_on_each_supported_python():
+    """The audit tooling must not admit a release with a known advisory."""
     from packaging.markers import default_environment
     from packaging.requirements import Requirement
     from packaging.version import Version
 
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     requirements = [Requirement(dep) for dep in project["project"]["optional-dependencies"]["dev"]]
-    for python in ("3.10", "3.11", "3.12", "3.14"):
+    for python in ("3.11", "3.12", "3.14"):
         environment = {**default_environment(), "python_version": python,
                        "python_full_version": python + ".0"}
         active = [dep for dep in requirements
@@ -118,9 +129,8 @@ def test_audit_tool_constraints_are_secure_on_each_supported_python():
         locking = [dep for dep in active if dep.name == "filelock"]
         certificates = [dep for dep in active if dep.name == "certifi"]
         assert len(locking) == len(certificates) == 1, python
-        safe_lock = "3.20.3" if python == "3.10" else "4.2.1"
-        assert Version(safe_lock) in locking[0].specifier, python
-        for vulnerable in ("3.20.2", "3.20.4", "3.32.5", "4.2.0"):
+        assert Version("4.3.0") in locking[0].specifier, python
+        for vulnerable in ("3.20.3", "4.2.1", "4.2.4", "4.2.12"):
             assert Version(vulnerable) not in locking[0].specifier, (python, vulnerable)
         assert Version("2026.10.19") in certificates[0].specifier
         assert Version("2026.7.22") not in certificates[0].specifier
@@ -130,38 +140,12 @@ def test_audit_tool_constraints_are_secure_on_each_supported_python():
         assert Version("1.2.2") not in msgpacks[0].specifier, python
 
 
-def _audit_wrapper():
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location(
-        "audit_python", ROOT / "scripts" / "audit_python.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def test_audit_exception_is_scoped_to_python_310_and_two_filelock_advisories():
-    """The one documented audit exception must stay narrow: exactly the two
-    filelock advisories, only on Python 3.10, with every other advisory still
-    failing the audit on every version."""
-    audit = _audit_wrapper()
-    assert audit.PYTHON_310_ONLY_IGNORES == ("CVE-2026-112909", "CVE-2026-112910")
-    ignored = audit.audit_command((3, 10, 20))
-    assert [ignored[i + 1] for i, a in enumerate(ignored) if a == "--ignore-vuln"] == \
-        list(audit.PYTHON_310_ONLY_IGNORES)
-    for version in ((3, 11, 0), (3, 12, 9), (3, 14, 7)):
-        assert "--ignore-vuln" not in audit.audit_command(version), version
-    assert audit.audit_command((3, 14, 7), extra=("--strict",))[-1] == "--strict"
-
-
-def test_ci_and_local_gate_audit_through_the_single_wrapper():
-    """Both gates call scripts/audit_python.py, so the exception cannot drift
-    between CI and the local mirror (or be widened in only one of them)."""
+def test_the_dependency_audit_has_no_exceptions():
+    """CI and the local mirror run the same plain audit: no advisory is ignored
+    on any Python version, so a new one always turns the check red."""
     workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     local = (ROOT / "scripts" / "local-ci.sh").read_text(encoding="utf-8")
-    assert "scripts/audit_python.py" in workflow
-    assert "scripts/audit_python.py" in local
     for text in (workflow, local):
+        assert text.count("-m pip_audit") == 1
         assert "--ignore-vuln" not in text
-        assert "-m pip_audit" not in text
-        assert "pip-audit\n" not in text.split("Audit Python dependencies", 1)[-1][:120]
+    assert not (ROOT / "scripts" / "audit_python.py").exists()
