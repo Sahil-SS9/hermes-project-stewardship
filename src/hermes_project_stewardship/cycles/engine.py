@@ -22,6 +22,7 @@ from ..domain.constants import (
     TriggerType,
 )
 from ..domain.health import DEFAULT_HEALTH_MACHINE
+from ..domain.models import Contradiction, VerificationVerdict
 from ..domain.policy import DEFAULT_RUNTIME_BASE, AutonomyPolicy
 from ..events.bus import (
     CYCLE_STARTED,
@@ -225,6 +226,17 @@ class CycleEngine:
         # 1. VERIFY REALITY (deterministic collectors first).
         specs = collector_specs if collector_specs is not None else self._specs_from_policy(policies)
         verdict = self.verifier.collect(specs)
+        objectives = self.svc.objectives(project_id)
+        if not specs and not objectives:
+            # No evidence of any kind. Reading nothing used to count as
+            # "verified" and score a perfect health.
+            verdict = VerificationVerdict(
+                ok=False, state_basis=HealthState.UNKNOWN,
+                contradictions=[Contradiction(
+                    severity="high", subject="project",
+                    detail="nothing to check: no repository is saved for this project"
+                           " and it has no objectives")],
+            )
 
         # 2. ASSESS OBJECTIVES (only when canonical state is established).
         objective_results: List[Dict[str, Any]] = []
@@ -239,7 +251,6 @@ class CycleEngine:
                 clock=self.svc._clock,
                 detail_chars=detail_chars_from(policies.get("verification")),
             )
-            objectives = self.svc.objectives(project_id)
             if any(o.evaluator_type == "integration" and o.integration == "github" for o in objectives):
                 from ..objectives.github import collect_github_evidence
                 config = policies.get("verification", {}).get("github", {})
@@ -327,7 +338,9 @@ class CycleEngine:
         previous_state = HS(prev["status"]) if prev else None
         notify = DEFAULT_HEALTH_MACHINE.material_change(previous_state, state)
 
-        score = self._score(objective_results)
+        # Without verification nothing was measured, so there is no score to
+        # give: an empty result list must not read as a perfect one.
+        score = self._score(objective_results) if verdict.ok else 0.0
         snapshot_id = self.svc.record_health_snapshot(
             project_id,
             status=state.value,

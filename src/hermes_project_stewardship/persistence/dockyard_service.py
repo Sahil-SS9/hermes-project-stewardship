@@ -810,6 +810,10 @@ class DockyardService:
 
         generated_at = iso()
         title = f"{project_id} {report_type} report"
+        # The rules only: a report is downloaded and passed on, so it does not
+        # name the project's folder on this machine.
+        rules = {key: value for key, value in settings["policies"].get("verification", {}).items()
+                 if key != "repo_path"}
         lines = [
             f"# {title}",
             "",
@@ -826,7 +830,7 @@ class DockyardService:
                 or "None"
             ),
             f"- Autonomy level: {settings.get('autonomy_level', 0)}",
-            f"- Verification policy: {clean(words.policy(settings['policies'].get('verification')))}",
+            f"- Verification policy: {clean(words.policy(rules))}",
             f"- Release policy: {clean(words.policy(settings['policies'].get('release')))}",
             f"- Notification policy: {clean(words.policy(settings['policies'].get('notification')))}",
             "",

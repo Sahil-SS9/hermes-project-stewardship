@@ -223,7 +223,7 @@ class StewardshipService:
     def accept_onboarding_membership(
         self, project_id: str, *, idempotency_key: str,
         expected_revision: int, mission: str, lead_profile: str,
-        member_profiles: Sequence[str], autonomy_level: int,
+        member_profiles: Sequence[str], autonomy_level: int, repo_path: str,
     ) -> Dict[str, Any]:
         """Conditionally persist the reviewed roster or recognise our own write."""
         now = iso(self._clock())
@@ -276,6 +276,15 @@ class StewardshipService:
             if current_revision != int(expected_revision):
                 raise ServiceError("onboarding membership changed after preflight")
 
+            # The checks read the repository from this policy. Without it the
+            # first assessment read nothing and still answered "healthy". A
+            # path someone already set is kept.
+            stored = cx.execute(
+                "SELECT verification_policy_json FROM project_stewardship WHERE project_id=?",
+                (project_id,),
+            ).fetchone()
+            verification = self.store._uj(stored["verification_policy_json"], {}) if stored else {}
+            verification.setdefault("repo_path", repo_path)
             cx.execute(
                 """
                 INSERT INTO project_stewardship(
@@ -288,10 +297,11 @@ class StewardshipService:
                     enabled=1, mission=excluded.mission,
                     owner_lead_profile=NULL, member_profiles_json='[]',
                     autonomy_level=excluded.autonomy_level,
+                    verification_policy_json=excluded.verification_policy_json,
                     updated_at=excluded.updated_at, phase='active', paused_at=NULL
                 """,
                 (project_id, 1, mission, None, "[]", int(autonomy_level),
-                 "{}", "{}", "{}", ProjectPhase.ACTIVE.value, now, now),
+                 self.store._j(verification), "{}", "{}", ProjectPhase.ACTIVE.value, now, now),
             )
             self._membership().seed_members_in_tx(
                 cx, project_id, lead_profile=lead,
@@ -428,6 +438,29 @@ class StewardshipService:
 
         return MembershipService(self.store, self, clock=self._clock)
 
+    def _verification_policy(self, r: sqlite3.Row) -> Dict[str, Any]:
+        """The stored verification policy, with the repository to read.
+
+        Onboarding up to 0.5.8 validated the path but did not save it here, so
+        a project onboarded then takes it from its own finished onboarding: the
+        path of the Hermes project it was given. Saving any setting keeps it.
+        """
+        policy = self.store._uj(r["verification_policy_json"], {})
+        if "repo_path" not in policy and self.store._conn.execute(
+            # Absent on a schema older than onboarding operations (pre-22).
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='onboarding_operations'"
+        ).fetchone():
+            done = self.store._conn.execute(
+                "SELECT result_json FROM onboarding_operations"
+                " WHERE project_id=? AND state='completed' ORDER BY updated_at DESC LIMIT 1",
+                (r["project_id"],),
+            ).fetchone()
+            result = self.store._uj(done["result_json"], {}) if done else {}
+            path = ((result.get("canonical") or {}).get("project") or {}).get("primary_path")
+            if path:
+                policy["repo_path"] = str(path)
+        return policy
+
     def _row_settings(self, r: sqlite3.Row) -> Dict[str, Any]:
         """Serialise a raw stewardship row regardless of enabled flag."""
         return {
@@ -442,7 +475,7 @@ class StewardshipService:
             "autonomy_level": r["autonomy_level"],
             "policies": {
                 "autonomy": self.store._uj(r["autonomy_policy_json"], {}),
-                "verification": self.store._uj(r["verification_policy_json"], {}),
+                "verification": self._verification_policy(r),
                 "release": self.store._uj(r["release_policy_json"], {}),
                 "notification": self.store._uj(r["notification_policy_json"], {}),
             },

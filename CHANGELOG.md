@@ -7,6 +7,13 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Fixed
+- The first check now reads the project. Onboarding confirmed the repository
+  path but never saved it for the checks, so "Run first assessment" read nothing
+  and answered "passed, healthy" whatever was in the repository. The path is now
+  saved, and projects onboarded with an earlier version are read too.
+- A project with nothing to check (no repository and no objectives) is
+  `unknown` with the reason, never `healthy`, and a check that failed no longer
+  carries a perfect score.
 - A check a bot runs raises alerts like any other. When an agent ran a cycle
   through `steward_run_cycle`, a critical result was recorded but nobody was
   told, and `auto_freeze_on_critical` did not freeze the project. Both now work
@@ -18,6 +25,10 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   went out of support in October 2026 with no patched release of a library the
   dependency audit relies on. The audit now runs without exceptions on every
   supported version. Nothing changes if you run the plugin inside Hermes.
+
+### Upgrade notes
+- A project that showed `healthy` may change after its next check, because that
+  check now reads the repository. `unknown` or `critical` comes with the reason.
 
 ## [0.5.8] - 2026-11-29
 

@@ -3532,7 +3532,8 @@ def create_app(
                 )
             return detail["result"]
 
-        reviewed = onboard_preflight(body)["preflight"]
+        review = onboard_preflight(body)
+        reviewed = review["preflight"]
         current_revision = int(reviewed["membership_revision"])
         legacy_reference_submission = (
             type(adapter).list_existing_projects is KanbanAdapter.list_existing_projects
@@ -3610,6 +3611,7 @@ def create_app(
                     lead_profile=body.lead_profile,
                     member_profiles=body.member_profiles,
                     autonomy_level=autonomy,
+                    repo_path=str(review["validated"]["repo_path"]),
                 )
             except ServiceError as exc:
                 if "membership changed" in str(exc):
@@ -3738,7 +3740,7 @@ def create_app(
                 "cycle_id": result.get("cycle_id"),
                 "verification_ok": result.get("verification_ok"),
                 "health_state": result.get("health", {}).get("state"),
-                "objective_results": result.get("objective_results", []),
+                "objective_results": result.get("objectives", []),
                 "initiatives_created": len(
                     [i for i in result.get("initiatives", []) if not i.get("refused")]),
             },

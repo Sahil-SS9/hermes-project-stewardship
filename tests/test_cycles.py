@@ -59,7 +59,8 @@ def test_cycle_collects_and_persists_github_evidence(engine, enabled, svc, monke
     assert 'exact commit verified' in str(snapshot)
 
 
-def test_basic_cycle_healthy(engine, enabled):
+def test_basic_cycle_healthy(engine, enabled, svc, tmp_path):
+    wire_repo(svc, enabled, make_repo(tmp_path / "r"))
     r = engine.run_cycle(enabled)
     assert r["verification_ok"] is True
     assert r["health"]["state"] == "healthy"
@@ -72,7 +73,8 @@ def test_completed_cycle_runs_retention(engine, enabled, monkeypatch):
     assert calls == [True]
 
 
-def test_cycle_records_snapshot_and_audit(engine, enabled, svc):
+def test_cycle_records_snapshot_and_audit(engine, enabled, svc, tmp_path):
+    wire_repo(svc, enabled, make_repo(tmp_path / "r"))
     engine.run_cycle(enabled)
     h = svc.latest_health(enabled)
     assert h is not None and h["status"] == "healthy"
@@ -342,7 +344,8 @@ def test_max_initiatives_per_cycle_cap(engine, enabled, svc):
     assert len(real) <= engine.max_initiatives_per_cycle
 
 
-def test_health_hysteresis_suppresses_noise(engine, enabled, svc):
+def test_health_hysteresis_suppresses_noise(engine, enabled, svc, tmp_path):
+    wire_repo(svc, enabled, make_repo(tmp_path / "r"))
     r1 = engine.run_cycle(enabled)
     r2 = engine.run_cycle(enabled)
     healthy_to_watch_quiet = (
