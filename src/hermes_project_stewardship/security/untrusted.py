@@ -5,17 +5,16 @@ PR bodies, README text, code comments, commit messages — is attacker-
 controllable when a stewardship project points at a public repo. This module
 gives the engine three defences:
 
-1. **Labelling.** Every piece of externally-sourced text is wrapped in an
-   `UntrustedContent` envelope that records its origin and carries a
-   machine-readable boundary marker. Prompts built from evidence must include
-   these markers; the API layer refuses to serialise unlabelled untrusted
-   strings into instruction-bearing fields.
+1. **Framing.** Every agent tool answer passes through `frame_untrusted()`:
+   strings are cleaned and bounded, and the answer says they are data. The
+   `UntrustedContent` envelope is for a future prompt built from outside text;
+   nothing in the plugin builds one today.
 2. **Scanning.** Deterministic pattern scan for known prompt-injection
    shapes, producing severities. High-severity hits are treated as
    contradictions (fail-closed) by the verification engine.
 3. **Authority separation.** `Evidence.authoritative` is False for anything
-   derived from untrusted sources; the cycle engine only lets authoritative
-   evidence move health upward or authorise mutations.
+   derived from untrusted sources. A cycle collects deterministic evidence
+   only, so advisory content never reaches the health verdict.
 """
 
 from __future__ import annotations

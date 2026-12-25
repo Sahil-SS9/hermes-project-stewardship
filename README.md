@@ -53,7 +53,7 @@ Each project's Kanban board is the Hermes board itself, with types, labels, due 
 
 ![A workflow run partway through: done steps, a step in progress and a sign-off waiting for you](docs/assets/screenshots/workflows.png)
 
-Start from one of 30 built-in templates, build your own, or describe what you want to the AI sidebar, which suggests changes for you to accept or reject. A loop carries a limit and says what happens when it reaches it, and a step can say what to do if it gets stuck. Runs move on by themselves, and the live map shows which steps are blocked and which decisions are waiting for you.
+Start from one of 30 built-in templates or build your own. A practice assistant in the sidebar shows how changing a workflow by chat will work: it knows a few set requests, calls no model yet, and changes nothing until you press Apply. A loop carries a limit and says what happens when it reaches it, and a step can say what to do if it gets stuck. Runs move on by themselves, and the live map shows which steps are blocked and which decisions are waiting for you.
 
 ### Plans you can see
 
@@ -91,7 +91,7 @@ WAKE → VERIFY → SNAPSHOT → ASSESS → PROPOSE → GATE → EXECUTE → MEA
 
 ![The Approval Inbox: a high-risk proposal with its rationale, expected outcome and how it will be checked](docs/assets/screenshots/inbox.png)
 
-- **Autonomy per project, from 0 to 5.** Level 0 only answers questions; level 3 may write code and open pull requests, behind a capability check. Levels 4 and 5 ship switched off. Policy can only narrow what a bot may do; it never grants a permission the bot did not already have.
+- **Autonomy per project, from 0 to 5.** From level 2 a bot may propose work; from level 3 the project's own checks may run commands, once you confirm two safety settings. Levels 4 and 5 are reserved and add nothing yet. The plugin itself never writes code, merges or publishes. Policy can only narrow what a bot may do; it never grants a permission the bot did not already have.
 - **Approval is never a model tool.** Bots propose; a person approves, in the app or through the API.
 - **You own your projects.** Whoever is signed in to Hermes can edit goals and memory, and pause, archive or restore a project. Changing a team, moving many tasks at once and removing files stay off until you [allow them](docs/api.md#security-and-errors).
 - **Nothing is deleted behind your back.** Archive hides a project everywhere, and Restore, from the project switcher, brings it back exactly as it was. Switching a feature off hides it; switching it back on restores it.

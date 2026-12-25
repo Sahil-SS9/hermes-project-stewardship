@@ -163,6 +163,7 @@ class AutonomyPolicy:
     # ------------------------------------------------------------------ #
 
     def merge_allowed(self, risk: str, runtime_base: FrozenSet[str]) -> PolicyDecision:
+        """For a future merge path: the plugin merges nothing, so nothing calls this yet."""
         cap = "merge_low_risk" if risk == "low" else "merge_any"
         decision = self.permits(cap, runtime_base)
         human_gate = bool(self.release_policy.get("require_human_merge_approval", True))
@@ -196,7 +197,9 @@ class AutonomyPolicy:
     def builder_gate_open(self, runtime_base: FrozenSet[str]) -> PolicyDecision:
         """Levels >= 3 additionally require the security allowlist gate.
 
-        See docs/threat-model.md §6 and :meth:`_builder_acks`.
+        For a future code-writing path: nothing in the plugin writes code, so
+        nothing calls this yet. See docs/threat-model.md §6 and
+        :meth:`_builder_acks`.
         """
         if self.level < 3:
             return PolicyDecision(True, "builder gate not applicable below level 3", "write_code")

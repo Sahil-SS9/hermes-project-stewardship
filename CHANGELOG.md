@@ -50,6 +50,16 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   set `STEWARD_RPC_CAPABILITIES` to an empty value before upgrading. An install
   that already sets it keeps exactly what it named.
 
+### Docs
+- The threat model describes only protections that exist. It listed three that
+  nothing in the plugin used: a wrapper for outside text, a gate for writing
+  code and an approval for merging. The plugin does none of those things, and
+  the page now says so, and that an autonomy level does not lock a bot's own
+  Hermes tools.
+- The README no longer says the workflow sidebar's AI suggests changes (it is a
+  practice assistant that calls no model yet), or that level 3 writes code and
+  opens pull requests.
+
 ## [0.5.8] - 2026-11-29
 
 ### Fixed
