@@ -66,10 +66,10 @@ class WebhookReceiver:
 
         # Resolve project + secret BEFORE trusting anything else.
         try:
-            settings = self.svc.settings(project_id)
+            self.svc.settings(project_id)  # refuses an unknown or disabled project
+            secret = self.svc.webhook_secret(project_id)
         except Exception:
             raise WebhookRejected("unknown project", 404)
-        secret = settings["policies"].get("verification", {}).get("webhook_secret")
         if not secret:
             raise WebhookRejected("project has no webhook_secret configured", 403)
 

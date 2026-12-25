@@ -810,10 +810,10 @@ class DockyardService:
 
         generated_at = iso()
         title = f"{project_id} {report_type} report"
-        # The rules only: a report is downloaded and passed on, so it does not
-        # name the project's folder on this machine.
+        # The rules only: a report is downloaded and passed on, so it names
+        # neither the project's folder on this machine nor its webhook secret.
         rules = {key: value for key, value in settings["policies"].get("verification", {}).items()
-                 if key != "repo_path"}
+                 if key not in ("repo_path", "webhook_secret")}
         lines = [
             f"# {title}",
             "",

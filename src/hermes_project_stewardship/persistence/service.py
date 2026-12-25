@@ -76,6 +76,9 @@ def _content_limit(media_type: str) -> int:
 _TEXT_PREVIEW_BYTES = 100_000
 
 
+SECRET_MASK = "***"
+
+
 class StewardshipService:
     def __init__(
         self,
@@ -159,6 +162,7 @@ class StewardshipService:
         interface: str = "service",
     ) -> Dict[str, Any]:
         self._check_verification_policy(verification_policy)
+        verification_policy = self._keep_masked_secret(project_id, verification_policy)
         # This call CREATES the stewardship row, so it is the one place a typo'd
         # id would be born: a NEW id must be one the registry knows. A row that
         # already exists is re-enabled as before, so a project that predates
@@ -461,7 +465,27 @@ class StewardshipService:
                 policy["repo_path"] = str(path)
         return policy
 
+    def _keep_masked_secret(self, project_id: str, policy: Optional[Dict[str, Any]]):
+        """A client that saves the settings it read sends the mask back: the
+        secret is unchanged. Stored, the mask would be a secret anyone knows."""
+        if not isinstance(policy, dict) or policy.get("webhook_secret") != SECRET_MASK:
+            return policy
+        row = self.store._conn.execute(
+            "SELECT verification_policy_json FROM project_stewardship WHERE project_id=?",
+            (project_id,),
+        ).fetchone()
+        stored = self.store._uj(row["verification_policy_json"], {}).get("webhook_secret") if row else None
+        kept = {key: value for key, value in policy.items() if key != "webhook_secret"}
+        return {**kept, "webhook_secret": stored} if stored else kept
+
+    def webhook_secret(self, project_id: str) -> Optional[str]:
+        """The stored secret, to verify a signature. Every other reader gets it masked."""
+        return self._verification_policy(self._require_known(project_id)).get("webhook_secret")
+
     def _row_settings(self, r: sqlite3.Row) -> Dict[str, Any]:
+        verification = self._verification_policy(r)
+        if "webhook_secret" in verification:
+            verification["webhook_secret"] = SECRET_MASK
         """Serialise a raw stewardship row regardless of enabled flag."""
         return {
             "project_id": r["project_id"],
@@ -475,7 +499,7 @@ class StewardshipService:
             "autonomy_level": r["autonomy_level"],
             "policies": {
                 "autonomy": self.store._uj(r["autonomy_policy_json"], {}),
-                "verification": self._verification_policy(r),
+                "verification": verification,
                 "release": self.store._uj(r["release_policy_json"], {}),
                 "notification": self.store._uj(r["notification_policy_json"], {}),
             },
@@ -701,6 +725,8 @@ class StewardshipService:
     ) -> Dict[str, Any]:
         """Patch project configuration without discarding unknown policy keys."""
         current = self.settings(project_id)
+        # As stored, secret included: what is merged below is written back.
+        current["policies"]["verification"] = self._verification_policy(self._require_known(project_id))
         changed: List[str] = []
 
         if mission is not None:
@@ -760,6 +786,7 @@ class StewardshipService:
                     "validation_steps must be null or a list of at most 10 card"
                     " titles of 1-120 characters")
         self._check_verification_policy(verification_policy)
+        verification_policy = self._keep_masked_secret(project_id, verification_policy)
         merge_policy("verification", verification_policy)
         merge_policy("release", release_policy)
         if notification_policy is not None:
@@ -772,7 +799,7 @@ class StewardshipService:
         merge_policy("notification", notification_policy)
 
         if not changed:
-            return current
+            return self.settings(project_id)
 
         now = iso(self._clock())
         # Fix 2 (atomic reconciliation): validation happened above; mission,

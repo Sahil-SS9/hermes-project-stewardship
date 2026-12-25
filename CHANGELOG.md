@@ -6,6 +6,13 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+- A project's webhook secret is masked everywhere. Reading the settings always
+  masked it, but reports, `steward_status` and the answers to saving settings,
+  pause, resume, freeze, archive and restore returned it as stored. If you set
+  `webhook_secret`, change it if a report was shared or a bot read that
+  project's status. Reports leave out the project's folder too.
+
 ### Added
 - **Check now**, on a project's overview: every press runs a real check of the
   repository and the objectives, updates the project's health, and says why when

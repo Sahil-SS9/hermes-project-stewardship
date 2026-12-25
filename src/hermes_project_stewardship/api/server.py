@@ -1061,11 +1061,7 @@ def create_app(
 
     @router.get("/projects/{project_id}/settings")
     def settings(project_id: str):
-        result = svc.settings(project_id, include_disabled=True)
-        verification = result.get("policies", {}).get("verification", {})
-        if "webhook_secret" in verification:
-            verification["webhook_secret"] = "***"
-        return result
+        return svc.settings(project_id, include_disabled=True)
 
     @router.get("/projects/{project_id}/features")
     def features(project_id: str):
