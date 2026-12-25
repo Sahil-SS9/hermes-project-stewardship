@@ -71,10 +71,10 @@ try:
     # the browser, persisted or used to alter standalone RPC authentication.
     _rpc_token = secrets.token_urlsafe(32)
     # Hermes only routes its signed-in user here, and that person owns the
-    # projects (owner decision 24/12/2026): without a setting they may edit
-    # goals and memory, and pause, archive or restore. Team changes, bulk moves
-    # and file removal need an explicit grant. A named setting is obeyed
-    # exactly, so an empty one takes the default away (a shared dashboard).
+    # projects (owner decision 24/12/2026): without a setting they may do what
+    # docs/api.md lists for project_archive. Team changes, bulk moves and file
+    # removal need an explicit grant. A named setting is obeyed exactly, so an
+    # empty one takes the default away.
     _rpc_capabilities = frozenset(
         value.strip()
         for value in os.environ.get("STEWARD_RPC_CAPABILITIES", "project_archive").split(",")

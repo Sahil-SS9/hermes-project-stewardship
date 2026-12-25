@@ -20,12 +20,17 @@ The running application is authoritative. Use:
   human/capability grants remain explicit. Standalone RPC tokens are unchanged.
 - What the user signed in to Hermes may do in the app is set by
   `STEWARD_RPC_CAPABILITIES`, a comma-separated list read when Hermes starts.
-  Unset, it is `project_archive`: create and edit goals and memory, pause,
-  resume, freeze, archive and restore. The others need naming:
-  `membership_admin` (who is on a team), `lead_transfer` (who leads it),
-  `bulk_reassignment` (moving many tasks) and `managed_file_removal`. The list
-  is obeyed exactly, so include `project_archive` when you add another, or set
-  it to an empty value to make a shared dashboard read-only for these actions.
+  Unset, it is `project_archive`: create and edit goals and memory; pause,
+  resume, freeze, archive, restore, disable and enable a project; archive and
+  restore goals, milestones and saved workflows, and permanently delete archived
+  ones. The others need naming: `membership_admin` (who is on a team),
+  `lead_transfer` (who leads it), `bulk_reassignment` (moving many tasks),
+  `managed_file_removal` and `workflow_revision_approval` (approving a workflow
+  change). The list is obeyed exactly, so include `project_archive` when you add
+  another. An empty value refuses all of the above, but does not make a shared
+  dashboard read-only: anyone signed in can still change settings, objectives,
+  plans and approvals, and at autonomy level 3 add a command that runs as you.
+  Share the dashboard only with people you trust with that.
 - Authenticated actor identity is bound server-side; body actor fields cannot
   override the configured principal (`STEWARD_RPC_PRINCIPAL`, default `rpc-token`).
 - Mutating routes are rate-limited with a bounded client cache.

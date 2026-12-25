@@ -21,6 +21,7 @@ OWNER_ACTIONS = [
     ("post", "resume", None),
     ("post", "archive", None),
     ("post", "restore", None),
+    ("post", "disable", None),
 ]
 # Who is on the team, who leads it, and moving many tasks at once.
 STILL_EXPLICIT = [

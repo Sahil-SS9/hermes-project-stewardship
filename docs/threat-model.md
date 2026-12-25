@@ -100,8 +100,10 @@ outlive it.
 - Every approval records actor + interface in the audit log.
 - Approvals are idempotent per initiative (redelivery-safe).
 - Rejections impose suppression windows — replayed proposals stay dead.
-- The plugin has no code path that pushes, merges or publishes, at any level, so
-  there is no merge for it to approve. What reaches your main branch is decided
+- The plugin has no merge or publish step of its own, at any level, so there is
+  no merge for it to approve. A command given to an objective (level 3 and up) is
+  different: it runs as you, and can push or publish anything your account can.
+  Anyone who can sign in to the dashboard can add one. What reaches your main branch is decided
   by your Git host's rules and by the permissions the bot has in Hermes.
 
 ## 6. Runtime capability allowlist gate (levels ≥ 3)

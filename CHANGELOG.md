@@ -7,31 +7,37 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Security
-- A project's webhook secret is masked everywhere. Reading the settings always
+- A project's webhook secret is no longer shown. Reading the settings always
   masked it, but reports, `steward_status` and the answers to saving settings,
-  pause, resume, freeze, archive and restore returned it as stored. If you set
-  `webhook_secret`, change it if a report was shared or a bot read that
-  project's status. Reports leave out the project's folder too.
+  pause, resume, freeze, archive and restore returned it as stored. A report
+  saved by an earlier version hides it when you open it. A backup or
+  `stewardctl export` still holds it. If you set `webhook_secret`, change it if
+  a report was shared or a bot read that project's status. Reports leave out the
+  project's folder too.
 
 ### Added
-- **Check now**, on a project's overview: every press runs a real check of the
+- **Check now**, on a project's overview: a press runs a real check of the
   repository and the objectives, updates the project's health, and says why when
-  it is not healthy. It replaces "Run first assessment", which worked once per
+  it is not healthy. A project gets six checks in 24 hours, shared with those
+  that bots, chats and webhooks start. It replaces "Run first assessment", which worked once per
   project and then answered "Not passed" on every later press.
 
 ### Fixed
 - The first check now reads the project. Onboarding confirmed the repository
   path but never saved it for the checks, so "Run first assessment" read nothing
   and answered "passed, healthy" whatever was in the repository. The path is now
-  saved, and projects onboarded with an earlier version are read too.
+  saved, and projects onboarded with an earlier version are read too. If you
+  move the project's folder in Hermes, the next check reads the new one.
 - A project with nothing to check (no repository and no objectives) is
   `unknown` with the reason, never `healthy`, and a check that failed no longer
   carries a perfect score.
 - You can edit your own projects in the app. A standard install treated the
   person signed in to Hermes as read-only: goals, memory rules, pause, resume,
   archive and restore were all refused, and the setting that unlocks them was
-  not documented. They now work out of the box. Team changes, bulk moves and
-  file removal still need an explicit grant.
+  not documented. They now work out of the box, and so do switching
+  stewardship off for a project and permanently deleting a goal, milestone or
+  saved workflow you archived. Team changes, bulk moves and file removal still
+  need an explicit grant.
 - The app opens the project you just onboarded, on its overview, and names it.
   It read a field the backend never sends, so it stayed on All projects and said
   "Project created onboarded".
@@ -48,6 +54,11 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   the same whether a bot, the app, the API or the terminal starts the cycle, and
   the freeze no longer depends on alerts being wired up.
 
+- Hermes 1.1 keeps one project list for all profiles. In a named profile the
+  plugin still read the old list, so `stewardctl project enable` refused a real
+  project or accepted a typo, and onboarding no longer said which other profile
+  has your projects.
+
 ### Changed
 - Python 3.11 is now the minimum. Hermes itself needs 3.11, and Python 3.10
   went out of support in October 2026 with no patched release of a library the
@@ -57,16 +68,22 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 ### Upgrade notes
 - A project that showed `healthy` may change after its next check, because that
   check now reads the repository. `unknown` or `critical` comes with the reason.
-- If other people sign in to your Hermes dashboard and should not edit projects,
-  set `STEWARD_RPC_CAPABILITIES` to an empty value before upgrading. An install
-  that already sets it keeps exactly what it named.
+  A folder that is not the top of a Git repository is `unknown`. A README or
+  AGENTS.md with a line that reads like an order to a bot makes it `critical`,
+  and freezes the project if you turned `auto_freeze_on_critical` on.
+- If other people sign in to your Hermes dashboard, they get the new project
+  actions too. To refuse those, set `STEWARD_RPC_CAPABILITIES` to an empty value
+  before upgrading. That does not make the dashboard read-only: anyone signed in
+  can still change settings, objectives, plans and approvals, and a command they
+  add as a check at autonomy level 3 runs as you. An install that already sets
+  it keeps exactly what it named.
 
 ### Docs
 - The threat model describes only protections that exist. It listed three that
   nothing in the plugin used: a wrapper for outside text, a gate for writing
-  code and an approval for merging. The plugin does none of those things, and
-  the page now says so, and that an autonomy level does not lock a bot's own
-  Hermes tools.
+  code and an approval for merging. The page now says what is true: the plugin
+  has no step of its own that merges or publishes, a command you add as a check
+  runs as you, and an autonomy level does not lock a bot's own Hermes tools.
 - The README no longer says the workflow sidebar's AI suggests changes (it is a
   practice assistant that calls no model yet), or that level 3 writes code and
   opens pull requests.
