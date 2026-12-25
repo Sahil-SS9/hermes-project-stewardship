@@ -6,6 +6,8 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.9] - 2026-12-25
+
 ### Security
 - A project's webhook secret is no longer shown. Reading the settings always
   masked it, but reports, `steward_status` and the answers to saving settings,
