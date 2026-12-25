@@ -20,6 +20,7 @@ import pytest
 
 from hermes_project_stewardship.persistence.project_registry import (
     known_project_check,
+    project_folder,
     registry_path_for,
 )
 from hermes_project_stewardship.persistence.service import (
@@ -208,3 +209,24 @@ def test_a_registry_created_after_start_up_is_used_without_a_restart(tmp_path: P
             svc.enable("p_typo0000", mission="typo", lead_profile="lead")
     finally:
         store.close()
+
+
+@pytest.mark.parametrize("shared", [True, False], ids=["hermes_1_1", "older_hermes"])
+def test_a_named_profile_is_judged_by_the_list_hermes_keeps(tmp_path, shared):
+    """Since Hermes 1.1 all profiles share the root's list, and one an older
+    Hermes left in the profile goes stale: a real project was refused."""
+    root = tmp_path / "hermes"
+    home = root / "profiles" / "alpha"
+    store_db = home / "plugin-data" / "hermes-dockyard" / "dockyard.db"
+    store_db.parent.mkdir(parents=True)
+    for folder, project in ((root, "p_new"), (home, "p_old")):
+        with sqlite3.connect(folder / "projects.db") as listing:
+            listing.execute("CREATE TABLE projects(id TEXT PRIMARY KEY, slug TEXT, primary_path TEXT)")
+            listing.execute("INSERT INTO projects VALUES(?,?,?)", (project, project[2:], f"/srv/{project}"))
+            if shared and folder == root:
+                listing.execute("CREATE TABLE project_agents(project_id TEXT, profile TEXT)")
+    known = known_project_check(store_db)
+    kept, other = ("p_new", "p_old") if shared else ("p_old", "p_new")
+    assert known(kept) and known(kept[2:]) and not known(other) and not known("p_typo")
+    assert project_folder(store_db, kept) == f"/srv/{kept}"
+    assert project_folder(store_db, "p_typo") is None

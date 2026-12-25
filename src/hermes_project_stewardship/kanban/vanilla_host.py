@@ -1,7 +1,7 @@
 """Adapter implementing Project Stewardship's host contract on vanilla Hermes APIs."""
 from __future__ import annotations
 
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, suppress
 from dataclasses import asdict
 import hashlib
 import json
@@ -192,8 +192,9 @@ class ProjectKanbanHost:
     def _other_profile_projects(self) -> list[dict[str, Any]]:
         """Other profiles on this root whose own project registry has projects.
 
-        Hermes keeps one project registry per profile and onboarding offers only
-        the one of the profile this host serves (see ``list_existing_projects``).
+        Onboarding offers only the projects of the profile this host serves (see
+        ``list_existing_projects``). Up to Hermes 1.0 each profile has its own
+        registry; since 1.1 one shared registry attaches projects to profiles.
         Names and counts only, never the projects themselves: they stay with
         their profile. Read-only and best effort: each registry is opened
         read-only (never created or migrated) and an unreadable one is skipped.
@@ -201,6 +202,13 @@ class ProjectKanbanHost:
         root = self._hermes_root()
         served = self.hermes_home.resolve()
         found: list[dict[str, Any]] = []
+        with suppress(sqlite3.Error, ValueError), closing(sqlite3.connect(
+                (root / "projects.db").resolve().as_uri() + "?mode=ro", uri=True, timeout=2)) as conn:
+            shared = conn.execute(
+                "SELECT a.profile, count(*) FROM project_agents a JOIN projects p ON p.id = a.project_id"
+                " WHERE p.archived = 0 AND a.profile <> ? GROUP BY a.profile ORDER BY a.profile",
+                (self._served_profile(),)).fetchall()
+            return [{"name": name, "project_count": int(count)} for name, count in shared]
         for profile in self.list_profiles():
             home = root if profile["is_default"] else root / "profiles" / profile["name"]
             registry = home / "projects.db"
