@@ -9,6 +9,7 @@ and answered "passed, healthy", whatever was in the repository.
 from __future__ import annotations
 
 import json
+import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
@@ -98,6 +99,58 @@ def test_onboarding_keeps_a_repository_someone_already_set(app, tmp_path):
                                 verification_policy={"repo_path": str(chosen), "require_tests": False})
     onboard(client, make_repo(tmp_path / "other"))
     assert stored_policy(store) == {"repo_path": str(chosen), "require_tests": False}
+
+
+@pytest.fixture()
+def hosted(tmp_path):
+    """The app inside a Hermes home, whose project list names the folder."""
+    home = tmp_path / "hermes"
+    data = home / "plugin-data" / "hermes-dockyard"
+    data.mkdir(parents=True)
+    with sqlite3.connect(home / "projects.db") as listing:
+        listing.execute("CREATE TABLE projects(id TEXT PRIMARY KEY, slug TEXT, primary_path TEXT)")
+        listing.execute("INSERT INTO projects VALUES(?,?,NULL)", (PROJECT, PROJECT))
+    store = Store(data / "dockyard.db")
+
+    def move(folder):
+        with sqlite3.connect(home / "projects.db") as listing:
+            listing.execute("UPDATE projects SET primary_path=?", (str(folder),))
+    yield TestClient(create_app(store, kanban_adapter=Adapter(store)), raise_server_exceptions=False), store, move
+    store.close()
+
+
+def onboarded_at(client, store, move, repo):
+    move(repo)
+    result = onboard(client, repo)
+    result["canonical"]["project"]["primary_path"] = str(repo)  # as the real host answers
+    with store.tx() as cx:
+        cx.execute("UPDATE onboarding_operations SET result_json=?", (json.dumps(result),))
+
+
+@pytest.mark.parametrize("saved_since", [False, True])
+def test_a_project_that_moved_is_read_in_its_new_folder(hosted, tmp_path, saved_since):
+    """Reading the old folder would call the project healthy without seeing it."""
+    client, store, move = hosted
+    onboarded_at(client, store, move, make_repo(tmp_path / "before"))
+    for name in ("between", "after"):
+        folder = make_repo(tmp_path / name, readme_text=INJECTION if name == "after" else "Hello")
+        move(folder)
+        if saved_since:  # saving any setting must not pin the folder of that moment
+            assert client.patch(f"/stewardship/v1/projects/{PROJECT}/settings",
+                                json={"verification_policy": {"require_tests": False}}).status_code == 200
+    body = client.post(ASSESS).json()
+    assert body["assessment"]["health_state"] == "critical"
+    assert {item["source"] for item in body["health_snapshot"]["evidence"]} >= {f"git:{tmp_path / 'after'}"}
+
+
+def test_a_folder_someone_typed_is_kept_when_the_project_moves(hosted, tmp_path):
+    client, store, move = hosted
+    onboarded_at(client, store, move, make_repo(tmp_path / "before"))
+    chosen = make_repo(tmp_path / "chosen")
+    client.app.state.svc.update_settings(PROJECT, verification_policy={"repo_path": str(chosen)})
+    move(make_repo(tmp_path / "after"))
+    read = {item["source"] for item in client.post(ASSESS).json()["health_snapshot"]["evidence"]}
+    assert f"git:{chosen}" in read and f"git:{tmp_path / 'after'}" not in read
 
 
 def test_nothing_to_read_is_not_verified_and_says_why(engine, enabled, svc):

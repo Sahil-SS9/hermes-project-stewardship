@@ -33,7 +33,7 @@ from ..domain.constants import (
 from ..domain.models import Objective
 from .anchored import AnchoredDirectory, is_link, open_anchored
 from .file_identity import sqlite_file_identity
-from .project_registry import known_project_check
+from .project_registry import known_project_check, project_folder
 from .store import Store, iso
 
 logger = logging.getLogger(__name__)
@@ -77,6 +77,11 @@ _TEXT_PREVIEW_BYTES = 100_000
 
 
 SECRET_MASK = "***"
+
+
+def _same_folder(one: Any, other: str) -> bool:
+    return isinstance(one, str) and os.path.normcase(os.path.normpath(os.path.expanduser(one))) \
+        == os.path.normcase(os.path.normpath(os.path.expanduser(other)))
 
 
 class StewardshipService:
@@ -447,23 +452,30 @@ class StewardshipService:
 
         Onboarding up to 0.5.8 validated the path but did not save it here, so
         a project onboarded then takes it from its own finished onboarding: the
-        path of the Hermes project it was given. Saving any setting keeps it.
+        path of the Hermes project it was given. A path that came from there
+        follows the project when its folder moves in Hermes: read in the old
+        place, it would be called healthy unseen. A path someone typed is kept.
         """
         policy = self.store._uj(r["verification_policy_json"], {})
-        if "repo_path" not in policy and self.store._conn.execute(
+        onboarded = self._onboarded_folder(r["project_id"])
+        if onboarded and _same_folder(policy.get("repo_path", onboarded), onboarded):
+            policy["repo_path"] = project_folder(self.store.db_path, r["project_id"]) or onboarded
+        return policy
+
+    def _onboarded_folder(self, project_id: str) -> Optional[str]:
+        if not self.store._conn.execute(
             # Absent on a schema older than onboarding operations (pre-22).
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='onboarding_operations'"
         ).fetchone():
-            done = self.store._conn.execute(
-                "SELECT result_json FROM onboarding_operations"
-                " WHERE project_id=? AND state='completed' ORDER BY updated_at DESC LIMIT 1",
-                (r["project_id"],),
-            ).fetchone()
-            result = self.store._uj(done["result_json"], {}) if done else {}
-            path = ((result.get("canonical") or {}).get("project") or {}).get("primary_path")
-            if path:
-                policy["repo_path"] = str(path)
-        return policy
+            return None
+        done = self.store._conn.execute(
+            "SELECT result_json FROM onboarding_operations"
+            " WHERE project_id=? AND state='completed' ORDER BY updated_at DESC LIMIT 1",
+            (project_id,),
+        ).fetchone()
+        result = self.store._uj(done["result_json"], {}) if done else {}
+        path = ((result.get("canonical") or {}).get("project") or {}).get("primary_path")
+        return str(path) if path else None
 
     def _keep_masked_secret(self, project_id: str, policy: Optional[Dict[str, Any]]):
         """A client that saves the settings it read sends the mask back: the
@@ -725,8 +737,10 @@ class StewardshipService:
     ) -> Dict[str, Any]:
         """Patch project configuration without discarding unknown policy keys."""
         current = self.settings(project_id)
-        # As stored, secret included: what is merged below is written back.
-        current["policies"]["verification"] = self._verification_policy(self._require_known(project_id))
+        # As stored, secret included and no folder worked out: what is merged
+        # below is written back, and must not pin the folder of this moment.
+        current["policies"]["verification"] = self.store._uj(
+            self._require_known(project_id)["verification_policy_json"], {})
         changed: List[str] = []
 
         if mission is not None:
