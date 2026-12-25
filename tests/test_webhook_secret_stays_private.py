@@ -40,6 +40,21 @@ def test_a_report_lists_the_rules_only(store, project):
     assert "/srv/private/shop" not in text
 
 
+def test_a_report_saved_by_an_older_version_hides_it_too(store, project):
+    """Up to 0.5.8 a report was saved with the secret and the folder on this line."""
+    old = ("# Shop\n\n- Autonomy: 2\n"
+           f"- Verification policy: Repo path: /srv/private/shop; Require tests: yes; Webhook secret: {SECRET}; x\n"
+           "- Release policy: Default settings\n")
+    service = DockyardService(store)
+    service.dy.report_save({
+        "report_id": "rep_old", "project_id": project, "report_type": "full", "title": "Old", "content": old,
+        "options": {}, "generated_by": "owner", "generated_at": "2026-11-30T00:00:00+00:00"})
+    with TestClient(create_app(store)) as client:
+        text = client.get(f"/stewardship/v1/projects/{project}/reports/rep_old").text
+    assert SECRET not in text and "/srv/private/shop" not in text
+    assert "- Autonomy: 2" in text and "- Release policy: Default settings" in text
+
+
 def test_a_bot_never_reads_the_secret(store, project):
     plugin.PluginState.reset()
     plugin.PluginState.db_path = store.db_path

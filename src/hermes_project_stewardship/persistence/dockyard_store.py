@@ -7,6 +7,7 @@ Store keeps owning connections and transactions.
 from __future__ import annotations
 
 import json
+import re
 from typing import Dict, List, Optional
 
 from .store import Store
@@ -62,6 +63,12 @@ def _row_to_item(row) -> WorkItem:
         created_at=row["created_at"],
         updated_at=row["updated_at"],
     )
+
+
+# Up to 0.5.8 a report was saved with the project's webhook secret and folder on
+# this one line. Reports are handed around, so the whole line goes on the way out.
+_OLD_POLICY_LINE = re.compile(r"^- Verification policy: .*\b(?:Webhook secret|Repo path): .*$", re.M)
+_POLICY_NOT_SHOWN = "- Verification policy: not shown (this report was saved with private settings on this line)"
 
 
 class DockyardStore:
@@ -771,7 +778,7 @@ class DockyardStore:
             "project_id": row["project_id"],
             "report_type": row["report_type"],
             "title": row["title"],
-            "content": row["content_md"],
+            "content": _OLD_POLICY_LINE.sub(_POLICY_NOT_SHOWN, row["content_md"]),
             "options": json.loads(row["options_json"]),
             "generated_by": row["generated_by"],
             "generated_at": row["generated_at"],
