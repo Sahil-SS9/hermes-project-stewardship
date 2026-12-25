@@ -112,7 +112,7 @@ def _worker_context(board: str) -> Optional[Dict[str, str]]:
 
 
 def _project_for_turn(conn: sqlite3.Connection, db: Path, *, board: str) -> Optional[str]:
-    candidates = _hermes_projects_for_board(_owner_home(db), board)
+    candidates = _hermes_projects_for_board(owner_home(db), board)
     if len(candidates) != 1:
         return None  # unbound, or two projects on one board: never guess
     project_id, slug = candidates[0]
@@ -223,7 +223,7 @@ def _active_project(conn: sqlite3.Connection, project_id: str) -> bool:
     ).fetchone() is not None
 
 
-def _owner_home(db: Path) -> Path:
+def owner_home(db: Path) -> Path:
     """The Hermes home that owns Project Stewardship's database (its projects list sits beside it)."""
     if db.parent.name == "hermes-dockyard" and db.parent.parent.name == "plugin-data":
         return db.parent.parent.parent

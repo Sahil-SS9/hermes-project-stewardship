@@ -7,7 +7,7 @@ import shlex
 from pathlib import Path
 from typing import Any, Optional
 
-from .bot_context import project_memory_hook
+from .bot_context import owner_home, project_memory_hook
 from .cycles.engine import CycleEngine, CycleRefused
 from .persistence.service import ServiceError, StewardshipService
 from .persistence.store import Store
@@ -53,6 +53,22 @@ class PluginState:
         cls._engine = None
 
 
+def _project_board(store: Store):
+    """The real Hermes board, from the home that owns the store's data.
+
+    A bot runs in its own profile while the project lives in the root one, so
+    the board is opened there, as its memory is. Without a reachable host the
+    adapter refuses, and the ladder reports that instead of counting an empty
+    board.
+    """
+    from .kanban import host_adapter
+
+    try:
+        return host_adapter.create_project_kanban_adapter(hermes_home=owner_home(store.db_path))
+    except host_adapter.KanbanAdapterError as exc:
+        return host_adapter.UnavailableKanbanAdapter(exc)
+
+
 def tool_steward_status(project_id: str) -> dict:
     """Settings, health and the delivery-ladder summary for one project.
 
@@ -63,7 +79,6 @@ def tool_steward_status(project_id: str) -> dict:
     svc = PluginState.services()
     out = {"settings": svc.settings(project_id), "health": svc.latest_health(project_id)}
     try:
-        from .kanban import ReferenceKanbanAdapter
         from .persistence.canonical_work_service import CanonicalWorkService
         from .persistence.roadmap_service import RoadmapService
 
@@ -71,7 +86,7 @@ def tool_steward_status(project_id: str) -> dict:
         if store is None:
             out["ladder"] = {"state": "unavailable"}
             return out
-        work = CanonicalWorkService(store, ReferenceKanbanAdapter(store))
+        work = CanonicalWorkService(store, _project_board(store))
         roadmap = RoadmapService(store, svc, work)
         project = roadmap.roadmap(project_id)["projects"][0]
         out["ladder"] = {
