@@ -6,6 +6,12 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **Check now**, on a project's overview: every press runs a real check of the
+  repository and the objectives, updates the project's health, and says why when
+  it is not healthy. It replaces "Run first assessment", which worked once per
+  project and then answered "Not passed" on every later press.
+
 ### Fixed
 - The first check now reads the project. Onboarding confirmed the repository
   path but never saved it for the checks, so "Run first assessment" read nothing

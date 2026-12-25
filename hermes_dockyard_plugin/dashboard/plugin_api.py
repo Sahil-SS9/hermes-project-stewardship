@@ -1636,6 +1636,14 @@ async def first_assessment(project_id: str) -> dict:
     return await _proxy("POST", f"/stewardship/v1/projects/{quote(project_id, safe='')}/first-assessment")
 
 
+@plugin_api.post("/projects/{project_id}/cycle")
+async def check_project_now(project_id: str) -> dict:
+    # "Check now": every press is one manual check. Nothing the caller sends is
+    # forwarded, so it cannot pose as the schedule, which has its own budget.
+    return await _proxy("POST", f"/stewardship/v1/projects/{quote(project_id, safe='')}/cycle",
+                        {"trigger_type": "manual"})
+
+
 @plugin_api.get("/initiatives/{ref}/decision")
 async def decision(ref: str) -> dict:
     r = quote(ref, safe="")

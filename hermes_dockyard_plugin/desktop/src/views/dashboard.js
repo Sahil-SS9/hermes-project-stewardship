@@ -565,7 +565,25 @@ export function InitiativeRevisionRow({ initiative, onResubmitted }) {
   ]})
 }
 
-export function FirstAssessmentCard({ projectId }) {
+// What the engine answers when it will not run a check, in this screen's words.
+const CHECK_REFUSALS = [
+  [/budget exhausted/, 'This project has used its checks for the last 24 hours. Try again later.'],
+  [/holds the mutex/, 'Another check of this project is already running. Try again in a moment.'],
+  [/is frozen/, 'This project is frozen. Resume it before you check it again.'],
+]
+
+// Why a check did not come back healthy: what verification found, then each
+// objective that did not pass.
+function checkReasons(result) {
+  return [
+    ...(result.contradictions ?? []).map((row) => (row.subject === 'project' ? row.detail : `${String(row.subject).replace(/^file:/, '')}: ${row.detail}`)),
+    ...(result.objectives ?? []).filter((row) => !row.passed).map((row) => `${row.name}: ${row.detail || 'not passed'}`),
+  ].map((reason) => reason.slice(0, 240))
+}
+
+// One real check per press. This card used to call the onboarding route, which
+// runs once per project and then replays: a second press said "Not passed".
+export function CheckNowCard({ projectId, onChecked }) {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
@@ -573,37 +591,41 @@ export function FirstAssessmentCard({ projectId }) {
     setBusy(true)
     setError(null)
     try {
-      const out = await api(`/projects/${encodeURIComponent(projectId)}/first-assessment`, {
-        method: 'POST', body: {},
-      })
-      setResult(out)
+      setResult(await api(`/projects/${encodeURIComponent(projectId)}/cycle`, { method: 'POST', body: {}, suppressErrorToast: true }))
+      onChecked?.()
     } catch (failure) {
-      setError(String(failure?.message ?? failure))
+      const message = String(failure?.message ?? failure)
+      setError(CHECK_REFUSALS.find(([pattern]) => pattern.test(message))?.[1] ?? message)
     }
     setBusy(false)
   }
-  return jsxs('section', { className: 'dockyard-feature-card dockyard-first-assessment', 'data-first-assessment': true, children: [
+  const reasons = result ? checkReasons(result) : []
+  return jsxs('section', { className: 'dockyard-feature-card', 'data-check-now': true, children: [
     jsxs('div', { className: 'dockyard-section-head', children: [
       jsxs('div', { children: [
-        jsx('h2', { children: 'First read-only assessment' }),
-        jsx('p', { children: 'One manual cycle: verifies the repo, records health and objective evidence. Enables no schedules.' }),
+        jsx('h2', { children: 'Health check' }),
+        jsx('p', { children: 'Reads the repository and the project objectives now, and records the result. It starts no schedule.' }),
       ]}),
       jsx(Button, {
-        action: 'run-first-assessment',
+        action: 'check-now',
         variant: 'primary',
         small: true,
         disabled: busy,
         onClick: run,
-        children: busy ? 'Assessing…' : 'Run first assessment',
+        children: busy ? 'Checking…' : 'Check now',
       }),
     ]}),
     error ? jsx('p', { className: 'dockyard-inline-error', role: 'alert', children: error }) : null,
-    result ? jsxs('dl', { className: 'dockyard-onboarding-review', 'data-assessment-result': true, children: [
-      jsx('dt', { children: 'Verification' }), jsx('dd', { children: result.assessment?.verification_ok ? 'Passed' : 'Not passed' }),
-      jsx('dt', { children: 'Health' }), jsx('dd', { children: result.assessment?.health_state ?? 'unknown' }),
-      jsx('dt', { children: 'Objectives assessed' }), jsx('dd', { children: number((result.assessment?.objective_results ?? []).length) }),
-      jsx('dt', { children: 'Initiatives created' }), jsx('dd', { children: number(result.assessment?.initiatives_created ?? 0) }),
-      jsx('dt', { children: 'Schedules' }), jsx('dd', { children: result.schedules_enabled ? 'enabled' : 'disabled (onboarding never enables automation)' }),
+    result ? jsxs('dl', { className: 'dockyard-onboarding-review', 'data-check-result': true, children: [
+      jsx('dt', { children: 'Verification' }), jsx('dd', { children: result.verification_ok ? 'Passed' : 'Not passed' }),
+      jsx('dt', { children: 'Health' }), jsx('dd', { children: healthDetails(result.health?.state)[1] }),
+      reasons.length ? jsx('dt', { children: 'Why' }) : null,
+      reasons.length ? jsxs('dd', { children: [
+        ...reasons.slice(0, 5).map((reason, index) => jsx('div', { children: reason }, index)),
+        reasons.length > 5 ? jsx('div', { children: `and ${number(reasons.length - 5)} more` }, 'more') : null,
+      ]}) : null,
+      jsx('dt', { children: 'Objectives checked' }), jsx('dd', { children: number((result.objectives ?? []).length) }),
+      jsx('dt', { children: 'Initiatives created' }), jsx('dd', { children: number((result.initiatives ?? []).filter((row) => !row.refused).length) }),
     ]}) : null,
   ]})
 }

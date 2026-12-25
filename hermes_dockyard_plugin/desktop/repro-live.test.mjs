@@ -64,18 +64,14 @@ const POPULATED = {
       first_action: 'Run first read-only assessment after onboarding',
     },
   },
-  FIRST_ASSESSMENT: {
-    project: 'payments-relaunch',
-    assessment: {
-      cycle_id: 7,
-      verification_ok: true,
-      health_state: 'healthy',
-      objective_results: [{ name: 'demo objective', passed: true, state: 'passed' }],
-      initiatives_created: 0,
-    },
-    health_snapshot: { status: 'healthy' },
-    schedules_enabled: false,
-    next: 'Review the objective results; onboarding enables no automation.',
+  CHECK: {
+    project_id: 'payments-relaunch',
+    health: { state: 'healthy', score: 1, notify: true, snapshot_id: 7 },
+    verification_ok: true,
+    contradictions: [],
+    objectives: [{ objective_id: 1, name: 'demo objective', passed: true, measured: 1, target_met: true, state: 'passed', detail: 'ok', severity: 'medium' }],
+    initiatives: [],
+    mutation_blocked_reason: null,
   },
   dashboard: {
     projects: [
@@ -695,9 +691,9 @@ async function createRuntime({ mode = 'populated', failOnce = false, failMutatio
       if (preflightTokens?.length) review.preflight.token = preflightTokens.shift();
       return review;
     }
-    if (method === 'POST' && /^\/projects\/[^/]+\/first-assessment$/.test(path)) {
-      data.FIRST_ASSESSMENT_CALLS = (data.FIRST_ASSESSMENT_CALLS ?? 0) + 1;
-      return clone(data.FIRST_ASSESSMENT);
+    if (method === 'POST' && /^\/projects\/[^/]+\/cycle$/.test(path)) {
+      if (data.CHECK_REFUSAL) throw new Error(data.CHECK_REFUSAL);
+      return clone(data.CHECK);
     }
     if (path === '/inbox') return clone(data.inbox);
     if (/^\/notifications(\?|$)/.test(path)) return clone(data.notifications);
@@ -2226,10 +2222,9 @@ async function testOnboardingDiscoveryFailureFailsClosed() {
   await runtime.dispose();
 }
 
-async function testOnboardingJourneyToFirstAssessment() {
+async function testOnboardingJourney() {
   // P7.GATE: the COMPLETE successful journey on the Desktop — discover →
-  // type → preflight (gate opens) → onboard → first assessment rendered
-  // with automation-off truth.
+  // type → preflight (gate opens) → onboard.
   const runtime = await createRuntime();
   await runtime.mount();
   await runtime.flush(60);
@@ -2255,27 +2250,50 @@ async function testOnboardingJourneyToFirstAssessment() {
   await runtime.dispose();
 }
 
-async function testFirstAssessmentCompletionAction() {
-  // P7.6 (P7.GATE journey part 2): the project overview exposes the
-  // completion action; running it shows the read-only result and no
-  // schedules were enabled.
+async function testCheckNow() {
+  // The project overview's one action: every press runs a real check, says why
+  // when it is not healthy, and explains a refusal. first-day.test.mjs runs the
+  // same card against the real backend.
   const runtime = await createRuntime();
   await runtime.mount();
   await runtime.flush(60);
   await runtime.pickProject('payments-relaunch');
   await runtime.click('[data-tab="project"]', 100);
   const doc = runtime.dom.window.document;
-  // The first-assessment card lives on the project overview.
   await runtime.click('[data-project-view="overview"]', 60);
-  const card = doc.querySelector('[data-first-assessment]');
-  assert(card, 'project dashboard lacks the first read-only assessment card');
-  await runtime.click('[data-action="run-first-assessment"]', 80);
-  const result = doc.querySelector('[data-assessment-result]');
-  assert(result, 'assessment result did not render');
-  assert.match(result.textContent, /Passed/);
-  assert.match(result.textContent, /disabled/);
-  assert(runtime.calls.some((call) => call.method === 'POST' && /\/first-assessment$/.test(call.path)), 'assessment POST was not sent');
-  assert(runtime.calls.filter((call) => call.method === 'POST' && /\/first-assessment$/.test(call.path)).length === 1, 'assessment ran more than once');
+  assert(doc.querySelector('[data-check-now]'), 'the project overview lacks the health check card');
+  const shown = () => doc.querySelector('[data-check-result]')?.textContent ?? '';
+  const checks = () => runtime.calls.filter((call) => call.method === 'POST' && call.path === '/projects/payments-relaunch/cycle');
+  const reads = () => runtime.calls.filter((call) => call.path === '/dashboard').length;
+
+  const readsBefore = reads();
+  await runtime.click('[data-action="check-now"]', 80);
+  assert.match(shown(), /VerificationPassedHealthHealthyObjectives checked1Initiatives created0/);
+  assert(reads() > readsBefore, 'a finished check must refresh the project, so the header shows the new health');
+
+  // Not healthy: the reasons are listed, five at most.
+  Object.assign(runtime.data.CHECK, {
+    verification_ok: false, health: { state: 'critical', score: 0, notify: true, snapshot_id: 8 },
+    contradictions: [{ severity: 'high', subject: 'file:README.md', detail: 'prompt-injection pattern detected in declared file', evidence_refs: [] },
+      { severity: 'high', subject: 'project', detail: 'nothing to check', evidence_refs: [] }],
+    objectives: Array.from({ length: 5 }, (_, index) => ({ objective_id: index, name: `Check ${index}`, passed: false, detail: '' })),
+  });
+  await runtime.click('[data-action="check-now"]', 80);
+  assert.equal(checks().length, 2, 'the second press must run a second check, not replay the first');
+  assert.match(shown(), /VerificationNot passedHealthCriticalWhyREADME\.md: prompt-injection pattern detected in declared filenothing to checkCheck 0: not passed.*and 2 more/);
+
+  // A refusal is explained in place, with the last result kept and no raw error toast.
+  runtime.data.CHECK_REFUSAL = '409: manual cycle budget exhausted (6/6)';
+  await runtime.click('[data-action="check-now"]', 80);
+  assert.match(doc.querySelector('[data-check-now] [role="alert"]').textContent, /used its checks for the last 24 hours/);
+  assert.doesNotMatch(doc.querySelector('[data-toast-region]')?.textContent ?? '', /budget exhausted/);
+  assert.equal(doc.querySelector('[data-action="check-now"]').disabled, false, 'the button must stay usable after a refusal');
+
+  // One project's result never shows on another.
+  await runtime.pickProject('demo-project');
+  await runtime.flush(80);
+  assert(doc.querySelector('[data-project-dashboard="demo-project"] [data-check-now]'), 'the other project did not open');
+  assert.equal(shown(), '', "the first project's result is showing on another project");
   await runtime.dispose();
 }
 
@@ -2601,8 +2619,8 @@ const tests = [
   ['onboarding discovery failure fails closed', testOnboardingDiscoveryFailureFailsClosed],
   ['onboarding discovery success refresh preserves input', testOnboardingDiscoverySuccessRefreshPreservesWizardInput],
   ['onboarding discovery failure refresh preserves input', testOnboardingDiscoveryRefreshPreservesWizardInput],
-  ['onboarding journey to first assessment', testOnboardingJourneyToFirstAssessment],
-  ['first assessment completion action', testFirstAssessmentCompletionAction],
+  ['onboarding journey', testOnboardingJourney],
+  ['check now', testCheckNow],
   ['contrast metadata', testContrastMetadata],
   ['no React product warnings (keys, update while rendering)', testNoReactProductWarnings],
   ['Chromium layouts', testChromiumLayouts],

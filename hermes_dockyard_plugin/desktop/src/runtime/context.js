@@ -42,6 +42,7 @@ export function mutationMessage(path, result) {
   if (path.endsWith('/freeze')) return 'Project frozen'
   if (path.endsWith('/resume')) return 'Project resumed'
   if (path.endsWith('/transition')) return 'Work item updated'
+  if (path.endsWith('/cycle')) return 'Check finished'
   return 'Change saved'
 }
 

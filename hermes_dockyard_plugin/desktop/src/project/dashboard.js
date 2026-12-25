@@ -23,7 +23,7 @@ import { UnlinkedNotice } from '../lib/ui.js'
 import { isUnlinked } from '../data/unlinked.js'
 import { WorkBar } from '../views/dashboard.js'
 import { InitiativeRevisionRow } from '../views/dashboard.js'
-import { FirstAssessmentCard } from '../views/dashboard.js'
+import { CheckNowCard } from '../views/dashboard.js'
 import { WorkItemDetail } from '../work-item/detail.js'
 import { KanbanScreen } from '../kanban/board.js'
 import { PlanScreen } from './plan/plan-screen.js'
@@ -200,7 +200,7 @@ export function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDi
         // C5 (Sahil 06/10): the Activity tab's words, the latest four, and View all.
         jsx(RecentActivityCard, { view, onViewAll: () => changeView('activity') }),
       ]}),
-      jsx(FirstAssessmentCard, { projectId: project.id }),
+      jsx(CheckNowCard, { projectId: project.id, onChecked: onRefresh }),
     ]})
   }
   return jsxs('div', { 'data-project-dashboard': project.id, children: [
