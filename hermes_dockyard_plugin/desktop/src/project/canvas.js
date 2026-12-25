@@ -145,7 +145,7 @@ export const canvasDeOverlap = (objects, movedId) => {
   return objects.map((item) => item.id === movedId ? { ...item, x } : item)
 }
 
-export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onRefresh, onDirty }) {
+export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onRefresh, onDirty, onSaved }) {
   const [canvas, setCanvas] = useState(initialCanvas ?? null)
   const [objects, setObjects] = useState(initialCanvas?.objects ?? [])
   const [connectors, setConnectors] = useState(initialCanvas?.connectors ?? [])
@@ -639,6 +639,13 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
       .filter((edge) => ids.has(edge.source) && ids.has(edge.target))
       .map((edge) => ({ id: edge.id, source: edge.source, target: edge.target, meaning: edge.meaning }))
   }
+  // The server's copy of the open board replaces the local one. The page keeps
+  // it too: leaving Planning and coming straight back reopens from the page's
+  // copy, and the refresh that follows a save may still be on its way.
+  const adoptBoard = (board) => {
+    setCanvas(board); setObjects(board.objects ?? []); setConnectors(board.connectors ?? []); setDirty(false)
+    onSaved?.(project.id, board)
+  }
   const reload = async () => {
     setBusy(true)
     const at = boardRef.current
@@ -646,8 +653,8 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
       const fresh = await api(canvasRoute)
       if (boardRef.current !== at) return
       const discarded = dirty
-      setCanvas(fresh); setObjects(fresh.objects ?? []); setConnectors(fresh.connectors ?? [])
-      setDirty(false); setSelectedId(null); setHistory([]); setFuture([]); setSelectedIds([])
+      adoptBoard(fresh)
+      setSelectedId(null); setHistory([]); setFuture([]); setSelectedIds([])
       setNotice(discarded
         ? { tone: 'danger', text: `Canvas reloaded at revision ${fresh.revision} — unsaved edits were discarded, not applied.` }
         : { tone: 'ok', text: `Canvas reloaded at revision ${fresh.revision}.` })
@@ -664,7 +671,7 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
       const saved = await api(canvasRoute, { method: 'PUT', body: { expected_revision: revision, objects: rows, connectors: edges } })
       if (boardRef.current !== at) return false
       dirtyRef.current = false
-      setCanvas(saved); setObjects(saved.objects ?? []); setConnectors(saved.connectors ?? []); setDirty(false)
+      adoptBoard(saved)
       refreshBoards()
       setNotice({ tone: 'ok', text: `Canvas saved — revision ${saved.revision} with ${(saved.objects ?? []).length} object(s) and ${(saved.connectors ?? []).length} connector(s).` })
       onRefresh?.()
@@ -686,7 +693,7 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
             // Stale revision: never overwrite silently. Re-read the canonical
             // canvas, state the conflict, and keep the unsaved edit out of it.
             dirtyRef.current = false
-            setCanvas(fresh); setObjects(fresh.objects ?? []); setConnectors(fresh.connectors ?? []); setDirty(false)
+            adoptBoard(fresh)
             setNotice({ tone: 'danger', text: `Revision conflict — this canvas changed elsewhere and was reloaded at revision ${fresh.revision}. Your unsaved edit was not applied.` })
           }
         } catch (reloadFailure) { setNotice({ tone: 'danger', text: `Canvas save failed: ${message}` }) }
@@ -792,7 +799,7 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
     try {
       const saved = await api(`${canvasRoute}/objects/${encodeURIComponent(selected.id)}?expected_revision=${revision}`, { method: 'DELETE' })
       if (boardRef.current !== at) return
-      setCanvas(saved); setObjects(saved.objects ?? []); setConnectors(saved.connectors ?? []); setDirty(false); setSelectedId(null)
+      adoptBoard(saved); setSelectedId(null)
       setNotice({ tone: 'ok', text: `Object removed — revision ${saved.revision} with ${(saved.objects ?? []).length} object(s).` })
       onRefresh?.()
     } catch (failure) {

@@ -11264,7 +11264,7 @@ var canvasDeOverlap = (objects, movedId) => {
   if (x === rect.x) return objects;
   return objects.map((item) => item.id === movedId ? { ...item, x } : item);
 };
-function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onRefresh, onDirty }) {
+function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onRefresh, onDirty, onSaved }) {
   const [canvas, setCanvas] = useState(initialCanvas ?? null);
   const [objects, setObjects] = useState(initialCanvas?.objects ?? []);
   const [connectors, setConnectors] = useState(initialCanvas?.connectors ?? []);
@@ -11810,6 +11810,13 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     const ids = new Set(rows.map((item) => item.id));
     return connectors.filter((edge) => ids.has(edge.source) && ids.has(edge.target)).map((edge) => ({ id: edge.id, source: edge.source, target: edge.target, meaning: edge.meaning }));
   };
+  const adoptBoard = (board) => {
+    setCanvas(board);
+    setObjects(board.objects ?? []);
+    setConnectors(board.connectors ?? []);
+    setDirty(false);
+    onSaved?.(project.id, board);
+  };
   const reload = async () => {
     setBusy(true);
     const at = boardRef.current;
@@ -11817,10 +11824,7 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
       const fresh = await api(canvasRoute);
       if (boardRef.current !== at) return;
       const discarded = dirty;
-      setCanvas(fresh);
-      setObjects(fresh.objects ?? []);
-      setConnectors(fresh.connectors ?? []);
-      setDirty(false);
+      adoptBoard(fresh);
       setSelectedId(null);
       setHistory([]);
       setFuture([]);
@@ -11844,10 +11848,7 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
       const saved = await api(canvasRoute, { method: "PUT", body: { expected_revision: revision, objects: rows, connectors: edges } });
       if (boardRef.current !== at) return false;
       dirtyRef.current = false;
-      setCanvas(saved);
-      setObjects(saved.objects ?? []);
-      setConnectors(saved.connectors ?? []);
-      setDirty(false);
+      adoptBoard(saved);
       refreshBoards();
       setNotice({ tone: "ok", text: `Canvas saved \u2014 revision ${saved.revision} with ${(saved.objects ?? []).length} object(s) and ${(saved.connectors ?? []).length} connector(s).` });
       onRefresh?.();
@@ -11865,10 +11866,7 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
             setNotice({ tone: "danger", text: `Not saved \u2014 this board is now ${CANVAS_BOARD_STATUS_LABELS[fresh.status] ?? fresh.status} and read-only. Your edits are still here: move the board back to Plan made (or restore it), then Save.` });
           } else {
             dirtyRef.current = false;
-            setCanvas(fresh);
-            setObjects(fresh.objects ?? []);
-            setConnectors(fresh.connectors ?? []);
-            setDirty(false);
+            adoptBoard(fresh);
             setNotice({ tone: "danger", text: `Revision conflict \u2014 this canvas changed elsewhere and was reloaded at revision ${fresh.revision}. Your unsaved edit was not applied.` });
           }
         } catch (reloadFailure) {
@@ -11998,10 +11996,7 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     try {
       const saved = await api(`${canvasRoute}/objects/${encodeURIComponent(selected.id)}?expected_revision=${revision}`, { method: "DELETE" });
       if (boardRef.current !== at) return;
-      setCanvas(saved);
-      setObjects(saved.objects ?? []);
-      setConnectors(saved.connectors ?? []);
-      setDirty(false);
+      adoptBoard(saved);
       setSelectedId(null);
       setNotice({ tone: "ok", text: `Object removed \u2014 revision ${saved.revision} with ${(saved.objects ?? []).length} object(s).` });
       onRefresh?.();
@@ -23484,7 +23479,7 @@ function RecentActivityCard({ view, onViewAll }) {
 
 // hermes_dockyard_plugin/desktop/src/project/dashboard.js
 var planView = (entry) => parsePlanFocus(entry) || ["objectives", "initiative", "vision"].includes(entry) ? "plan" : entry;
-function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pendingWorkRef, onPendingWorkConsumed, notice, initialView, onOpenLibrary, onOpenRoadmap, onOpenLink, openWorkflow, onOpenWorkflowDone, onArchived }) {
+function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pendingWorkRef, onPendingWorkConsumed, notice, initialView, onOpenLibrary, onOpenRoadmap, onOpenLink, openWorkflow, onOpenWorkflowDone, onArchived, onCanvasSaved }) {
   const [projectView, setProjectView] = useState(planView(initialView) || "overview");
   const [planFocus, setPlanFocus] = useState(() => parsePlanFocus(initialView));
   const [canvasDirty, setCanvasDirty] = useState(false);
@@ -23597,7 +23592,7 @@ function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pe
   } else if (projectView === "plan") {
     panel = jsx(PlanScreen, { project, focus: planFocus, onFocusConsumed: () => setPlanFocus(null), onOpenRoadmap }, project.id);
   } else if (projectView === "planning") {
-    panel = jsx(PlanningCanvasPanel, { project, canvas: view.canvas, content: view.content ?? [], onRefresh, onDirty: onCanvasDirty }, project.id);
+    panel = jsx(PlanningCanvasPanel, { project, canvas: view.canvas, content: view.content ?? [], onRefresh, onDirty: onCanvasDirty, onSaved: onCanvasSaved }, project.id);
   } else if (projectView === "workflows") {
     panel = jsx(ExecutableWorkflowsPanel, { project, workflows: view.workflows ?? [], onRefresh, onOpenLibrary, openWorkflow, onOpenWorkflowDone }, project.id);
   } else if (projectView === "content") {
@@ -26325,6 +26320,7 @@ function DashboardPage({ inboxCss = "" } = {}) {
     setOnboarding(null);
     goTab("project", { project: result?.project });
   };
+  const canvasSaved = (projectId, canvas) => setData((previous) => previous?.payload?.project?.id === projectId ? { ...previous, payload: { ...previous.payload, canvas } } : previous);
   const acknowledge = (id) => {
     setData((previous) => {
       if (previous?.tab !== "notifications" || !previous.payload?.notifications) return previous;
@@ -26395,7 +26391,8 @@ function DashboardPage({ inboxCss = "" } = {}) {
       pendingWorkRef,
       onPendingWorkConsumed: () => setPendingWorkRef(null),
       notice: deepLinkNotice,
-      onArchived: projectArchived
+      onArchived: projectArchived,
+      onCanvasSaved: canvasSaved
     }, `project:${payload.project?.id ?? payload.missingProject ?? "none"}`);
   } else if (tab === "settings") {
     content = jsx(AppSettingsView, {

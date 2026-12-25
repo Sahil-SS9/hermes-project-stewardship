@@ -101,6 +101,7 @@ function startHost(bundleCode) {
             touch(board); state.boards.push(board); payload = view(board);
           }
         } else if (path === `/projects/${PROJECT}/canvas` && req.method === 'GET') {
+          if (state.holdCanvas) await state.holdCanvas;
           let board = live()[0];
           if (!board) { board = { canvas_id: 'board-main', project_id: PROJECT, name: 'Main board', status: 'draft', archived_from: null, theme: null, model: null, revision: 1, objects: [], connectors: [], updated: 0 }; touch(board); state.boards.push(board); }
           payload = view(board);
@@ -558,6 +559,45 @@ test('Planning boards: chat window drags, minimises, expands, picks a model and 
     await canvas.locator('[data-action="pc-expanded-close"]').click();
     assert.equal(await canvas.locator('[data-canvas-expanded]').count(), 0);
     assert.match(await canvas.locator('[data-canvas-plan] .dy-pc-plan-steps').innerText(), /1\. Ship the safe preview\n2\. Measure the funnel\n3\. Tell the users/);
+  });
+});
+
+// 25/12/2026: the board reopened from the project data read before the save.
+// The idea just saved was missing, and the next save was refused as "changed
+// elsewhere" and thrown away. Nobody else had touched the board.
+test('Planning boards: straight back after Save and continue, the board is as saved and the next save is kept', { timeout: 120000 }, async () => {
+  await withPage(1440, 900, async (page, host) => {
+    const canvas = root(page);
+    const onServer = () => JSON.stringify(host.find('board-a').objects);
+    const add = async (text) => {
+      await canvas.locator('[data-canvas-draft]').fill(text);
+      await canvas.locator('[data-action="add-canvas-object"]').click();
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('[data-planning-canvas][data-canvas-dirty="true"]');
+    };
+    const saveAndReturn = async () => {
+      await page.click('[data-project-view="overview"]');
+      await page.click('[data-action="view-switch-save"]');
+      await page.waitForSelector('[data-project-view="overview"].active');
+      await page.click('[data-project-view="planning"]');
+      await page.waitForSelector('[data-planning-canvas][data-canvas-board="board-a"]');
+    };
+    // The project refresh that follows a save stays on its way until released.
+    let arrive;
+    host.state.holdCanvas = new Promise((resolve) => { arrive = resolve; });
+    await add('First idea');
+    await saveAndReturn();
+    assert.match(await canvas.innerText(), /First idea/, 'the board must reopen with what was just saved');
+    await add('Second idea');
+    await saveAndReturn();
+    assert.match(onServer(), /Second idea/, 'the second save was refused and the idea was lost');
+    // The late refresh changes nothing on screen.
+    arrive();
+    host.state.holdCanvas = null;
+    await settle(page);
+    const shown = await canvas.innerText();
+    assert.ok(shown.includes('First idea') && shown.includes('Second idea'), 'both ideas stay on the board');
+    assert.doesNotMatch(shown, /Revision conflict/);
   });
 });
 

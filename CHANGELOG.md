@@ -35,6 +35,10 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 - The app opens the project you just onboarded, on its overview, and names it.
   It read a field the backend never sends, so it stayed on All projects and said
   "Project created onboarded".
+- Planning boards keep what you save. Going straight back to a board after
+  "Save and continue" could reopen the copy from before the save. The idea you
+  had just saved was missing, and your next save was refused as "changed
+  elsewhere" and lost.
 - Bots see the real board. `steward_status` counted goals against an empty
   stand-in, so finished work the app showed as met was reported to a bot as in
   progress. It now reads the Hermes board, and says "unavailable" when it cannot.

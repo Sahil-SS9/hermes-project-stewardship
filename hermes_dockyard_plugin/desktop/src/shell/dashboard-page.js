@@ -355,6 +355,10 @@ export function DashboardPage({ inboxCss = '' } = {}) {
     setOnboarding(null)
     goTab('project', { project: result?.project })
   }
+  // A board just saved is the newest copy there is: the page holds it until the
+  // refresh lands. A save that finishes after a project switch is not for this page.
+  const canvasSaved = (projectId, canvas) => setData((previous) => (
+    previous?.payload?.project?.id === projectId ? { ...previous, payload: { ...previous.payload, canvas } } : previous))
   const acknowledge = (id) => {
     setData((previous) => {
       if (previous?.tab !== 'notifications' || !previous.payload?.notifications) return previous
@@ -439,6 +443,7 @@ export function DashboardPage({ inboxCss = '' } = {}) {
       onPendingWorkConsumed: () => setPendingWorkRef(null),
       notice: deepLinkNotice,
       onArchived: projectArchived,
+      onCanvasSaved: canvasSaved,
     }, `project:${payload.project?.id ?? payload.missingProject ?? 'none'}`)
   } else if (tab === 'settings') {
     // Sahil 04/10 (demo feedback e): App settings. Project settings stay in the project.
