@@ -343,6 +343,12 @@ const proxyCall = async (path, init = {}) => {
   if (!r.ok) throw new Error(`${init.method || 'GET'} ${path} -> ${r.status} ${text.slice(0, 160)}`)
   return text ? JSON.parse(text) : {}
 }
+// Do something on screen and wait until the server has accepted the change. A
+// fixed 600 ms was not enough on a busy machine (25/12/2026).
+const saves = (page, act) => Promise.all([
+  page.waitForResponse((r) => !['GET', 'OPTIONS'].includes(r.request().method()) && r.url().includes('/projects/') && r.ok(), { timeout: 30000 }),
+  act(),
+])
 async function goToBoard(page, project) {
   await page.getByRole('button', { name: 'Project context', exact: true }).click()
   await page.getByRole('combobox', { name: 'Find project' }).fill(project)
@@ -379,8 +385,7 @@ test('Roadmap journey (a): from NOT ready, the UI drives task done + check → r
     const card = page.locator('[data-work-card]').filter({ has: page.locator('.dy-kb-title').getByText('Build setup screens', { exact: true }) })
     await card.locator('[data-card-toggle]').click()
     await page.locator(`[data-card-move="${task.ref}"]`).waitFor()
-    await page.locator(`[data-card-move="${task.ref}"]`).selectOption('done')
-    await page.waitForTimeout(600)
+    await saves(page, () => page.locator(`[data-card-move="${task.ref}"]`).selectOption('done'))
     // 2. Set the goal's check through the rendered control in the Roadmap.
     await openRoadmap(page)
     await projectRow(page, 'atlas-mobile').click()
@@ -392,8 +397,7 @@ test('Roadmap journey (a): from NOT ready, the UI drives task done + check → r
     await editor.waitFor()
     await editor.getByRole('button', { name: 'Set check' }).click()
     await editor.locator('[data-rm-check-target]').fill('>=1')
-    await editor.getByRole('button', { name: 'Save check' }).click()
-    await page.waitForTimeout(600)
+    await saves(page, () => editor.getByRole('button', { name: 'Save check' }).click())
     // 3. Record the passing assessments. A goal check has no UI control (the
     // API carries it); the OBJECTIVE's manual assessment DOES have one (the
     // Vision objective drawer's evidence panel) but this journey drives the
@@ -411,7 +415,7 @@ test('Roadmap journey (a): from NOT ready, the UI drives task done + check → r
     await ready.getByRole('button', { name: 'Confirm as delivered' }).click()
     const dialog = page.locator('[data-rm-confirm-dialog]')
     await dialog.waitFor()
-    await dialog.getByRole('button', { name: 'Confirm as delivered' }).click()
+    await saves(page, () => dialog.getByRole('button', { name: 'Confirm as delivered' }).click())
     // 5. Completed after a reload, with the ready state gone.
     await page.reload({ waitUntil: 'networkidle' })
     await openRoadmap(page)
@@ -527,10 +531,9 @@ test('Roadmap: a person sets a goal check through the rendered control, and clea
     assert.match(await editor.locator('[data-rm-check-state]').innerText(), /none/)
     await editor.getByRole('button', { name: 'Set check' }).click()
     await editor.locator('[data-rm-check-target]').fill('>=1')
-    await editor.getByRole('button', { name: 'Save check' }).click()
+    await saves(page, () => editor.getByRole('button', { name: 'Save check' }).click())
     // After a reload the check is there, with the goal's state derived from it
     // (an unassessed manual check is honestly unknown, never met).
-    await page.waitForTimeout(600)
     await openGoal()
     await settled('>=1')
     assert.match(await editor.locator('[data-rm-check-state]').innerText(), />=1/)
@@ -539,8 +542,7 @@ test('Roadmap: a person sets a goal check through the rendered control, and clea
     assert.equal(stored.check.target, '>=1')
     // Clearing it through the same control removes the check (state restored).
     await editor.getByRole('button', { name: 'Edit check' }).click()
-    await editor.getByRole('button', { name: 'Clear check' }).click()
-    await page.waitForTimeout(600)
+    await saves(page, () => editor.getByRole('button', { name: 'Clear check' }).click())
     await openGoal()
     await settled('none')
     assert.match(await editor.locator('[data-rm-check-state]').innerText(), /none/)
