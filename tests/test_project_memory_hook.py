@@ -63,9 +63,14 @@ def _projects(home: Path, rows: list[tuple[str, str, str | None]]) -> Path:
         projects_db = None
     if projects_db is not None:
         with projects_db.connect_closing(db_path=path) as conn:
+            conn.execute("PRAGMA foreign_keys=OFF")  # Hermes picks the id; the rows naming it move with it
+            naming_it = [name for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+                         if any(column[1] == "project_id" for column in conn.execute(f"PRAGMA table_info({name})"))]
             for pid, slug, board in rows:
                 made = projects_db.create_project(conn, name=slug.title(), slug=slug, board_slug=board)
                 conn.execute("UPDATE projects SET id=? WHERE id=?", (pid, made))
+                for table in naming_it:
+                    conn.execute(f"UPDATE {table} SET project_id=? WHERE project_id=?", (pid, made))
                 conn.commit()
         return path
     conn = sqlite3.connect(path)
