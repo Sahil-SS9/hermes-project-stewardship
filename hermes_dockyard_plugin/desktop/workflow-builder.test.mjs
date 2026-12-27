@@ -518,6 +518,35 @@ test('Builder: what the engine cannot do yet is not offered anywhere: no practic
   }, { open: name })
 })
 
+test('Builder: with the previews on, a step\'s limits and how its repeat is checked can be edited, and come back as they were set', { timeout: 90000 }, async () => {
+  const name = await full('kept')
+  await withPage('', async (page) => {
+    const openFrame = async () => { await page.locator(`${canvas(name)} [data-wf-frame-open="fix"]`).click(); await page.locator('[data-wfd-repeat="fix"]').waitFor() }
+    await nodeIn(page, name, 'fix').dblclick()
+    await panelTitle(page, name).waitFor()
+    assert.equal(await page.locator('.dy-wfx-section h5').last().textContent(), 'LimitsPreview')
+    await page.locator('[data-wfx-turns]').fill('30')
+    await panelSave(page, name).click()
+    await until(async () => (await versionsOf(name)).length === 2, 'the step saves')
+    await page.locator(`${canvas(name)} .dy-wf-passport-close`).click()
+    await openFrame()
+    await page.locator('[data-wfd-repeat-rounds]').fill('4')
+    await page.locator('[data-wfd-repeat-check]').selectOption('judge')
+    await page.locator('[data-wfd-repeat-done-when]').fill('Every test passes')
+    await page.locator('[data-action="wfd-repeat-save"]').click()
+    await page.locator('[data-wfd-repeat]').waitFor({ state: 'detached' })
+    await until(async () => /AI judge/.test(await page.locator(`${canvas(name)} [data-wf-frame-open="fix"]`).getAttribute('aria-label')), 'the frame says how it is checked')
+    await openFrame()
+    assert.equal(await page.locator('[data-wfd-repeat-check]').inputValue(), 'judge')
+    assert.equal(await page.locator('[data-wfd-repeat-done-when]').inputValue(), 'Every test passes')
+    await page.locator('[data-action="wfd-repeat-cancel"]').click()
+    await nodeIn(page, name, 'fix').dblclick()
+    await panelTitle(page, name).waitFor()
+    assert.equal(await page.locator('[data-wfx-turns]').inputValue(), '30')
+    assert.deepEqual(await storage(page), [], 'no browser storage')
+  }, { open: name, previews: true })
+})
+
 const say = async (page, text) => {
   await page.locator('[data-wfd-ai-input]').fill(text)
   await page.locator('[data-action="wfd-ai-send"]').click()
