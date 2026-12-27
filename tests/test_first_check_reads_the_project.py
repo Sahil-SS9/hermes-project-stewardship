@@ -9,7 +9,6 @@ and answered "passed, healthy", whatever was in the repository.
 from __future__ import annotations
 
 import contextlib
-import json
 import sqlite3
 
 import pytest
@@ -45,12 +44,6 @@ def onboard(client, repo):
     return done.json()
 
 
-def stored_policy(store):
-    [row] = store._conn.execute(
-        "SELECT verification_policy_json FROM project_stewardship WHERE project_id=?", (PROJECT,))
-    return json.loads(row["verification_policy_json"])
-
-
 def test_the_first_assessment_names_what_it_read(app, tmp_path):
     client, _store = app
     repo = make_repo(tmp_path / "repo")
@@ -81,26 +74,15 @@ def test_the_first_assessment_counts_the_objectives_it_assessed(app, tmp_path):
     assert result["name"] == "Tests pass"
 
 
-def test_a_project_onboarded_before_the_fix_is_read_too(app, tmp_path):
-    """Its path was never saved with the checks, but the finished onboarding
-    still records the project Hermes answered with."""
-    client, store = app
-    repo = make_repo(tmp_path / "repo", readme_text=INJECTION)
-    result = onboard(client, repo)
-    result["canonical"]["project"]["primary_path"] = str(repo)  # as the real host answers
-    with store.tx() as cx:
-        cx.execute("UPDATE project_stewardship SET verification_policy_json='{}'")
-        cx.execute("UPDATE onboarding_operations SET result_json=?", (json.dumps(result),))
-    assert client.post(ASSESS).json()["assessment"]["health_state"] == "critical"
-
-
 def test_onboarding_keeps_a_repository_someone_already_set(app, tmp_path):
-    client, store = app
+    client, _store = app
     chosen = make_repo(tmp_path / "chosen")
     client.app.state.svc.enable(PROJECT, mission="m", lead_profile="octacon", autonomy_level=1,
                                 verification_policy={"repo_path": str(chosen), "require_tests": False})
     onboard(client, make_repo(tmp_path / "other"))
-    assert stored_policy(store) == {"repo_path": str(chosen), "require_tests": False}
+    assert client.app.state.svc.settings(PROJECT)["repository"] == {"path": str(chosen)}
+    assert client.app.state.svc.settings(PROJECT)["policies"]["verification"] == {
+        "repo_path": str(chosen), "require_tests": False}
 
 
 @pytest.fixture()
@@ -116,24 +98,21 @@ def hosted(tmp_path):
 
     def move(folder):
         with sqlite3.connect(home / "projects.db") as listing:
-            listing.execute("UPDATE projects SET primary_path=?", (str(folder),))
-    yield TestClient(create_app(store, kanban_adapter=Adapter(store)), raise_server_exceptions=False), store, move
+            listing.execute("UPDATE projects SET primary_path=?", (folder and str(folder),))
+    yield TestClient(create_app(store, kanban_adapter=Adapter(store)), raise_server_exceptions=False), move
     store.close()
 
 
-def onboarded_at(client, store, move, repo):
+def onboarded_at(client, move, repo):
     move(repo)
-    result = onboard(client, repo)
-    result["canonical"]["project"]["primary_path"] = str(repo)  # as the real host answers
-    with store.tx() as cx:
-        cx.execute("UPDATE onboarding_operations SET result_json=?", (json.dumps(result),))
+    onboard(client, repo)
 
 
 @pytest.mark.parametrize("saved_since", [False, True])
 def test_a_project_that_moved_is_read_in_its_new_folder(hosted, tmp_path, saved_since):
     """Reading the old folder would call the project healthy without seeing it."""
-    client, store, move = hosted
-    onboarded_at(client, store, move, make_repo(tmp_path / "before"))
+    client, move = hosted
+    onboarded_at(client, move, make_repo(tmp_path / "before"))
     for name in ("between", "after"):
         folder = make_repo(tmp_path / name, readme_text=INJECTION if name == "after" else "Hello")
         move(folder)
@@ -151,8 +130,8 @@ def test_saving_the_settings_one_read_does_not_pin_the_folder(hosted, tmp_path, 
     """A client may read the settings, change one and send them all back. The
     folder in them was worked out here, not chosen by anyone: stored, it looked
     typed, and later moves were no longer followed (PR #49 review)."""
-    client, store, move = hosted
-    onboarded_at(client, store, move, make_repo(tmp_path / "before"))
+    client, move = hosted
+    onboarded_at(client, move, make_repo(tmp_path / "before"))
     move(make_repo(tmp_path / "between"))
     url = f"/stewardship/v1/projects/{PROJECT}"
     settings = client.get(f"{url}/settings").json()
@@ -172,19 +151,37 @@ def test_saving_the_settings_one_read_does_not_pin_the_folder(hosted, tmp_path, 
 
 
 def test_a_project_set_up_again_in_another_folder_is_still_followed(hosted, tmp_path):
-    """The folder saved by the first onboarding is not one someone typed."""
-    client, store, move = hosted
-    onboarded_at(client, store, move, make_repo(tmp_path / "before"))
-    first = store._conn.execute("SELECT * FROM onboarding_operations").fetchone()
-    result = json.loads(first["result_json"])
-    result["canonical"]["project"]["primary_path"] = str(tmp_path / "between")
-    again = {**dict(first), "idempotency_key": "onboard:again", "result_json": json.dumps(result), "updated_at": "2099-01-01"}
-    with store.tx() as cx:
-        cx.execute(f"INSERT INTO onboarding_operations({','.join(again)}) VALUES({','.join('?' * len(again))})",
-                   tuple(again.values()))
+    client, move = hosted
+    onboarded_at(client, move, make_repo(tmp_path / "before"))
+    onboarded_at(client, move, make_repo(tmp_path / "between"))
     move(make_repo(tmp_path / "after", readme_text=INJECTION))
-    body = client.post(ASSESS).json()
-    assert body["assessment"]["health_state"] == "critical" and folders_read(body) == {str(tmp_path / "after")}
+    CycleEngine(client.app.state.svc).run_cycle(PROJECT)
+    latest = client.app.state.svc.latest_health(PROJECT)
+    assert latest["status"] == "critical" and folders_read({"health_snapshot": latest}) == {str(tmp_path / "after")}
+
+
+@pytest.mark.parametrize("chosen", ["before", "between", "other"])
+def test_a_folder_someone_chose_is_read_even_if_the_project_was_once_there(hosted, tmp_path, chosen):
+    """Onboarding's folder and a person's choice are kept apart, not told
+    apart by comparing them (PR #50 review)."""
+    client, move = hosted
+    for name in ("before", "between"):
+        onboarded_at(client, move, make_repo(tmp_path / name))
+    if chosen == "other":
+        make_repo(tmp_path / chosen)
+    client.app.state.svc.update_settings(PROJECT, verification_policy={"repo_path": str(tmp_path / chosen)})
+    move(make_repo(tmp_path / "after", readme_text=INJECTION))
+    CycleEngine(client.app.state.svc).run_cycle(PROJECT)
+    latest = client.app.state.svc.latest_health(PROJECT)
+    assert latest["status"] == "healthy" and folders_read({"health_snapshot": latest}) == {str(tmp_path / chosen)}
+
+
+def test_where_hermes_names_no_folder_the_last_onboarding_counts(hosted, tmp_path):
+    client, move = hosted
+    for name in ("before", "after"):
+        onboarded_at(client, move, make_repo(tmp_path / name))
+    move(None)
+    assert client.app.state.svc.settings(PROJECT)["repository"] == {"path": str(tmp_path / "after")}
 
 
 def folders_read(body):
@@ -213,8 +210,8 @@ def test_a_project_list_that_cannot_be_read_leaves_the_project_unknown(hosted, t
     project healthy that had long moved elsewhere (PR #49 review). An objective
     someone marked as met does not stand in for the reading either."""
     monkeypatch.setattr("hermes_project_stewardship.persistence.project_registry._WAIT_SECONDS", 0.05)
-    client, store, move = hosted
-    onboarded_at(client, store, move, make_repo(tmp_path / "before"))
+    client, move = hosted
+    onboarded_at(client, move, make_repo(tmp_path / "before"))
     objective = client.post(f"/stewardship/v1/projects/{PROJECT}/objectives", json={
         "name": "Users like it", "evaluator_type": "manual", "target": ">=1"}).json()
     client.app.state.svc.record_assessment(PROJECT, objective["id"], passed=True, evidence=["ticket:1"],
@@ -233,9 +230,9 @@ def test_a_project_list_that_cannot_be_read_leaves_the_project_unknown(hosted, t
 
 def test_no_command_runs_in_the_old_folder_while_the_list_cannot_be_read(hosted, tmp_path):
     """"Evaluate now" and a goal's own check run commands in the same folder."""
-    client, store, move = hosted
+    client, move = hosted
     before = make_repo(tmp_path / "before")
-    onboarded_at(client, store, move, before)
+    onboarded_at(client, move, before)
     svc, ladder = client.app.state.svc, client.app.state.ladder
     svc.enable(PROJECT, mission="m", lead_profile="octacon", autonomy_level=3, verification_policy={
         "untrusted_content_ack": True, "runtime_allowlist_confirmed": True})
@@ -256,8 +253,8 @@ def test_no_command_runs_in_the_old_folder_while_the_list_cannot_be_read(hosted,
 
 @pytest.mark.parametrize("listing", ["readable", "damaged"])
 def test_a_folder_someone_typed_is_kept_when_the_project_moves(hosted, tmp_path, listing):
-    client, store, move = hosted
-    onboarded_at(client, store, move, make_repo(tmp_path / "before"))
+    client, move = hosted
+    onboarded_at(client, move, make_repo(tmp_path / "before"))
     chosen = make_repo(tmp_path / "chosen")
     client.app.state.svc.update_settings(PROJECT, verification_policy={"repo_path": str(chosen)})
     move(make_repo(tmp_path / "after"))

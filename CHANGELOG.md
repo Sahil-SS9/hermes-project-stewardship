@@ -26,12 +26,12 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 - The first check now reads the project. Onboarding confirmed the repository
-  path but never saved it for the checks, so "Run first assessment" read nothing
-  and answered "passed, healthy" whatever was in the repository. The path is now
-  saved, and projects onboarded with an earlier version are read too. If you
-  move the project's folder in Hermes, the next check reads the new one. While
-  Hermes's project list cannot be read, the project is `unknown`, the check says
-  why, and no check command runs.
+  path but the checks never saw it, so "Run first assessment" read nothing and
+  answered "passed, healthy" whatever was in the repository. Checks now read the
+  folder the project has in Hermes, and the new one when it moves. This includes
+  projects onboarded with an earlier version. A `repo_path` you set yourself is
+  used as it is. While Hermes's project list cannot be read, the project is
+  `unknown`, the check says why, and no check command runs.
 - A project with nothing to check (no repository and no objectives) is
   `unknown` with the reason, never `healthy`, and a check that failed no longer
   carries a perfect score.

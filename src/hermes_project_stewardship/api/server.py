@@ -3607,7 +3607,6 @@ def create_app(
                     lead_profile=body.lead_profile,
                     member_profiles=body.member_profiles,
                     autonomy_level=autonomy,
-                    repo_path=str(review["validated"]["repo_path"]),
                 )
             except ServiceError as exc:
                 if "membership changed" in str(exc):

@@ -79,11 +79,6 @@ _TEXT_PREVIEW_BYTES = 100_000
 SECRET_MASK = "***"
 
 
-def _same_folder(one: Any, other: str) -> bool:
-    return isinstance(one, str) and os.path.normcase(os.path.normpath(os.path.expanduser(one))) \
-        == os.path.normcase(os.path.normpath(os.path.expanduser(other)))
-
-
 class StewardshipService:
     def __init__(
         self,
@@ -232,7 +227,7 @@ class StewardshipService:
     def accept_onboarding_membership(
         self, project_id: str, *, idempotency_key: str,
         expected_revision: int, mission: str, lead_profile: str,
-        member_profiles: Sequence[str], autonomy_level: int, repo_path: str,
+        member_profiles: Sequence[str], autonomy_level: int,
     ) -> Dict[str, Any]:
         """Conditionally persist the reviewed roster or recognise our own write."""
         now = iso(self._clock())
@@ -285,15 +280,6 @@ class StewardshipService:
             if current_revision != int(expected_revision):
                 raise ServiceError("onboarding membership changed after preflight")
 
-            # The checks read the repository from this policy. Without it the
-            # first assessment read nothing and still answered "healthy". A
-            # path someone already set is kept.
-            stored = cx.execute(
-                "SELECT verification_policy_json FROM project_stewardship WHERE project_id=?",
-                (project_id,),
-            ).fetchone()
-            verification = self.store._uj(stored["verification_policy_json"], {}) if stored else {}
-            verification.setdefault("repo_path", repo_path)
             cx.execute(
                 """
                 INSERT INTO project_stewardship(
@@ -306,11 +292,10 @@ class StewardshipService:
                     enabled=1, mission=excluded.mission,
                     owner_lead_profile=NULL, member_profiles_json='[]',
                     autonomy_level=excluded.autonomy_level,
-                    verification_policy_json=excluded.verification_policy_json,
                     updated_at=excluded.updated_at, phase='active', paused_at=NULL
                 """,
                 (project_id, 1, mission, None, "[]", int(autonomy_level),
-                 self.store._j(verification), "{}", "{}", ProjectPhase.ACTIVE.value, now, now),
+                 "{}", "{}", "{}", ProjectPhase.ACTIVE.value, now, now),
             )
             self._membership().seed_members_in_tx(
                 cx, project_id, lead_profile=lead,
@@ -450,45 +435,44 @@ class StewardshipService:
     def _verification(self, r: sqlite3.Row) -> Tuple[Dict[str, Any], Dict[str, Any]]:
         """The verification policy someone set, and the repository checks read.
 
-        Onboarding up to 0.5.8 validated the path but did not save it here, so
-        a project onboarded then takes it from its own finished onboarding: the
-        path of the Hermes project it was given. A path that came from there
-        follows the project when its folder moves in Hermes: read in the old
-        place, it would be called healthy unseen. While Hermes's list cannot be
-        read there is therefore no path, only an ``error``. A path someone
-        typed is kept.
+        A ``repo_path`` in the policy is one a person chose, and is read as it
+        is. Otherwise a project onboarded in the app follows its folder in
+        Hermes: read in an old place, it would be called healthy unseen. While
+        Hermes's list cannot be read there is therefore no path, only an
+        ``error``. The folder it was onboarded with counts only where Hermes
+        names none.
 
-        They are two answers because clients save the settings they read. Inside
-        the policy, a path worked out here would come back looking typed, and
+        The two are apart because clients save the settings they read. Inside
+        the policy, a path worked out here would come back looking chosen, and
         pin the folder of that moment.
         """
         policy = self.store._uj(r["verification_policy_json"], {})
-        onboarded = self._onboarded_folders(r["project_id"])
-        saved = policy.get("repo_path")
-        if not onboarded or (saved and not any(_same_folder(saved, folder) for folder in onboarded)):
-            return policy, {"path": saved}
-        policy.pop("repo_path", None)
+        chosen = policy.get("repo_path")
+        onboarded = None if chosen else self._onboarded_folder(r["project_id"])
+        if not onboarded:
+            return policy, {"path": chosen}
         try:
-            return policy, {"path": project_folder(self.store.db_path, r["project_id"]) or onboarded[0]}
+            return policy, {"path": project_folder(self.store.db_path, r["project_id"]) or onboarded}
         except RegistryUnreadable as error:
             logger.warning("%s; the folder of project '%s' is not known", error, r["project_id"])
             return policy, {"path": None, "error": "Hermes's project list cannot be read now (it is locked or"
                                                    " damaged), so it is not known which folder this project is in"}
 
-    def _onboarded_folders(self, project_id: str) -> List[str]:
-        """The folders the project was onboarded with, newest first."""
+    def _onboarded_folder(self, project_id: str) -> Optional[str]:
+        """The folder Hermes answered with when the project was last onboarded."""
         if not self.store._conn.execute(
             # Absent on a schema older than onboarding operations (pre-22).
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='onboarding_operations'"
         ).fetchone():
-            return []
+            return None
         done = self.store._conn.execute(
             "SELECT result_json FROM onboarding_operations"
-            " WHERE project_id=? AND state='completed' ORDER BY updated_at DESC",
+            " WHERE project_id=? AND state='completed' ORDER BY updated_at DESC LIMIT 1",
             (project_id,),
-        ).fetchall()
-        projects = [(self.store._uj(row["result_json"], {}).get("canonical") or {}).get("project") or {} for row in done]
-        return [str(project["primary_path"]) for project in projects if project.get("primary_path")]
+        ).fetchone()
+        result = self.store._uj(done["result_json"], {}) if done else {}
+        path = ((result.get("canonical") or {}).get("project") or {}).get("primary_path")
+        return str(path) if path else None
 
     def _keep_masked_secret(self, project_id: str, policy: Optional[Dict[str, Any]]):
         """A client that saves the settings it read sends the mask back: the
@@ -751,8 +735,7 @@ class StewardshipService:
     ) -> Dict[str, Any]:
         """Patch project configuration without discarding unknown policy keys."""
         current = self.settings(project_id)
-        # As stored, secret included and no folder worked out: what is merged
-        # below is written back, and must not pin the folder of this moment.
+        # As stored, secret included: what is merged below is written back.
         current["policies"]["verification"] = self.store._uj(
             self._require_known(project_id)["verification_policy_json"], {})
         changed: List[str] = []

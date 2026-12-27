@@ -55,6 +55,7 @@ class Adapter(KanbanAdapter):
                 "slug": payload["slug"],
                 "name": payload["name"],
                 "board_slug": payload["board_slug"],
+                "primary_path": payload["repo_path"],
             },
             "board": {"slug": payload["board_slug"], "project_id": "p_native_accountability"},
         }
