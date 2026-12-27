@@ -369,8 +369,9 @@ def test_onboard_discover_and_preflight_endpoints(tmp_path, monkeypatch):
     )
     token = hermes_constants.set_hermes_home_override(home)
     try:
-        monkeypatch.setattr(
-            hermes_constants, "get_hermes_home", lambda: str(home))
+        # A path, as Hermes answers. Text only worked when an earlier test had
+        # loaded the modules that build on it.
+        monkeypatch.setattr(hermes_constants, "get_hermes_home", lambda: home)
         store = Store(tmp_path / "dockyard.db")
         try:
             client = TestClient(create_app(
@@ -427,8 +428,7 @@ def test_connect_existing_completes_for_a_project_with_no_bound_board(
     )
     token = hermes_constants.set_hermes_home_override(home)
     try:
-        monkeypatch.setattr(
-            hermes_constants, "get_hermes_home", lambda: str(home))
+        monkeypatch.setattr(hermes_constants, "get_hermes_home", lambda: home)
         with projects_db.connect_closing(home / "projects.db") as conn:
             projects_db.create_project(
                 conn, name="Unbound", slug="unbound", primary_path=str(repo),
@@ -478,8 +478,7 @@ def test_preflight_rejects_before_commitment(tmp_path, monkeypatch):
     )
     token = hermes_constants.set_hermes_home_override(home)
     try:
-        monkeypatch.setattr(
-            hermes_constants, "get_hermes_home", lambda: str(home))
+        monkeypatch.setattr(hermes_constants, "get_hermes_home", lambda: home)
         store = Store(tmp_path / "dockyard.db")
         try:
             client = TestClient(create_app(
@@ -513,8 +512,7 @@ def test_first_assessment_endpoint_after_onboarding(tmp_path, monkeypatch):
     )
     token = hermes_constants.set_hermes_home_override(home)
     try:
-        monkeypatch.setattr(
-            hermes_constants, "get_hermes_home", lambda: str(home))
+        monkeypatch.setattr(hermes_constants, "get_hermes_home", lambda: home)
         store = Store(tmp_path / "dockyard.db")
         try:
             client = TestClient(create_app(
@@ -559,8 +557,7 @@ def test_preflight_preview_and_suggestions(tmp_path, monkeypatch):
     )
     token = hermes_constants.set_hermes_home_override(home)
     try:
-        monkeypatch.setattr(
-            hermes_constants, "get_hermes_home", lambda: str(home))
+        monkeypatch.setattr(hermes_constants, "get_hermes_home", lambda: home)
         store = Store(tmp_path / "dockyard.db")
         try:
             client = TestClient(create_app(
@@ -609,8 +606,7 @@ def test_duplicate_identity_conflict_previews_cleanly(tmp_path, monkeypatch):
     )
     token = hermes_constants.set_hermes_home_override(home)
     try:
-        monkeypatch.setattr(
-            hermes_constants, "get_hermes_home", lambda: str(home))
+        monkeypatch.setattr(hermes_constants, "get_hermes_home", lambda: home)
         store = Store(tmp_path / "dockyard.db")
         try:
             client = TestClient(create_app(
@@ -654,8 +650,7 @@ def test_missing_host_and_profile_fail_closed(tmp_path, monkeypatch):
     )
     token = hermes_constants.set_hermes_home_override(home)
     try:
-        monkeypatch.setattr(
-            hermes_constants, "get_hermes_home", lambda: str(home))
+        monkeypatch.setattr(hermes_constants, "get_hermes_home", lambda: home)
         store = Store(tmp_path / "dockyard.db")
         try:
             client = TestClient(create_app(
@@ -698,8 +693,7 @@ def test_onboard_to_first_assessment_journey(tmp_path, monkeypatch):
     )
     token = hermes_constants.set_hermes_home_override(home)
     try:
-        monkeypatch.setattr(
-            hermes_constants, "get_hermes_home", lambda: str(home))
+        monkeypatch.setattr(hermes_constants, "get_hermes_home", lambda: home)
         store = Store(tmp_path / "dockyard.db")
         try:
             client = TestClient(create_app(

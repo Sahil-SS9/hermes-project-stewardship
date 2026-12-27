@@ -341,6 +341,9 @@ def test_interrupt_mid_run_stops_the_command_and_its_children(tmp_path):
     child = _spawns_a_grandchild(
         grandchild_marker,
         then=f"time.sleep(4); pathlib.Path({str(child_marker)!r}).touch()\n")
+    # A shell starts a background job with Ctrl-C switched off, and pytest
+    # inherits that: switched on here, so the test does not depend on its start.
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)
     timer = _interrupt_main_thread_after(1.5)
     started = time.monotonic()
     try:
@@ -349,6 +352,7 @@ def test_interrupt_mid_run_stops_the_command_and_its_children(tmp_path):
                             allowlist=frozenset({"python3"}), timeout_seconds=30)
     finally:
         timer.cancel()
+        signal.signal(signal.SIGINT, before)
     assert time.monotonic() - started < 1.5 + 3
     time.sleep(5)
     assert not child_marker.exists()
