@@ -151,6 +151,19 @@ def test_worker_gets_its_projects_memory(fleet, monkeypatch):
     assert _turn(is_first_turn=False, session_id="s1")["context"] == out["context"]
 
 
+def test_a_named_profile_that_runs_dockyard_finds_its_new_projects(fleet, monkeypatch):
+    """Since Hermes 1.1 all profiles share the root's list. The one an older
+    Hermes left in the profile does not know new projects, so their bots got no
+    memory."""
+    root, bot = fleet
+    _dockyard(bot)
+    _projects(bot, [("p_0", "older", "older-board")])
+    with sqlite3.connect(_projects(root, [("p_1", "alpha", "alpha-board")])) as shared:
+        shared.execute("CREATE TABLE IF NOT EXISTS project_agents(project_id TEXT, profile TEXT)")  # Hermes 1.1 has it
+    _worker(monkeypatch)
+    assert "Never push to main" in _turn()["context"]
+
+
 def test_dockyard_project_can_be_the_hermes_project_id(fleet, monkeypatch):
     root, _ = fleet
     _dockyard(root, project="p_abc")

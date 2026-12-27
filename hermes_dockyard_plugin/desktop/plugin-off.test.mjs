@@ -14,7 +14,7 @@ import { chromium } from './browser-harness.mjs'
 const BASE = process.env.STEWARD_DESKTOP_URL
 const ROUTES = '**/api/plugins/hermes-project-stewardship/**'
 const TITLE = 'Project Stewardship is not switched on for this profile'
-const COMMAND = 'hermes -p <profile> plugins enable hermes-project-stewardship'
+const COMMAND = 'hermes -p <profile> plugins install Sahil-SS9/hermes-project-stewardship --enable'
 const ERROR_CARD = 'Project Stewardship could not load this view'
 
 const pluginNotFound = (route) => route.fulfill({
@@ -36,7 +36,8 @@ test('a profile without the plugin says how to switch it on, then loads once it 
     await panel.waitFor()
     assert.equal(await page.getByRole('heading', { name: TITLE }).count(), 1)
     assert.equal(await page.locator('[data-plugin-off-command]').innerText(), COMMAND)
-    assert.match(await panel.innerText(), /Plugins page/)
+    assert.match(await panel.innerText(), /Switch to that profile to see them/)
+    assert.match(await panel.innerText(), /install the same version in this profile/)
     // None of the failure words: no red card, no status code, no host message.
     assert.equal(await page.getByRole('heading', { name: ERROR_CARD }).count(), 0)
     assert.doesNotMatch(await page.locator('body').innerText(), /\b404\b|Plugin not found|could not load/i)

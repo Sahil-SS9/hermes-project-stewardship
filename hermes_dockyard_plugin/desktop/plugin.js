@@ -46,9 +46,9 @@ function unavailableWords(reason) {
 
 // hermes_dockyard_plugin/desktop/src/data/plugin-off.js
 var PLUGIN_OFF_TITLE = "Project Stewardship is not switched on for this profile";
-var PLUGIN_OFF_DETAIL = "It runs per Hermes profile and this profile does not have it, so there is nothing to show here. Nothing is lost: your projects stay with the profiles that use it.";
-var PLUGIN_OFF_COMMAND = "hermes -p <profile> plugins enable hermes-project-stewardship";
-var PLUGIN_OFF_NEXT_STEP = "Switch it on for this profile on the Plugins page, or run the command below, then press Try again.";
+var PLUGIN_OFF_DETAIL = "Your projects are in the profile you set it up in, usually default. Switch to that profile to see them; nothing is lost.";
+var PLUGIN_OFF_NEXT_STEP = "The bots of this profile can use it too: its tools, and the memory of the project they work on. For that, install the same version in this profile:";
+var PLUGIN_OFF_COMMAND = "hermes -p <profile> plugins install Sahil-SS9/hermes-project-stewardship --enable";
 var PLUGIN_OFF = /^404:?\s*Plugin not found\b/i;
 function isPluginOffError(error) {
   return error?.pluginOff === true || PLUGIN_OFF.test(String(error?.message ?? error ?? ""));

@@ -6,6 +6,11 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- Bots in every Hermes profile can use the plugin. Hermes 1.0 lifted the limit of
+  one profile per install, as long as every profile has the same version. The
+  README says how to install it in a second profile and how to update it then.
+
 ### Changed
 - A healthy project without objectives now says "0 checks configured, health not
   verified" next to "Healthy": in the app, the activity feed, chat, the command
@@ -55,6 +60,11 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   used an empty one, so they refused cards and initiatives that were there. The
   prompt that an initiative is ready to confirm had the same fault and never
   came. When the board cannot be read, they now say that.
+- "Not switched on for this profile" named a command that could not work, since
+  Hermes installs plugins per profile. It now says where your projects are, and
+  gives the command that installs it for that profile's bots.
+- A bot gets the memory of a project you made on Hermes 1.1 when Project
+  Stewardship runs in a named profile. It looked in that profile's old list.
 - Creating a card that is already done works on Hermes 1.1. Hermes refused it for
   want of evidence, and an open card stayed behind. Nothing in the app does this.
 

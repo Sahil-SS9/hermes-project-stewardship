@@ -40,6 +40,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from .persistence.memory_service import context_for
+from .persistence.project_registry import REGISTRY_FILENAME, shared_registry
 from .persistence.store import iso
 from .runtime import active_hermes_home, hermes_root, locate_shared_db
 
@@ -121,7 +122,9 @@ def _project_for_turn(conn: sqlite3.Connection, db: Path, *, board: str) -> Opti
 
 
 def _hermes_projects_for_board(home: Path, board: str) -> List[Tuple[str, str]]:
-    path = home / "projects.db"
+    # Since Hermes 1.1 a named profile's own list is a leftover: new projects
+    # are only in the one all profiles share.
+    path = shared_registry(home) or home / REGISTRY_FILENAME
     if not path.is_file():
         return []
     with closing(_read_only(path)) as conn:

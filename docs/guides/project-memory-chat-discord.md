@@ -26,14 +26,11 @@ Only the project owner can change the memory: rules become instructions to bots.
 It is added to that turn only and is not saved in the chat. The bot's own memory, and whichever
 memory provider it uses, are not touched.
 
-**Which bots get it.** Hermes loads plugins per profile, and on current Hermes this plugin can be
-switched on in one profile per Hermes install: a second copy installed and enabled in another
-profile stops at dependency resolution with "Two workspace members are both named
-`hermes-project-stewardship`" (a Hermes limitation for plugins that ship their own Python
-package). So a bot gets project memory when its turn runs in a Hermes process that has the plugin
-loaded: the profile where it is enabled, including other profiles' chats in a Hermes Desktop
-process that serves several profiles from it. A Kanban worker that runs as its own process under
-another profile does not load the plugin and gets no project memory.
+**Which bots get it.** Hermes loads plugins per profile. A bot gets project memory when its turn runs
+in a Hermes process that has the plugin loaded: in the profile where it is switched on, including
+other profiles' chats in a Hermes Desktop process that serves several profiles from it. A Kanban
+worker runs as its own process under its own profile, so install the plugin in that profile as well,
+in the same version (needs Hermes 1.0 or later). The README says how, and how to update it then.
 
 A bot in another profile reads Project Stewardship's data where Project Stewardship runs (normally the root profile).
 Set `STEWARD_DB_PATH` to point bots somewhere else.
