@@ -11,20 +11,18 @@ import { Fragment } from '../runtime/react.js'
 import { Button } from '../lib/ui.js'
 import { effectiveMaxOpenInitiatives } from './settings-model.js'
 import { RESTORE_FROM } from '../views/archived-projects.js'
+// Only settings that something acts on (27/12/2026). Saved for a project but
+// not shown, because nothing reads them yet: human gate from risk, auto-start
+// low-risk work, require test evidence, require rollback plan, soak period and
+// notification cadence. A save from here leaves what is stored for them alone.
 export function ProjectSettingsPanel({ project, settings, onRefresh, onDirty, onArchived }) {
   const buildForm = () => ({
     mission: settings?.mission ?? '',
     leadProfile: settings?.owner?.lead_profile ?? '',
     members: (settings?.owner?.member_profiles ?? []).join(', '),
     autonomyLevel: String(settings?.autonomy_level ?? 0),
-    humanGateRisk: settings?.policies?.autonomy?.human_gate_risk ?? 'medium',
-    autoStartLowRisk: Boolean(settings?.policies?.autonomy?.auto_start_low_risk),
-    requireTests: settings?.policies?.verification?.require_tests !== false,
     maxOpenInitiatives: String(effectiveMaxOpenInitiatives(settings?.policies)),
-    requireRollback: settings?.policies?.release?.require_rollback !== false,
-    soakHours: String(settings?.policies?.release?.soak_hours ?? 24),
     severityThreshold: settings?.policies?.notification?.severity_threshold ?? 'medium',
-    digest: settings?.policies?.notification?.digest ?? 'daily',
   })
   const [form, setForm] = useState(buildForm)
   const [editing, setEditing] = useState(false)
@@ -86,22 +84,8 @@ export function ProjectSettingsPanel({ project, settings, onRefresh, onDirty, on
           lead_profile: form.leadProfile.trim(),
           member_profiles: form.members.split(',').map((value) => value.trim()).filter(Boolean),
           autonomy_level: Number(form.autonomyLevel),
-          autonomy_policy: {
-            human_gate_risk: form.humanGateRisk,
-            auto_start_low_risk: form.autoStartLowRisk,
-          },
-          verification_policy: {
-            require_tests: form.requireTests,
-            max_open_initiatives: Number(form.maxOpenInitiatives),
-          },
-          release_policy: {
-            require_rollback: form.requireRollback,
-            soak_hours: Number(form.soakHours),
-          },
-          notification_policy: {
-            severity_threshold: form.severityThreshold,
-            digest: form.digest,
-          },
+          verification_policy: { max_open_initiatives: Number(form.maxOpenInitiatives) },
+          notification_policy: { severity_threshold: form.severityThreshold },
         },
       })
       setMessage({ tone: 'success', text: 'Project configuration saved.' })
@@ -142,7 +126,7 @@ export function ProjectSettingsPanel({ project, settings, onRefresh, onDirty, on
   }
   return jsxs('section', { className: 'dockyard-feature-card dockyard-settings-card', 'data-project-settings-form': true, children: [
     jsxs('header', { className: 'dockyard-section-head', children: [
-      jsxs('div', { children: [jsx('h2', { children: 'Project configuration' }), jsx('p', { children: 'Ownership, autonomy, verification, release and notification boundaries.' })] }),
+      jsxs('div', { children: [jsx('h2', { children: 'Project configuration' }), jsx('p', { children: 'Who runs this project, how much its bots may do, and which alerts you get.' })] }),
       jsxs('div', { className: 'dockyard-project-state-summary', children: [
         jsx('span', { 'data-project-enabled-state': true, children: jsx(StatusTag, { tone: enabled ? 'success' : 'neutral', label: enabled ? 'Enabled' : 'Disabled' }) }),
         jsx('span', { 'data-project-phase-state': true, children: jsx(StatusTag, { tone: phase === 'active' ? 'success' : 'warning', label: phase.charAt(0).toUpperCase() + phase.slice(1) }) }),
@@ -178,7 +162,7 @@ export function ProjectSettingsPanel({ project, settings, onRefresh, onDirty, on
         ]}),
       ]}),
       jsxs('div', { className: 'dockyard-settings-category', children: [
-        jsx('div', { className: 'dockyard-settings-category-label', children: 'Autonomy & verification' }),
+        jsx('div', { className: 'dockyard-settings-category-label', children: 'Autonomy' }),
         jsxs('label', { className: 'dockyard-field', children: [
           jsx('span', { children: 'Autonomy level' }),
           jsx('select', { 'data-setting-field': 'autonomy', value: form.autonomyLevel, onChange: (event) => update('autonomyLevel', event.target.value), children:
@@ -186,44 +170,16 @@ export function ProjectSettingsPanel({ project, settings, onRefresh, onDirty, on
           }),
         ]}),
         jsxs('label', { className: 'dockyard-field', children: [
-          jsx('span', { children: 'Human gate from risk' }),
-          jsx('select', { value: form.humanGateRisk, onChange: (event) => update('humanGateRisk', event.target.value), children:
-            ['low', 'medium', 'high', 'critical'].map((risk) => jsx('option', { value: risk, children: risk }, risk)),
-          }),
-        ]}),
-        jsxs('label', { className: 'dockyard-check-field', children: [
-          jsx('input', { type: 'checkbox', checked: form.autoStartLowRisk, onChange: (event) => update('autoStartLowRisk', event.target.checked) }),
-          jsxs('span', { children: [jsx('strong', { children: 'Auto-start low-risk work' }), jsx('small', { children: 'Only inside the declared autonomy boundary.' })] }),
-        ]}),
-        jsxs('label', { className: 'dockyard-check-field', children: [
-          jsx('input', { type: 'checkbox', 'data-setting-field': 'require-tests', checked: form.requireTests, onChange: (event) => update('requireTests', event.target.checked) }),
-          jsxs('span', { children: [jsx('strong', { children: 'Require test evidence' }), jsx('small', { children: 'Block verification without a test result.' })] }),
-        ]}),
-        jsxs('label', { className: 'dockyard-field', children: [
           jsx('span', { children: 'Maximum open initiatives' }),
           jsx('input', { type: 'number', min: 1, max: 25, value: form.maxOpenInitiatives, onChange: (event) => update('maxOpenInitiatives', event.target.value) }),
         ]}),
       ]}),
       jsxs('div', { className: 'dockyard-settings-category', children: [
-        jsx('div', { className: 'dockyard-settings-category-label', children: 'Release & notifications' }),
-        jsxs('label', { className: 'dockyard-check-field', children: [
-          jsx('input', { type: 'checkbox', checked: form.requireRollback, onChange: (event) => update('requireRollback', event.target.checked) }),
-          jsxs('span', { children: [jsx('strong', { children: 'Require rollback plan' }), jsx('small', { children: 'Every release must declare its recovery path.' })] }),
-        ]}),
-        jsxs('label', { className: 'dockyard-field', children: [
-          jsx('span', { children: 'Soak period in hours' }),
-          jsx('input', { type: 'number', min: 0, max: 720, 'data-setting-field': 'soak-hours', value: form.soakHours, onChange: (event) => update('soakHours', event.target.value) }),
-        ]}),
+        jsx('div', { className: 'dockyard-settings-category-label', children: 'Alerts' }),
         jsxs('label', { className: 'dockyard-field', children: [
           jsx('span', { children: 'Alert threshold' }),
-          jsx('select', { value: form.severityThreshold, onChange: (event) => update('severityThreshold', event.target.value), children:
+          jsx('select', { 'data-setting-field': 'alert-threshold', value: form.severityThreshold, onChange: (event) => update('severityThreshold', event.target.value), children:
             ['info', 'low', 'medium', 'high', 'critical'].map((severity) => jsx('option', { value: severity, children: severity }, severity)),
-          }),
-        ]}),
-        jsxs('label', { className: 'dockyard-field', children: [
-          jsx('span', { children: 'Notification cadence' }),
-          jsx('select', { 'data-setting-field': 'digest', value: form.digest, onChange: (event) => update('digest', event.target.value), children:
-            ['immediate', 'daily', 'weekly', 'off'].map((cadence) => jsx('option', { value: cadence, children: cadence }, cadence)),
           }),
         ]}),
       ]}),

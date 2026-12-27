@@ -26,7 +26,7 @@ SECRET = "synthetic-webhook-secret"
 @pytest.fixture()
 def project(store, svc, enabled):
     svc.update_settings(enabled, verification_policy={
-        "webhook_secret": SECRET, "repo_path": "/srv/private/shop", "require_tests": True})
+        "webhook_secret": SECRET, "repo_path": "/srv/private/shop", "max_open_initiatives": 3})
     return enabled
 
 
@@ -35,7 +35,7 @@ def test_a_report_lists_the_rules_only(store, project):
     report = DockyardService(store, canonical_work=work).report_generate(
         project, report_type="full", actor=Actor(id="owner", display_name="owner", kind=ActorKind.HUMAN))
     text = json.dumps(report, default=str)
-    assert "- Verification policy: Require tests: yes" in text
+    assert "- Verification policy: Max open initiatives: 3" in text
     assert SECRET not in text and "ebhook secret" not in text
     assert "/srv/private/shop" not in text
 

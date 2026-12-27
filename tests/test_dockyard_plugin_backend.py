@@ -738,7 +738,7 @@ def test_report_counts_waiting_initiatives_and_uses_plain_words(client):
     # Plain words: a readable date, status words, policies as words, events by name.
     assert re.fullmatch(r"Generated: \d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2} UTC",
                         next(line for line in lines if line.startswith("Generated: ")))
-    assert "- Verification policy: Max open initiatives: 3; Require tests: yes" in lines
+    assert "- Verification policy: Max open initiatives: 3" in lines
     assert "- Release policy: Default settings" in lines
     table = [line for line in lines if line.startswith("| ")]
     assert any(re.fullmatch(r"\| [^|]+ \| Write the release note \| Backlog \| octacon \|", line)

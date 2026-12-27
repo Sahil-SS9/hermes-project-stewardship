@@ -39,15 +39,19 @@ def test_work_status_words():
 def test_policies_read_as_words_never_json():
     assert words.policy({}) == "Default settings"
     assert words.policy(None) == "Default settings"
-    assert words.policy({"require_tests": True, "max_open_initiatives": 3}) == \
-        "Max open initiatives: 3; Require tests: yes"
-    assert words.policy({"require_rollback": False, "soak_hours": 24}) == "Require rollback: no; Soak hours: 24"
-    assert words.policy({"severity_threshold": "medium", "digest": "daily"}) == \
-        "Digest: daily; Severity threshold: medium"
+    assert words.policy({"max_open_initiatives": 3, "github": True}) == "Github: yes; Max open initiatives: 3"
     assert words.policy({"channels": ["email", "chat"], "owner": None, "note": ""}) == \
         "Channels: email, chat; Note: not set; Owner: not set"
     assert words.policy({"limits": {"p95_ms": 300, "strict": True}}) == "Limits: (P95 ms: 300; Strict: yes)"
     assert words.policy({"channels": []}) == "Channels: none"
+
+
+def test_a_setting_that_nothing_acts_on_is_left_out():
+    """"Require tests: yes" in a report promised a check that nobody makes."""
+    assert words.policy({"require_tests": True, "max_open_initiatives": 3}) == "Max open initiatives: 3"
+    assert words.policy({"severity_threshold": "medium", "digest": "daily"}) == "Severity threshold: medium"
+    assert words.policy({"require_rollback": False, "soak_hours": 24}) == "Default settings"
+    assert words.policy({"human_gate_risk": "high", "auto_start_low_risk": True}) == "Default settings"
 
 
 def test_events_use_the_activity_tabs_words():

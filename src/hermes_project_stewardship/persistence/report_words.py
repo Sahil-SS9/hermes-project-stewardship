@@ -102,13 +102,21 @@ def _value_words(value: Any) -> str:
     return str(value)
 
 
+# Saved with a project, but nothing acts on them. "Require tests: yes" would
+# promise a check that nobody makes, so neither a report nor the settings
+# screen shows them.
+_NOT_IN_USE = frozenset({
+    "auto_start_low_risk", "digest", "human_gate_risk", "require_rollback", "require_tests", "soak_hours"})
+
+
 def policy(values: Optional[Mapping]) -> str:
     """A policy as words, keys in a fixed order:
-    {"require_tests": True, "max_open_initiatives": 3} ->
-    "Max open initiatives: 3; Require tests: yes". Empty means the defaults apply."""
-    if not values:
+    {"severity_threshold": "medium", "max_open_initiatives": 3} ->
+    "Max open initiatives: 3; Severity threshold: medium". Empty means the defaults apply."""
+    shown = sorted(set(values or ()) - _NOT_IN_USE)
+    if not shown:
         return "Default settings"
-    return "; ".join(f"{sentence(key)}: {_value_words(values[key])}" for key in sorted(values))
+    return "; ".join(f"{sentence(key)}: {_value_words(values[key])}" for key in shown)
 
 
 def _text(value: Any) -> str:

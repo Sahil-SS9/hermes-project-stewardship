@@ -6,6 +6,13 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- Project settings show only what something acts on. Six fields were saved but
+  never read: human gate from risk, auto-start low-risk work, require test
+  evidence, require rollback plan, soak period and notification cadence. They
+  are hidden until they work, and new reports no longer list them. What you had
+  saved for them stays as it is.
+
 ## [0.5.9] - 2026-12-25
 
 ### Security

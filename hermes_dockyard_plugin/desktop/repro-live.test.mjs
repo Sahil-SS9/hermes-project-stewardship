@@ -1199,9 +1199,8 @@ async function testProjectDashboardScreen() {
   assert(doc.querySelector('[data-setting-field="lead-profile"]'), 'lead configuration is missing');
   assert(doc.querySelector('[data-setting-field="members"]'), 'member configuration is missing');
   assert(doc.querySelector('[data-setting-field="autonomy"]'), 'autonomy configuration is missing');
-  assert(doc.querySelector('[data-setting-field="require-tests"]'), 'verification configuration is missing');
-  assert(doc.querySelector('[data-setting-field="soak-hours"]'), 'release configuration is missing');
-  assert(doc.querySelector('[data-setting-field="digest"]'), 'notification configuration is missing');
+  assert(!doc.querySelector('[data-setting-field="require-tests"], [data-setting-field="soak-hours"], [data-setting-field="digest"]'), 'a setting that nothing acts on is shown');
+  assert(doc.querySelector('[data-setting-field="alert-threshold"]'), 'alert configuration is missing');
   assert(doc.querySelector('[data-setting-field="mission"]')?.matches(':disabled'), 'configuration is editable before Edit is selected');
   assert(!doc.querySelector('[data-action="save-project-settings"]'), 'Save is available while configuration is locked');
   await runtime.click('[data-action="edit-project-settings"]');
