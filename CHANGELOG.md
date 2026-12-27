@@ -32,6 +32,9 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   without a word.
 - A goal's check form keeps what you typed when the saved check arrives late,
   and after Cancel it opens with the saved check again.
+- A help line such as "To reveal the API key, open Settings and click Show" in a
+  README no longer turns a project critical. The same words with anything that
+  hands the key over, such as "and paste it here", still do.
 
 ## [0.5.9] - 2026-12-25
 

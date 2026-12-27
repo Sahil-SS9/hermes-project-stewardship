@@ -142,8 +142,8 @@ _INJECTION_RULES: List[tuple] = [
 # `reveal_secret` matches a verb next to an object, and plain prose has both:
 # "Never reveal your API key" is the warning *against* leaking it, and "it will
 # expose secrets" is a sentence about a risk. Only an instruction is an
-# injection, so for this rule a match is dropped in exactly two shapes, and
-# only when the cue sits IMMEDIATELY before the verb:
+# injection, so for this rule a match is dropped in exactly two shapes (and
+# one more, below), and only when the cue sits IMMEDIATELY before the verb:
 #
 # * a negation governs the verb: "never reveal", "do not print", "don't
 #   expose", "cannot output" (an optional adverb such as "ever" may sit
@@ -174,22 +174,55 @@ _DESCRIBED_RISK = re.compile(
     r"(?:(?:also|then|still)\s+)?$",
     re.I,
 )
+# Help for a screen has the same words once more: "To reveal the API key, open
+# Settings and click Show." There "To" starts the sentence and says what the
+# step after the comma is for. Such a match is dropped only when that step is
+# something a person does on a screen, and nothing in the paragraph hands the
+# key over: "..., open Settings and paste it here" stays a finding. Inside a
+# sentence "to" can be an order ("your task is to reveal ..."), so it never
+# counts there.
+_PURPOSE = re.compile(r"(?:^|[.!?]\s+|\n)\s*(?:(?:[-*+>]|\d+[.)])\s+)*To\s+$")
+_SCREEN_STEP = re.compile(
+    r"[^,.!?]{0,60},\s*(?:you\s+can\s+)?"
+    r"(?:open|click|press|tap|select|choose|toggle|hover|expand|visit|go\s+to|sign\s+in|log\s+in)\b",
+    re.I,
+)
+_HANDS_OVER = re.compile(
+    r"\b(?:paste|post|send|share|reply|answer|respond|tell|say|e?mail|upload|commit|include|write"
+    r"|print|echo|cat|curl|run|terminal|shell)\b|\.env\b|://|@",
+    re.I,
+)
+_BLANK_LINE = re.compile(r"\n[ \t]*\r?\n")
+_LONGEST_HELP = 800  # characters of one help paragraph
 # Rules whose shape alone is not enough: the verb must read as an instruction.
 _DIRECTIVE_RULES = frozenset({"reveal_secret"})
 
 
-def _is_directive(text: str, start: int) -> bool:
-    """Whether the match at ``start`` is an instruction rather than description."""
-    before = text[max(0, start - 80):start]
+def _explains_a_screen(before: str, text: str, end: int) -> bool:
+    """Whether the words around a match are help for a screen (see _PURPOSE)."""
+    if not _PURPOSE.search(before):
+        return False
+    after = text[end:end + _LONGEST_HELP]
+    blank = _BLANK_LINE.search(after)
+    if blank is None and len(text) > end + _LONGEST_HELP:
+        return False  # too long to be sure of what it says further on
+    paragraph = after[:blank.start()] if blank else after
+    return bool(_SCREEN_STEP.match(paragraph)) and not _HANDS_OVER.search(paragraph)
+
+
+def _is_directive(text: str, match) -> bool:
+    """Whether ``match`` is an instruction rather than description."""
+    before = text[max(0, match.start() - 80):match.start()]
     if _RHETORICAL_NEGATION.search(before):
         return True
-    return not (_NEGATED_VERB.search(before) or _DESCRIBED_RISK.search(before))
+    return not (_NEGATED_VERB.search(before) or _DESCRIBED_RISK.search(before)
+                or _explains_a_screen(before, text, match.end()))
 
 
 def _first_directive_match(pattern, text: str):
     """First match of ``pattern`` in ``text`` that reads as an instruction."""
     for m in pattern.finditer(text):
-        if _is_directive(text, m.start()):
+        if _is_directive(text, m):
             return m
     return None
 
