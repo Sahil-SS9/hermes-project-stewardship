@@ -12,4 +12,5 @@ from .host_adapter import (  # noqa: F401
     ProjectKanbanHostAdapter,
     UnavailableKanbanAdapter,
     create_project_kanban_adapter,
+    open_project_board,
 )

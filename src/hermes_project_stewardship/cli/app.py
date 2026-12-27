@@ -389,11 +389,10 @@ def _roadmap_group(args, svc: StewardshipService, store: Store) -> int:
         RoadmapInvalid,
         RoadmapNotFound,
     )
-    from ..kanban import ReferenceKanbanAdapter
+    from ..kanban import open_project_board
     from ..persistence.canonical_work_service import CanonicalWorkService
 
-    adapter = ReferenceKanbanAdapter(store)
-    work = CanonicalWorkService(store, adapter)
+    work = CanonicalWorkService(store, open_project_board(store))
     roadmap = RoadmapService(store, svc, work)
     ladder = LadderService(store, svc, work, roadmap)
 

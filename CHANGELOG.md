@@ -35,6 +35,10 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 - A help line such as "To reveal the API key, open Settings and click Show" in a
   README no longer turns a project critical. The same words with anything that
   hands the key over, such as "and paste it here", still do.
+- `stewardctl roadmap place` and `confirm` read the project's real board. They
+  used an empty one, so they refused cards and initiatives that were there. The
+  prompt that an initiative is ready to confirm had the same fault and never
+  came. When the board cannot be read, they now say that.
 
 ## [0.5.9] - 2026-12-25
 

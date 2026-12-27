@@ -31,15 +31,17 @@ class ReconcileService:
     machinery is reused, never reimplemented); ``host`` is the observation
     read surface (get_task / get_task_events / get_task_runs); ``engine``
     is the CycleEngine; ``service`` is the StewardshipService for the
-    feature gate.
+    feature gate; ``board`` is the app's own board, and without one the
+    project's Hermes board is opened.
     """
 
     def __init__(self, store: Any, host: Any, *, engine: Any = None,
-                 service: Any = None, clock=None) -> None:
+                 service: Any = None, board: Any = None, clock=None) -> None:
         self._store = store
         self._host = host
         self._engine = engine
         self._service = service
+        self._board = board
         self._clock = clock
 
     @property
@@ -298,6 +300,13 @@ class ReconcileService:
         self._raise_ready_to_confirm(current["project_id"])
         return self.observation(ref)
 
+    def _work(self):
+        """The project's cards, on the board they are really on."""
+        from ..kanban import open_project_board
+        from ..persistence.canonical_work_service import CanonicalWorkService
+
+        return CanonicalWorkService(self._store, self._board or open_project_board(self._store))
+
     def _raise_ready_to_confirm(self, project_id: str) -> None:
         """Emit initiative.ready_to_confirm for executing initiatives whose every
         milestone is reached, so a person is prompted to confirm delivery.
@@ -307,16 +316,12 @@ class ReconcileService:
         """
         try:
             from ..events.bus import EventBus
-            from ..kanban import ReferenceKanbanAdapter
-            from ..persistence.canonical_work_service import CanonicalWorkService
             from ..persistence.roadmap_service import RoadmapService
 
             service = self._service
             if service is None:
                 return
-            adapter = ReferenceKanbanAdapter(self._store)
-            work = CanonicalWorkService(self._store, adapter)
-            roadmap = RoadmapService(self._store, service, work)
+            roadmap = RoadmapService(self._store, service, self._work())
             bus = EventBus(self._store)
             for ini in service.initiatives(project_id):
                 if ini["status"] != "executing":
@@ -337,16 +342,13 @@ class ReconcileService:
         and a regression sweep must never break the observation run.
         """
         try:
-            from ..kanban import ReferenceKanbanAdapter
-            from ..persistence.canonical_work_service import CanonicalWorkService
             from ..persistence.ladder_service import LadderService
             from ..persistence.roadmap_service import RoadmapService
 
             service = self._service
             if service is None:
                 return
-            adapter = ReferenceKanbanAdapter(self._store)
-            work = CanonicalWorkService(self._store, adapter)
+            work = self._work()
             roadmap = RoadmapService(self._store, service, work)
             ladder = LadderService(self._store, service, work, roadmap)
             completed = [

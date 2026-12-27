@@ -951,3 +951,20 @@ def create_project_kanban_adapter(
         "contract_version": adapter.host.capabilities().get("contract_version"),
     }
     return adapter
+
+
+def open_project_board(store: Any) -> KanbanAdapter:
+    """The real Hermes board, from the home that owns the store's data.
+
+    For whatever judges progress outside the app: a bot's tools, the command
+    line, the sweeps after an observation. A bot runs in its own profile while
+    the project lives in the root one, so the board is opened there, as its
+    memory is. Without a reachable host the adapter refuses, and the ladder
+    reports that. A stand-in board would count as an empty one.
+    """
+    from ..bot_context import owner_home
+
+    try:
+        return create_project_kanban_adapter(hermes_home=owner_home(store.db_path))
+    except KanbanAdapterError as exc:
+        return UnavailableKanbanAdapter(exc)

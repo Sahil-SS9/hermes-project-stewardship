@@ -1954,7 +1954,7 @@ def create_app(
         """
         svc.require_feature(project_id, "reconciliation")
         recovery = ReconcileService(
-            store, adapter, engine=engine, service=svc,
+            store, adapter, engine=engine, service=svc, board=adapter,
         )
         try:
             return recovery.reconcile(

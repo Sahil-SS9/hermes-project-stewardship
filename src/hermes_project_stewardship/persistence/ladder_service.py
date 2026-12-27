@@ -68,7 +68,7 @@ class LadderService:
         try:
             item = self.work.get(project_id, item_ref)
         except Exception as exc:  # host failure cannot authorise a structural write
-            raise RoadmapConflict("task host is unavailable; placement refused") from exc
+            raise RoadmapConflict("the project's board cannot be read now; the card was not placed") from exc
         if item is None:
             raise RoadmapNotFound(f"no such task '{item_ref}' in project '{project_id}'")
         if parent_id is not None:
@@ -121,7 +121,7 @@ class LadderService:
             try:
                 item = self.work.get(project_id, item_id)
             except Exception as exc:  # a host failure cannot authorise a write
-                raise RoadmapConflict("task host is unavailable; waiver refused") from exc
+                raise RoadmapConflict("the project's board cannot be read now; the card was not waived") from exc
             if item is None:
                 raise RoadmapNotFound(f"no such task '{item_id}' in project '{project_id}'")
             return
@@ -504,6 +504,9 @@ class LadderService:
         if initiative["governance"] == "completed":
             return self.svc.initiative_by_ref(ref)
         if not initiative["ready_to_confirm"]:
+            if initiative["delivery"]["state"] == "unavailable":
+                raise RoadmapConflict("the project's board cannot be read now, so it is not known"
+                                      " whether every milestone is reached")
             raise RoadmapConflict(
                 "initiative is not ready to confirm; every milestone must be reached")
         now = iso(self._clock())
