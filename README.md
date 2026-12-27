@@ -24,7 +24,7 @@ Hermes agents are good at tasks. Project Stewardship makes a team of them look a
 2. In Hermes Desktop, open the Plugins page, switch on Project Stewardship's Desktop part, and restart Hermes Desktop.
 3. Open **Project Stewardship** in the sidebar. Choose **New project**, or **Onboard existing project** to bring in one you already run in Hermes, and pick a lead bot and its team. The first assessment is read-only: it looks before anything changes.
 
-**Several Hermes profiles?** Set it up in one profile, usually `default`, and open the app there: that is where your projects are. Bots that run in another profile can use it too. Install the same version in their profile, and they get its tools and the memory of the project they work on:
+**Several Hermes profiles?** Set it up in `default` and open the app there: that is where your projects are. Bots that run in another profile can use it too. Install the same version in their profile, and they get its tools and the memory of the project they work on:
 
 ```bash
 hermes -p <profile> plugins install Sahil-SS9/hermes-project-stewardship --enable
@@ -32,7 +32,8 @@ hermes -p <profile> plugins install Sahil-SS9/hermes-project-stewardship --enabl
 
 - This needs Hermes 1.0 or later, and the same version in every profile. Hermes refuses two different ones with "Two workspace members are both named `hermes-project-stewardship`".
 - So to update, switch it off in the other profiles (`hermes -p <profile> plugins disable hermes-project-stewardship`), update it in every profile (`hermes -p <profile> plugins update hermes-project-stewardship`), and switch it on again with `enable`.
-- Keep opening the app in the profile you set it up in. In another profile it starts empty, and once you make a project there, that profile's bots see only that one.
+- Keep opening the app in `default`. In another profile it starts empty, and once you make a project there, that profile's bots see only that one.
+- Did you set it up in a named profile instead? The other profiles' bots look in `default`, so tell them where it is. Add this line to the `.env` of their profile: `STEWARD_DB_PATH=~/.hermes/profiles/<that profile>/plugin-data/hermes-dockyard/dockyard.db`.
 
 "Onboard existing project" lists the projects in the Hermes project registry of the profile the plugin runs in. Each Hermes profile sees only its own projects, so those of other profiles are not offered; when this profile has none, the wizard names the other profiles that do. To bring one in, register it in this profile first (`hermes project create <name> <repo path>`, or `hermes -p <profile> project create ...` for a named profile), then onboard it. The two records are independent: a project registered in two profiles is two records and will not stay in sync.
 

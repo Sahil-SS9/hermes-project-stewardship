@@ -21,6 +21,8 @@ ID = "hermes-project-stewardship"
 REPO = Path(__file__).resolve().parents[1]
 WORKER = """
 import json
+from hermes_cli.env_loader import load_hermes_dotenv
+load_hermes_dotenv()  # every Hermes program starts with this
 from hermes_cli.plugins import discover_plugins, invoke_hook
 from tools.registry import registry
 
@@ -45,14 +47,20 @@ def _require_native():
 
 
 @pytest.mark.skipif(os.name == "nt", reason="links the plugin into the profile")
-def test_a_worker_in_its_own_profile_gets_the_tools_and_its_projects_memory(tmp_path):
+@pytest.mark.parametrize("owner", ["default", "a named profile"])
+def test_a_worker_in_its_own_profile_gets_the_tools_and_its_projects_memory(tmp_path, owner):
+    """Bots look in the default profile. When Project Stewardship runs in a
+    named one, a line in the .env of the bot's profile says where."""
     _require_native()
     root = tmp_path / "hermes"
     bot = root / "profiles" / "coder"
     (bot / "plugins").mkdir(parents=True)
     (bot / "plugins" / ID).symlink_to(REPO, target_is_directory=True)
     (bot / "config.yaml").write_text(f"plugins:\n  enabled:\n    - {ID}\n")
-    _dockyard(root)
+    home = root if owner == "default" else root / "profiles" / "boss"
+    database = _dockyard(home)
+    if owner != "default":
+        (bot / ".env").write_text(f"STEWARD_DB_PATH={database}\n")
     _projects(root, [("p_1", "alpha", "alpha-board")])
 
     env = {key: value for key, value in os.environ.items()

@@ -32,8 +32,9 @@ other profiles' chats in a Hermes Desktop process that serves several profiles f
 worker runs as its own process under its own profile, so install the plugin in that profile as well,
 in the same version (needs Hermes 1.0 or later). The README says how, and how to update it then.
 
-A bot in another profile reads Project Stewardship's data where Project Stewardship runs (normally the root profile).
-Set `STEWARD_DB_PATH` to point bots somewhere else.
+A bot in another profile looks for Project Stewardship's data in the `default` profile. When Project
+Stewardship runs in a named profile, set `STEWARD_DB_PATH` to its database in the `.env` of the bot's
+profile.
 
 ## Chat with a project's bots
 
