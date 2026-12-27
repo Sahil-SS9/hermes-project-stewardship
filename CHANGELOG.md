@@ -14,6 +14,11 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   dashboard).
 - A bot can only propose work on an assessment from the last 48 hours. It used to
   take one of any age. The refusal says how old it is and to run a new one.
+- `POST /onboard` without an `idempotency_key` is now recognised by what it asks
+  for, no longer by its project alone. After a failed attempt a corrected request
+  goes through; it used to be refused for good, also in the browser dashboard.
+  Sent again unchanged it still counts once, and a project that is set up is
+  still not overwritten.
 - Project settings show only what something acts on. Six fields were saved but
   never read: human gate from risk, auto-start low-risk work, require test
   evidence, require rollback plan, soak period and notification cadence. They

@@ -202,6 +202,74 @@ def test_legacy_fixed_key_with_changed_review_is_the_409_that_trapped_it(harness
     assert len(adapter.calls) == before
 
 
+def _without_a_key(repo, client, mission):
+    """What the browser dashboard and simple API clients send."""
+    _key, contract = _reviewed_key(repo, client, mission)
+    body = _payload(repo, mission, key="", contract=contract)
+    del body["idempotency_key"]
+    return body
+
+
+def _mission(store):
+    return store._conn.execute(
+        "SELECT mission FROM project_stewardship WHERE project_id='accountability-app'").fetchone()["mission"]
+
+
+def _operations(store):
+    return {row["idempotency_key"]: row["state"] for row in store._conn.execute(
+        "SELECT idempotency_key, state FROM onboarding_operations")}
+
+
+def test_without_a_key_a_corrected_request_goes_through_after_failed_ones(harness, monkeypatch):
+    """The key was one per project, so after a first attempt that failed every
+    corrected one was refused, for good."""
+    client, store, _adapter, repo = harness
+    audit = store.audit
+
+    def fail_receipt(*args, **kwargs):
+        if kwargs.get("action") == "project.onboarded":
+            raise RuntimeError("injected receipt failure")
+        return audit(*args, **kwargs)
+
+    monkeypatch.setattr(store, "audit", fail_receipt)
+    assert client.post(ONBOARD, json=_without_a_key(repo, client, "A second try that fails")).status_code == 500
+    monkeypatch.setattr(store, "audit", audit)
+
+    corrected = client.post(ONBOARD, json=_without_a_key(repo, client, "Accountability group plus async video"))
+    assert corrected.status_code == 200, corrected.text
+    assert _mission(store) == "Accountability group plus async video"
+
+
+def test_without_a_key_the_same_request_counts_once_and_another_does_not_overwrite_the_project(harness):
+    client, store, adapter, repo = harness
+    body = _without_a_key(repo, client, "Accountability group plus async video")
+    first = client.post(ONBOARD, json=body)
+    assert first.status_code == 200, first.text
+    provisioned = len(adapter.calls)
+
+    again = client.post(ONBOARD, json=body)
+    assert again.status_code == 200 and again.json() == first.json()
+
+    other = client.post(ONBOARD, json=_without_a_key(repo, client, "Something else entirely"))
+    assert other.status_code == 409
+    assert other.json()["error"]["code"] == "idempotency_conflict"
+    assert "already set up" in other.json()["error"]["message"]
+    assert len(adapter.calls) == provisioned, "set up once"
+    assert _mission(store) == "Accountability group plus async video"
+
+
+def test_without_a_key_an_attempt_from_an_earlier_version_is_continued(harness):
+    """Up to 0.5.9 it was stored under the project's one key."""
+    client, store, adapter, repo = harness
+    assert _operations(store) == {"dockyard-onboard:accountability-app": "incomplete"}
+
+    response = client.post(ONBOARD, json=_without_a_key(repo, client, "Ship the accountability app"))
+
+    assert response.status_code == 200, response.text
+    assert _operations(store) == {"dockyard-onboard:accountability-app": "completed"}
+    assert {call["idempotency_key"] for call in adapter.calls} == {"dockyard-onboard:accountability-app"}
+
+
 class HostedProjectAdapter(ProvisioningAdapter):
     """The native host's connect semantics: an existing record is connectable
     only when the request agrees with the name/path/board it already stored."""

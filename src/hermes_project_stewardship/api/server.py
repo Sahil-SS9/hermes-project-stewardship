@@ -3256,6 +3256,31 @@ def create_app(
         encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(encoded.encode()).hexdigest()
 
+    def _onboarding_key(body: OnboardingRequest, fingerprint: str) -> str:
+        """The request's own key, or one made from what it asks for.
+
+        Sent again unchanged, a request then still counts once, and a corrected
+        one goes through after an attempt that failed. Up to 0.5.9 the made-up
+        key was the project's, so one failed attempt blocked every corrected
+        request for good. A project that is set up is still not set up again
+        with other answers: that would overwrite its team and mission.
+        """
+        given = (body.idempotency_key or "").strip()
+        if given:
+            return given
+        project_key = f"dockyard-onboard:{body.project_id}"
+        attempts = {row["request_fingerprint"]: row for row in store._conn.execute(
+            "SELECT idempotency_key, request_fingerprint, state FROM onboarding_operations"
+            " WHERE project_id=? AND idempotency_key IN (?, ? || ':' || request_fingerprint)",
+            (body.project_id, project_key, project_key))}
+        if fingerprint in attempts:
+            return attempts[fingerprint]["idempotency_key"]
+        if any(row["state"] == "completed" for row in attempts.values()):
+            raise HTTPException(409, {
+                "code": "idempotency_conflict",
+                "message": "This project is already set up. Change it in its settings instead."})
+        return f"{project_key}:{fingerprint}"
+
     def _preflight_token(body: OnboardingRequest, revision: int) -> str:
         return hashlib.sha256(
             f"{_onboarding_fingerprint(body)}:{revision}".encode()
@@ -3496,12 +3521,9 @@ def create_app(
         """Provision canonical Hermes state before Project Stewardship governance metadata."""
         slug = (body.slug or body.project_id).strip()
         name, board_slug = _onboarding_adopted_targets(body, slug)
-        key = (
-            body.idempotency_key
-            or f"dockyard-onboard:{body.project_id}"
-        ).strip()
         autonomy = min(max(body.autonomy_level, 0), 3)
         fingerprint = _onboarding_fingerprint(body)
+        key = _onboarding_key(body, fingerprint)
         operation = store._conn.execute(
             "SELECT * FROM onboarding_operations WHERE idempotency_key=?",
             (key,),
