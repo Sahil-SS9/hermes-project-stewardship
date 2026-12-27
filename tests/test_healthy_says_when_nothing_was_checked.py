@@ -87,8 +87,38 @@ def test_the_app_gets_it_with_every_health_it_shows(shop):
     assert client.post(f"{base}/first-assessment").json()["health_snapshot"]["note"] == NOTE
 
 
-def test_so_does_the_activity_feed(shop, tmp_path):
+def test_a_replayed_first_assessment_has_its_own_note_not_the_latest(shop):
+    """The browser dashboard shows the state of the first assessment. Its note
+    came from the latest one, which may have had other checks."""
     store, svc = shop
+    client = TestClient(create_app(store, kanban_adapter=ReferenceKanbanAdapter(store)))
+
+    def first():
+        return client.post(f"/stewardship/v1/projects/{PID}/first-assessment").json()["assessment"]
+
+    assert (first()["health_state"], first()["health_note"]) == ("healthy", NOTE)
+    add_check(svc)
+    CycleEngine(svc).run_cycle(PID)
+    assert svc.latest_health(PID)["note"] is None
+    replayed = first()
+    assert replayed["replayed"] is True
+    assert (replayed["health_state"], replayed["health_note"]) == ("healthy", NOTE)
+
+
+def test_a_replayed_first_assessment_that_checked_something_gets_no_note(shop):
+    store, svc = shop
+    client = TestClient(create_app(store, kanban_adapter=ReferenceKanbanAdapter(store)))
+    add_check(svc)
+    url = f"/stewardship/v1/projects/{PID}/first-assessment"
+    assert client.post(url).json()["assessment"]["health_note"] is None
+    svc.record_health_snapshot(PID, status="healthy", score=1.0, evidence=[], contradictions=[])
+    assert svc.latest_health(PID)["note"] == NOTE
+    assert client.post(url).json()["assessment"]["health_note"] is None
+
+
+def test_so_do_the_activity_feed_and_a_notice(shop, tmp_path):
+    store, svc = shop
+    svc.update_settings(PID, notification_policy={"severity_threshold": "info"})
     bus, _alerts = wire_notification_stack(store, svc)
     engine = CycleEngine(svc)
     engine.attach_events(bus)
@@ -101,6 +131,10 @@ def test_so_does_the_activity_feed(shop, tmp_path):
     [_bad, back] = [json.loads(row["payload_json"]) for row in store._conn.execute(
         "SELECT payload_json FROM domain_events WHERE event_type='project.health.changed' ORDER BY id")]
     assert (back["to"], back["note"]) == ("healthy", NOTE)
+    # Only somebody who asked for every notice gets one about a recovery.
+    [text] = [row["body"] for row in store._conn.execute(
+        "SELECT title, body FROM notifications WHERE kind='health_change'") if row["title"].endswith("healthy")]
+    assert NOTE in text and "score=" not in text
 
 
 def test_so_do_the_command_line_chat_and_a_bot(shop, capsys, monkeypatch):

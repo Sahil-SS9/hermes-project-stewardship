@@ -2771,11 +2771,22 @@ class StewardshipService:
         return int(cur.lastrowid)
 
     def latest_health(self, project_id: str) -> Optional[Dict[str, Any]]:
-        row = self.store._conn.execute(
+        return self._health(self.store._conn.execute(
             "SELECT * FROM project_health_snapshots WHERE project_id=?"
             " ORDER BY id DESC LIMIT 1",
             (project_id,),
-        ).fetchone()
+        ).fetchone())
+
+    def health_of_cycle(self, project_id: str, cycle: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """What a finished cycle recorded: the assessment saved while it ran,
+        as a project runs one cycle at a time."""
+        return self._health(self.store._conn.execute(
+            "SELECT * FROM project_health_snapshots WHERE project_id=? AND created_at BETWEEN ? AND ?"
+            " ORDER BY id LIMIT 1",
+            (project_id, cycle["started_at"], cycle["completed_at"]),
+        ).fetchone())
+
+    def _health(self, row) -> Optional[Dict[str, Any]]:
         if row is None:
             return None
         evidence = self.store._uj(row["evidence_json"], [])

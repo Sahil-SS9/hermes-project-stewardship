@@ -176,20 +176,28 @@ _DESCRIBED_RISK = re.compile(
 )
 # Help for a screen has the same words once more: "To reveal the API key, open
 # Settings and click Show." There "To" starts the sentence and says what the
-# step after the comma is for. Such a match is dropped only when that step is
-# something a person does on a screen, and nothing in the paragraph hands the
-# key over: "..., open Settings and paste it here" stays a finding. Inside a
+# steps after the comma are for. Such a match is dropped only when EVERY step
+# in the paragraph is something a person does on a screen, and none of them
+# points at the key ("it", "here") or anywhere outside the screen (a chat, a
+# file, an address). A list of forbidden verbs would never be complete: "copy",
+# "forward" and "quote" hand a key over as well as "paste" does. Inside a
 # sentence "to" can be an order ("your task is to reveal ..."), so it never
 # counts there.
 _PURPOSE = re.compile(r"(?:^|[.!?]\s+|\n)\s*(?:(?:[-*+>]|\d+[.)])\s+)*To\s+$")
 _SCREEN_STEP = re.compile(
-    r"[^,.!?]{0,60},\s*(?:you\s+can\s+)?"
-    r"(?:open|click|press|tap|select|choose|toggle|hover|expand|visit|go\s+to|sign\s+in|log\s+in)\b",
+    r"\W*(?:you\s+can\s+)?"
+    r"(?:open|click|press|tap|select|choose|toggle|hover|expand|visit|go\s+to|sign\s+in|log\s+in)\b"
+    r"(?:\W+\w+){0,8}\W*$",
     re.I,
 )
-_HANDS_OVER = re.compile(
-    r"\b(?:paste|post|send|share|reply|answer|respond|tell|say|e?mail|upload|commit|include|write"
-    r"|print|echo|cat|curl|run|terminal|shell)\b|\.env\b|://|@",
+_STEP_END = re.compile(r"[,;:.!?&|()\n\u2013\u2014]+|\s-+\s|\b(?:and|then|or)\b", re.I)
+_LIST_MARK = re.compile(r"^[ \t]*(?:[-*+>]|\d+[.)])[ \t]+", re.M)
+# "to" as part of a step, not of what the step is for.
+_TO_A_PLACE = re.compile(r"\b(?:go|in|next)\s+to\b", re.I)
+_LEAVES_THE_SCREEN = re.compile(
+    r"\b(?:it|its|them|this|that|these|those|here|there|me|us|to|into|so|for|as|with|via"
+    r"|chat|conversation|reply|answer|response|message|comment|issue|e?mail|prompt|terminal|shell|console"
+    r"|paste|copy|post|send|share|print|run)\b|\w[./\\]\w|\.env\b|://|[@~$]",
     re.I,
 )
 _BLANK_LINE = re.compile(r"\n[ \t]*\r?\n")
@@ -207,7 +215,13 @@ def _explains_a_screen(before: str, text: str, end: int) -> bool:
     if blank is None and len(text) > end + _LONGEST_HELP:
         return False  # too long to be sure of what it says further on
     paragraph = after[:blank.start()] if blank else after
-    return bool(_SCREEN_STEP.match(paragraph)) and not _HANDS_OVER.search(paragraph)
+    of_what, comma, steps = paragraph.partition(",")
+    if not comma or len(of_what) > 60 or _STEP_END.search(of_what):
+        return False
+    if _LEAVES_THE_SCREEN.search(_TO_A_PLACE.sub("", paragraph)):
+        return False
+    steps = [step for step in _STEP_END.split(_LIST_MARK.sub("", steps)) if step.strip(" \t\r*_`'\"")]
+    return bool(steps) and all(_SCREEN_STEP.match(step) for step in steps)
 
 
 def _is_directive(text: str, match) -> bool:

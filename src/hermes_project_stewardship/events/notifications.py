@@ -707,7 +707,9 @@ class NotificationEngine:
         if event.get("event_type") == WORK_UNASSIGNED:
             return "No bot will pick it up until it is assigned."
         parts = []
-        if payload.get("score") is not None:
+        if payload.get("note"):
+            parts.append(payload["note"])  # healthy, but nothing was checked: a full score would say otherwise
+        elif payload.get("score") is not None:
             parts.append(f"score={payload['score']}")
         contras = payload.get("contradictions") or []
         if contras:

@@ -3607,6 +3607,10 @@ def create_app(
                 lead_profile=body.lead_profile,
                 board_slug=board_slug,
                 idempotency_key=key,
+                # Hermes keeps the key it made a project under, and that may be
+                # the one of an earlier attempt at this same setup.
+                earlier_keys=[row["idempotency_key"] for row in store._conn.execute(
+                    "SELECT idempotency_key FROM onboarding_operations WHERE project_id=?", (body.project_id,))],
             )
         except KanbanAdapterError as exc:
             _raise_work_error(exc)
@@ -3727,6 +3731,7 @@ def create_app(
             if prior is None or prior["state"] != "completed":
                 raise HTTPException(409, str(exc)) from None
             health = svc.latest_health(project_id)
+            recorded = svc.health_of_cycle(project_id, prior)
             health_state, initiatives = None, 0
             for part in str(prior["summary"] or "").split(";"):
                 label, _, value = part.strip().partition("=")
@@ -3739,7 +3744,8 @@ def create_app(
                 "assessment": {
                     "cycle_id": prior["id"],
                     "verification_ok": None,
-                    "health_state": health_state or (health or {}).get("state"),
+                    "health_state": health_state or (recorded or {}).get("status"),
+                    "health_note": (recorded or {}).get("note"),
                     "objective_results": [],
                     "initiatives_created": initiatives,
                     "summary": prior["summary"],
@@ -3758,6 +3764,7 @@ def create_app(
                 "cycle_id": result.get("cycle_id"),
                 "verification_ok": result.get("verification_ok"),
                 "health_state": result.get("health", {}).get("state"),
+                "health_note": result.get("health", {}).get("note"),
                 "objective_results": result.get("objectives", []),
                 "initiatives_created": len(
                     [i for i in result.get("initiatives", []) if not i.get("refused")]),

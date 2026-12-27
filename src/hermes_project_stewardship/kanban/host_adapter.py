@@ -953,7 +953,7 @@ def create_project_kanban_adapter(
     return adapter
 
 
-def open_project_board(store: Any) -> KanbanAdapter:
+def open_project_board(store: Any) -> ProjectKanbanHostAdapter | UnavailableKanbanAdapter:
     """The real Hermes board, from the home that owns the store's data.
 
     For whatever judges progress outside the app: a bot's tools, the command

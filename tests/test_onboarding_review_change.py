@@ -15,6 +15,8 @@ pin both halves of that contract.
 
 from __future__ import annotations
 
+import os
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -22,7 +24,7 @@ from fastapi.testclient import TestClient
 
 from hermes_project_stewardship.api.server import create_app
 from hermes_project_stewardship.kanban.bridge import BoardCard, KanbanAdapter
-from hermes_project_stewardship.kanban.host_adapter import KanbanAdapterError
+from hermes_project_stewardship.kanban.host_adapter import KanbanAdapterError, create_project_kanban_adapter
 from hermes_project_stewardship.persistence.store import Store
 
 ONBOARD = "/stewardship/v1/onboard"
@@ -133,6 +135,21 @@ def _reviewed_key(
     return f"dockyard-onboard:accountability-app:{contract['token']}", contract
 
 
+@contextmanager
+def _receipt_fails(store, monkeypatch):
+    """An attempt in here makes the Hermes project and then fails."""
+    audit = store.audit
+
+    def fail_receipt(*args, **kwargs):
+        if kwargs.get("action") == "project.onboarded":
+            raise RuntimeError("injected receipt failure")
+        return audit(*args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(store, "audit", fail_receipt)
+        yield
+
+
 @pytest.fixture()
 def harness(tmp_path, monkeypatch):
     repo = tmp_path / "accountability-app"
@@ -144,20 +161,12 @@ def harness(tmp_path, monkeypatch):
     # Attempt 1 dies after the host provisioned but before the receipt landed,
     # leaving the key bound to an "incomplete" operation — the state every
     # real 409 in the wild started from.
-    original_audit = store.audit
-
-    def fail_receipt(*args, **kwargs):
-        if kwargs.get("action") == "project.onboarded":
-            raise RuntimeError("injected receipt failure")
-        return original_audit(*args, **kwargs)
-
-    monkeypatch.setattr(store, "audit", fail_receipt)
-    first = client.post(
-        ONBOARD,
-        json=_payload(repo, "Ship the accountability app", key="dockyard-onboard:accountability-app"),
-    )
+    with _receipt_fails(store, monkeypatch):
+        first = client.post(
+            ONBOARD,
+            json=_payload(repo, "Ship the accountability app", key="dockyard-onboard:accountability-app"),
+        )
     assert first.status_code == 500, first.text
-    monkeypatch.setattr(store, "audit", original_audit)
     assert store._conn.execute(
         "SELECT state FROM onboarding_operations WHERE idempotency_key=?",
         ("dockyard-onboard:accountability-app",),
@@ -223,19 +232,60 @@ def _operations(store):
 def test_without_a_key_a_corrected_request_goes_through_after_failed_ones(harness, monkeypatch):
     """The key was one per project, so after a first attempt that failed every
     corrected one was refused, for good."""
-    client, store, _adapter, repo = harness
-    audit = store.audit
-
-    def fail_receipt(*args, **kwargs):
-        if kwargs.get("action") == "project.onboarded":
-            raise RuntimeError("injected receipt failure")
-        return audit(*args, **kwargs)
-
-    monkeypatch.setattr(store, "audit", fail_receipt)
-    assert client.post(ONBOARD, json=_without_a_key(repo, client, "A second try that fails")).status_code == 500
-    monkeypatch.setattr(store, "audit", audit)
+    client, store, adapter, repo = harness
+    with _receipt_fails(store, monkeypatch):
+        assert client.post(ONBOARD, json=_without_a_key(repo, client, "A second try that fails")).status_code == 500
 
     corrected = client.post(ONBOARD, json=_without_a_key(repo, client, "Accountability group plus async video"))
+    assert corrected.status_code == 200, corrected.text
+    assert _mission(store) == "Accountability group plus async video"
+    # Hermes keeps the key it made a project under, so it hears of the others.
+    assert {call["idempotency_key"] for call in adapter.calls} <= set(adapter.calls[-1]["earlier_keys"])
+
+
+@pytest.fixture()
+def on_real_hermes(tmp_path, monkeypatch):
+    """The API on a disposable real Hermes: (client, store, repo)."""
+    try:
+        import hermes_constants
+        from hermes_cli import kanban_db  # noqa: F401
+    except ImportError:
+        if os.environ.get("STEWARD_REQUIRE_NATIVE_HOST") == "1":
+            pytest.fail("Native host lane requires a real pinned Hermes runtime")
+        pytest.skip("optional native Hermes runtime not installed")
+    monkeypatch.delenv("HERMES_DELEGATED_CHILD_CONTEXT", raising=False)
+    monkeypatch.setenv("HERMES_KANBAN_HOME", str(tmp_path / "kanban-root"))
+    home = tmp_path / "hermes"
+    repo = tmp_path / "accountability-app"
+    repo.mkdir()
+    token = hermes_constants.set_hermes_home_override(home)
+    store = Store(tmp_path / "dockyard.db")
+    try:
+        app = create_app(store, kanban_adapter=create_project_kanban_adapter(hermes_home=home))
+        yield TestClient(app, raise_server_exceptions=False), store, repo
+    finally:
+        store.close()
+        hermes_constants.reset_hermes_home_override(token)
+
+
+@pytest.mark.parametrize("sends_a_key", [False, True], ids=["browser dashboard", "desktop"])
+def test_a_corrected_request_finishes_on_a_real_hermes(on_real_hermes, monkeypatch, sends_a_key):
+    """Hermes keeps the key it made a project under. A corrected request has
+    another one, so Hermes refused it once a failed attempt had got that far."""
+    client, store, repo = on_real_hermes
+    team = {"lead_profile": "default", "member_profiles": []}
+
+    def send(mission):
+        key, contract = _reviewed_key(repo, client, mission, extra=team)
+        body = _payload(repo, mission, key=key, contract=contract, extra=team)
+        if not sends_a_key:
+            del body["idempotency_key"]
+        return client.post(ONBOARD, json=body)
+
+    with _receipt_fails(store, monkeypatch):
+        for mission in ("Ship the accountability app", "A second try that fails"):
+            assert send(mission).status_code == 500
+    corrected = send("Accountability group plus async video")
     assert corrected.status_code == 200, corrected.text
     assert _mission(store) == "Accountability group plus async video"
 

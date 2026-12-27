@@ -9,9 +9,9 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 ### Changed
 - A healthy project without objectives now says "0 checks configured, health not
   verified" next to "Healthy": in the app, the activity feed, chat, the command
-  line and what a bot reads. It used to look the same as a project whose checks
-  had all passed. The API has the text as `note` (`health_note` in the
-  dashboard).
+  line, notices and what a bot reads. It used to look the same as a project whose
+  checks had all passed. The API has the text as `note` (`health_note` in the
+  dashboard and the first assessment).
 - A bot can only propose work on an assessment from the last 48 hours. It used to
   take one of any age. The refusal says how old it is and to run a new one.
 - `POST /onboard` without an `idempotency_key` is now recognised by what it asks
@@ -19,6 +19,8 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   goes through; it used to be refused for good, also in the browser dashboard.
   Sent again unchanged it still counts once, and a project that is set up is
   still not overwritten.
+- A corrected request also goes through when the failed attempt had already made
+  the project in Hermes. Hermes refused it, in the app as well.
 - Project settings show only what something acts on. Six fields were saved but
   never read: human gate from risk, auto-start low-risk work, require test
   evidence, require rollback plan, soak period and notification cadence. They
@@ -45,8 +47,8 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 - A goal's check form keeps what you typed when the saved check arrives late,
   and after Cancel it opens with the saved check again.
 - A help line such as "To reveal the API key, open Settings and click Show" in a
-  README no longer turns a project critical. The same words with anything that
-  hands the key over, such as "and paste it here", still do.
+  README no longer turns a project critical. It passes only when every step is
+  something you do on a screen: "and paste it here" still turns it critical.
 - `stewardctl roadmap place` and `confirm` read the project's real board. They
   used an empty one, so they refused cards and initiatives that were there. The
   prompt that an initiative is ready to confirm had the same fault and never

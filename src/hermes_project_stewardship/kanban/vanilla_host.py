@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import sqlite3
 import threading
-from typing import Any, Iterator
+from typing import Any, Collection, Iterator
 
 from .work_parents import WorkParents
 
@@ -326,19 +326,25 @@ class ProjectKanbanHost:
                 if handle is not None:
                     handle.close()  # closing releases the flock
 
-    def provision_project(self, *, idempotency_key: str, **payload: Any) -> dict[str, Any]:
+    def provision_project(
+        self, *, idempotency_key: str, earlier_keys: Collection[str] = (), **payload: Any,
+    ) -> dict[str, Any]:
         with self._provision_guard():
-            return self._provision_project(idempotency_key=idempotency_key, **payload)
+            return self._provision_project(idempotency_key=idempotency_key, earlier_keys=earlier_keys, **payload)
 
-    def _provision_project(self, *, idempotency_key: str, **payload: Any) -> dict[str, Any]:
+    def _provision_project(
+        self, *, idempotency_key: str, earlier_keys: Collection[str], **payload: Any,
+    ) -> dict[str, Any]:
         """P7.5: restart- and retry-safe provisioning.
 
         Stages: validated → project-created → board-created. A failure after
         project creation leaves a RESUMABLE partial (never deleted), recorded
         in the durable journal with its key. Retry with the SAME key + details
-        resumes the original operation to completion; a retry with a DIFFERENT
-        key on the same slug is an explicit idempotency conflict. A completed
-        provisioning replayed under its own key returns the existing records.
+        resumes the original operation to completion, and so does one whose
+        ``earlier_keys`` name it: a corrected request has a key of its own. A
+        retry with any other key on the same slug is an explicit idempotency
+        conflict. A completed provisioning replayed under its own key returns
+        the existing records.
         """
         _, kanban_db, projects_db = self._modules()
         with self._scope(payload.get("board_slug")):
@@ -362,8 +368,7 @@ class ProjectKanbanHost:
                     if not same:
                         raise HostError("idempotency_conflict", "Project slug is already in use")
                     known_key = str(journaled.get("key") or "")
-                    same_key = known_key == str(idempotency_key)
-                    if known_key and not same_key:
+                    if known_key and known_key not in {str(idempotency_key), *earlier_keys}:
                         # Provisioning was started under a different key:
                         # explicit conflict — never duplicate or take over.
                         raise HostError("idempotency_conflict", "Project slug is already in use")

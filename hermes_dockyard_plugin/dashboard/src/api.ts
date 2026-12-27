@@ -379,10 +379,10 @@ export function createApi(sdk: HermesPluginSDK) {
           cycle_id: number | null;
           verification_ok: boolean | null;
           health_state: string | null;
+          health_note?: string | null;
           objective_results: Array<Record<string, unknown>>;
           initiatives_created: number;
         };
-        health_snapshot?: { note?: string | null } | null;
         schedules_enabled: boolean;
         next: string;
       }>(`/projects/${encodeURIComponent(projectId)}/first-assessment`, {}),

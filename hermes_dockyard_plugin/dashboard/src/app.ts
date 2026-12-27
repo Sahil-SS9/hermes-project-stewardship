@@ -1592,7 +1592,7 @@ function renderOnboard(main: HTMLElement, s: AppState): void {
       // returned next step as inert text — not a raw JSON dump.
       const lines = [
         `Verification ok: ${out.assessment.verification_ok ?? 'unknown'}`,
-        `Health state: ${healthWords(out.assessment.health_state, out.health_snapshot?.note)}`,
+        `Health state: ${healthWords(out.assessment.health_state, out.assessment.health_note)}`,
         `Initiatives created: ${out.assessment.initiatives_created}`,
         `Schedules enabled: ${out.schedules_enabled === false ? 'no (automation off)' : String(out.schedules_enabled)}`,
         `Next: ${out.next ?? 'n/a'}`,
