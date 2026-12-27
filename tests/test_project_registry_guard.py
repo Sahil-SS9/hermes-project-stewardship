@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 from hermes_project_stewardship.persistence.project_registry import (
+    RegistryUnreadable,
     known_project_check,
     project_folder,
     registry_path_for,
@@ -230,3 +231,21 @@ def test_a_named_profile_is_judged_by_the_list_hermes_keeps(tmp_path, shared):
     assert known(kept) and known(kept[2:]) and not known(other) and not known("p_typo")
     assert project_folder(store_db, kept) == f"/srv/{kept}"
     assert project_folder(store_db, "p_typo") is None
+
+
+def test_a_shared_list_that_cannot_be_read_is_not_swapped_for_the_stale_one(tmp_path):
+    """The list an older Hermes left in the profile names the old folder and
+    does not know new projects. While the shared one cannot be read, no folder
+    is given and no id is refused (PR #49 review)."""
+    root = tmp_path / "hermes"
+    home = root / "profiles" / "alpha"
+    store_db = home / "plugin-data" / "hermes-dockyard" / "dockyard.db"
+    store_db.parent.mkdir(parents=True)
+    with sqlite3.connect(home / "projects.db") as listing:
+        listing.execute("CREATE TABLE projects(id TEXT PRIMARY KEY, slug TEXT, primary_path TEXT)")
+        listing.execute("INSERT INTO projects VALUES('p_shop','shop','/srv/old-folder')")
+    (root / "projects.db").write_bytes(b"not a database at all" * 200)
+    known = known_project_check(store_db)  # starting up needs no readable list
+    assert known("p_shop") and known("p_new")
+    with pytest.raises(RegistryUnreadable, match="project list"):
+        project_folder(store_db, "p_shop")

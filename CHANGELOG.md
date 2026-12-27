@@ -29,7 +29,9 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   path but never saved it for the checks, so "Run first assessment" read nothing
   and answered "passed, healthy" whatever was in the repository. The path is now
   saved, and projects onboarded with an earlier version are read too. If you
-  move the project's folder in Hermes, the next check reads the new one.
+  move the project's folder in Hermes, the next check reads the new one. While
+  Hermes's project list cannot be read, the project is `unknown`, the check says
+  why, and no check command runs.
 - A project with nothing to check (no repository and no objectives) is
   `unknown` with the reason, never `healthy`, and a check that failed no longer
   carries a perfect score.
@@ -55,7 +57,6 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   told, and `auto_freeze_on_critical` did not freeze the project. Both now work
   the same whether a bot, the app, the API or the terminal starts the cycle, and
   the freeze no longer depends on alerts being wired up.
-
 - Hermes 1.1 keeps one project list for all profiles. In a named profile the
   plugin still read the old list, so `stewardctl project enable` refused a real
   project or accepted a typo, and onboarding no longer said which other profile

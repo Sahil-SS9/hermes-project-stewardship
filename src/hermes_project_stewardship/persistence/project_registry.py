@@ -25,6 +25,9 @@ Rules the predicate keeps:
 * an unreadable registry logs once and lets the call through, because a locked
   or damaged ``projects.db`` is a reason to stop guessing, not a reason to stop
   the operator's work.
+
+``project_folder`` cannot let anything through: a folder is right or wrong. It
+raises ``RegistryUnreadable`` instead, and the check that asked says "unknown".
 """
 from __future__ import annotations
 
@@ -37,6 +40,15 @@ from typing import Callable, Optional
 logger = logging.getLogger(__name__)
 
 REGISTRY_FILENAME = "projects.db"
+_WAIT_SECONDS = 2  # for a program that holds the list
+
+
+class RegistryUnreadable(Exception):
+    """Hermes's project list is there, but cannot be read now.
+
+    Not the same as "no such project": what the list would say is not known, so
+    nothing older may be used in its place.
+    """
 
 
 def registry_path_for(store_db: Path) -> Optional[Path]:
@@ -53,13 +65,18 @@ def registry_path_for(store_db: Path) -> Optional[Path]:
     return None
 
 
-def _registry_location(store_db: Path) -> Optional[Path]:
-    """Where the owning registry lives (or will live) for a Hermes-layout store."""
+def _hermes_home(store_db: Path) -> Optional[Path]:
+    """The Hermes home a store lives in, or ``None`` for a standalone store."""
     db = Path(store_db)
     if db.parent.name == "hermes-dockyard" and db.parent.parent.name == "plugin-data":
-        home = db.parent.parent.parent
-        return shared_registry(home) or home / REGISTRY_FILENAME
+        return db.parent.parent.parent
     return None
+
+
+def _registry_location(store_db: Path) -> Optional[Path]:
+    """Where the owning registry lives (or will live) for a Hermes-layout store."""
+    home = _hermes_home(store_db)
+    return home and (shared_registry(home) or home / REGISTRY_FILENAME)
 
 
 def shared_registry(home: Path) -> Optional[Path]:
@@ -77,18 +94,21 @@ def shared_registry(home: Path) -> Optional[Path]:
 
 
 def _first_row(path: Path, sql: str, params: tuple):
-    """One row, read-only; ``None`` when there is none or it cannot be read."""
+    """One row, read-only; ``None`` when there is no list or no such row."""
     if not path.is_file():
         return None
     try:
-        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=2)) as conn:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=_WAIT_SECONDS)) as conn:
             return conn.execute(sql, params).fetchone()
-    except (sqlite3.Error, ValueError):
-        return None
+    except (sqlite3.Error, ValueError) as error:
+        raise RegistryUnreadable(f"Hermes's project list cannot be read ({path}: {error})") from error
 
 
 def project_folder(store_db: Path, project_id: str) -> Optional[str]:
-    """Where Hermes says the project's folder is now, or ``None`` if it cannot say."""
+    """Where Hermes says the project's folder is now, or ``None`` if it names none.
+
+    Raises ``RegistryUnreadable`` when Hermes's list cannot be read.
+    """
     path = _registry_location(store_db)
     row = path and _first_row(
         path, "SELECT primary_path FROM projects WHERE id=? OR slug=? LIMIT 1", (project_id, project_id))
@@ -105,29 +125,16 @@ def known_project_check(store_db: Path) -> Optional[Callable[[str], bool]]:
     (#48 review). Until the file exists there is nothing to judge by, so ids
     pass, exactly as before.
     """
-    if _registry_location(store_db) is None:
+    if _hermes_home(store_db) is None:
         return None
 
     def known(project_id: str) -> bool:
-        path = _registry_location(store_db)
-        if path is None or not path.is_file():
-            return True
         try:
-            uri = path.resolve().as_uri() + "?mode=ro"
-        except ValueError:  # pragma: no cover - non-filesystem path
+            path = _registry_location(store_db)
+            return path is None or not path.is_file() or _first_row(
+                path, "SELECT 1 FROM projects WHERE id=? OR slug=? LIMIT 1", (project_id, project_id)) is not None
+        except RegistryUnreadable as error:
+            logger.warning("%s; stewardship id check skipped", error, exc_info=True)
             return True
-        try:
-            with closing(sqlite3.connect(uri, uri=True, timeout=2)) as conn:
-                row = conn.execute(
-                    "SELECT 1 FROM projects WHERE id=? OR slug=? LIMIT 1",
-                    (project_id, project_id),
-                ).fetchone()
-        except sqlite3.Error:
-            logger.warning(
-                "project registry %s is unreadable; stewardship id check skipped",
-                path, exc_info=True,
-            )
-            return True
-        return row is not None
 
     return known

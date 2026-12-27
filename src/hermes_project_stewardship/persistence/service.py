@@ -33,7 +33,7 @@ from ..domain.constants import (
 from ..domain.models import Objective
 from .anchored import AnchoredDirectory, is_link, open_anchored
 from .file_identity import sqlite_file_identity
-from .project_registry import known_project_check, project_folder
+from .project_registry import RegistryUnreadable, known_project_check, project_folder
 from .store import Store, iso
 
 logger = logging.getLogger(__name__)
@@ -454,7 +454,9 @@ class StewardshipService:
         a project onboarded then takes it from its own finished onboarding: the
         path of the Hermes project it was given. A path that came from there
         follows the project when its folder moves in Hermes: read in the old
-        place, it would be called healthy unseen. A path someone typed is kept.
+        place, it would be called healthy unseen. While Hermes's list cannot be
+        read there is therefore no path, only an ``error``. A path someone
+        typed is kept.
 
         They are two answers because clients save the settings they read. Inside
         the policy, a path worked out here would come back looking typed, and
@@ -466,7 +468,12 @@ class StewardshipService:
         if not onboarded or (saved and not any(_same_folder(saved, folder) for folder in onboarded)):
             return policy, {"path": saved}
         policy.pop("repo_path", None)
-        return policy, {"path": project_folder(self.store.db_path, r["project_id"]) or onboarded[0]}
+        try:
+            return policy, {"path": project_folder(self.store.db_path, r["project_id"]) or onboarded[0]}
+        except RegistryUnreadable as error:
+            logger.warning("%s; the folder of project '%s' is not known", error, r["project_id"])
+            return policy, {"path": None, "error": "Hermes's project list cannot be read now (it is locked or"
+                                                   " damaged), so it is not known which folder this project is in"}
 
     def _onboarded_folders(self, project_id: str) -> List[str]:
         """The folders the project was onboarded with, newest first."""

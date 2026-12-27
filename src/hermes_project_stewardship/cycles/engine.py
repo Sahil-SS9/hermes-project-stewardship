@@ -22,7 +22,7 @@ from ..domain.constants import (
     TriggerType,
 )
 from ..domain.health import DEFAULT_HEALTH_MACHINE
-from ..domain.models import Contradiction, VerificationVerdict
+from ..domain.models import Contradiction
 from ..domain.policy import DEFAULT_RUNTIME_BASE, AutonomyPolicy
 from ..events.bus import (
     CYCLE_STARTED,
@@ -227,16 +227,14 @@ class CycleEngine:
         specs = collector_specs if collector_specs is not None else self._specs_from_policy(policies, repository["path"])
         verdict = self.verifier.collect(specs)
         objectives = self.svc.objectives(project_id)
+        unread = repository.get("error") if collector_specs is None else None
         if not specs and not objectives:
-            # No evidence of any kind. Reading nothing used to count as
-            # "verified" and score a perfect health.
-            verdict = VerificationVerdict(
-                ok=False, state_basis=HealthState.UNKNOWN,
-                contradictions=[Contradiction(
-                    severity="high", subject="project",
-                    detail="nothing to check: no repository is saved for this project"
-                           " and it has no objectives")],
-            )
+            unread = unread or "nothing to check: no repository is saved for this project and it has no objectives"
+        if unread:
+            # The project itself was not read. That used to count as "verified"
+            # and score a perfect health.
+            verdict.ok, verdict.state_basis = False, HealthState.UNKNOWN
+            verdict.contradictions.append(Contradiction(severity="high", subject="project", detail=unread))
 
         # 2. ASSESS OBJECTIVES (only when canonical state is established).
         objective_results: List[Dict[str, Any]] = []

@@ -8,6 +8,7 @@ and answered "passed, healthy", whatever was in the repository.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import sqlite3
 
@@ -15,6 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hermes_project_stewardship.api.server import create_app
+from hermes_project_stewardship.cycles.engine import CycleEngine
 from hermes_project_stewardship.persistence.store import Store
 
 from .conftest import make_repo
@@ -190,13 +192,78 @@ def folders_read(body):
             if item["source"].startswith("git:")}
 
 
-def test_a_folder_someone_typed_is_kept_when_the_project_moves(hosted, tmp_path):
+@contextlib.contextmanager
+def unreadable(listing, how):
+    """Hermes's project list as a check may find it: damaged, or held by another program."""
+    if how == "damaged":
+        kept = listing.read_bytes()
+        listing.write_bytes(b"not a database at all" * 200)
+        yield
+        listing.write_bytes(kept)
+    else:
+        holder = sqlite3.connect(listing, isolation_level=None)
+        holder.execute("BEGIN EXCLUSIVE")
+        yield
+        holder.close()
+
+
+@pytest.mark.parametrize("how", ["damaged", "locked"])
+def test_a_project_list_that_cannot_be_read_leaves_the_project_unknown(hosted, tmp_path, monkeypatch, how):
+    """The check used to read the folder of the onboarding instead, and call a
+    project healthy that had long moved elsewhere (PR #49 review). An objective
+    someone marked as met does not stand in for the reading either."""
+    monkeypatch.setattr("hermes_project_stewardship.persistence.project_registry._WAIT_SECONDS", 0.05)
+    client, store, move = hosted
+    onboarded_at(client, store, move, make_repo(tmp_path / "before"))
+    objective = client.post(f"/stewardship/v1/projects/{PROJECT}/objectives", json={
+        "name": "Users like it", "evaluator_type": "manual", "target": ">=1"}).json()
+    client.app.state.svc.record_assessment(PROJECT, objective["id"], passed=True, evidence=["ticket:1"],
+                                             trusted_principal="owner")
+    move(make_repo(tmp_path / "after", readme_text=INJECTION))
+    with unreadable(tmp_path / "hermes" / "projects.db", how):
+        body = client.post(ASSESS).json()
+    assert (body["assessment"]["health_state"], body["assessment"]["verification_ok"]) == ("unknown", False)
+    assert folders_read(body) == set()
+    [reason] = body["health_snapshot"]["contradictions"]
+    assert "project list" in reason["detail"]
+    CycleEngine(client.app.state.svc).run_cycle(PROJECT)  # readable again: the folder it is in now
+    latest = client.app.state.svc.latest_health(PROJECT)
+    assert latest["status"] == "critical" and folders_read({"health_snapshot": latest}) == {str(tmp_path / "after")}
+
+
+def test_no_command_runs_in_the_old_folder_while_the_list_cannot_be_read(hosted, tmp_path):
+    """"Evaluate now" and a goal's own check run commands in the same folder."""
+    client, store, move = hosted
+    before = make_repo(tmp_path / "before")
+    onboarded_at(client, store, move, before)
+    svc, ladder = client.app.state.svc, client.app.state.ladder
+    svc.enable(PROJECT, mission="m", lead_profile="octacon", autonomy_level=3, verification_policy={
+        "untrusted_content_ack": True, "runtime_allowlist_confirmed": True})
+    command = ["python3", "-c", "open('ran.txt', 'w').write('1'); print(1)"]
+    objective = svc.add_objective(PROJECT, name="Tests pass", evaluator_type="command", target=">=1", command=command)
+    goal_id = svc.create_goal(PROJECT, title="Ship it", actor="owner")["goal_id"]
+    ladder.set_goal_check(PROJECT, goal_id, {
+        "evaluator_type": "command", "target": ">=1", "command": command}, actor="owner")
+    move(make_repo(tmp_path / "after"))
+    with unreadable(tmp_path / "hermes" / "projects.db", "damaged"):
+        now = svc.evaluate_objective_now(PROJECT, objective["id"], actor="owner")["result"]
+        check = ladder.evaluate_goal_check(PROJECT, goal_id, actor="owner")["evidence"]
+    assert not (before / "ran.txt").exists()
+    assert (now["state"], now["passed"], check["state"]) == ("unknown", False, "unknown")
+    assert svc.evaluate_objective_now(PROJECT, objective["id"], actor="owner")["result"]["state"] == "passed"
+    assert (tmp_path / "after" / "ran.txt").exists()
+
+
+@pytest.mark.parametrize("listing", ["readable", "damaged"])
+def test_a_folder_someone_typed_is_kept_when_the_project_moves(hosted, tmp_path, listing):
     client, store, move = hosted
     onboarded_at(client, store, move, make_repo(tmp_path / "before"))
     chosen = make_repo(tmp_path / "chosen")
     client.app.state.svc.update_settings(PROJECT, verification_policy={"repo_path": str(chosen)})
     move(make_repo(tmp_path / "after"))
-    body = client.post(ASSESS).json()
+    held = unreadable(tmp_path / "hermes" / "projects.db", "damaged") if listing == "damaged" else contextlib.nullcontext()
+    with held:
+        body = client.post(ASSESS).json()
     assert folders_read(body) == {str(chosen)} and body["assessment"]["health_state"] == "healthy"
 
 
