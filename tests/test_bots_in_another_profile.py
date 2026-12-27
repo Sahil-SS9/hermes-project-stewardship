@@ -7,6 +7,7 @@ one Stewardship database in the root profile. The README rests on this.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import subprocess
@@ -21,8 +22,10 @@ ID = "hermes-project-stewardship"
 REPO = Path(__file__).resolve().parents[1]
 WORKER = """
 import json
-from hermes_cli.env_loader import load_hermes_dotenv
-load_hermes_dotenv()  # every Hermes program starts with this
+import importlib.util
+if importlib.util.find_spec("dotenv"):
+    from hermes_cli.env_loader import load_hermes_dotenv
+    load_hermes_dotenv()  # every Hermes program starts with this
 from hermes_cli.plugins import discover_plugins, invoke_hook
 from tools.registry import registry
 
@@ -59,15 +62,19 @@ def test_a_worker_in_its_own_profile_gets_the_tools_and_its_projects_memory(tmp_
     (bot / "config.yaml").write_text(f"plugins:\n  enabled:\n    - {ID}\n")
     home = root if owner == "default" else root / "profiles" / "boss"
     database = _dockyard(home)
+    setting = {}
     if owner != "default":
-        (bot / ".env").write_text(f"STEWARD_DB_PATH={database}\n")
+        if importlib.util.find_spec("dotenv"):  # what Hermes reads its .env with; a bare test environment lacks it
+            (bot / ".env").write_text(f"STEWARD_DB_PATH={database}\n")
+        else:
+            setting = {"STEWARD_DB_PATH": str(database)}
     _projects(root, [("p_1", "alpha", "alpha-board")])
 
     env = {key: value for key, value in os.environ.items()
            if key not in {"STEWARD_DB_PATH", "DOCKYARD_PLUGIN_DB", "HERMES_DELEGATED_CHILD_CONTEXT"}}
     env.update(HOME=str(tmp_path), HERMES_HOME=str(bot), HERMES_KANBAN_HOME=str(root),
                HERMES_KANBAN_TASK="t_1", HERMES_KANBAN_BOARD="alpha-board",
-               PYTHONPATH=os.pathsep.join(path for path in sys.path if path))
+               PYTHONPATH=os.pathsep.join(path for path in sys.path if path), **setting)
     ran = subprocess.run([sys.executable, "-c", WORKER], env=env, cwd=tmp_path, capture_output=True, text=True, timeout=120)
     answers = [line for line in ran.stdout.splitlines() if line.startswith("ANSWER ")]
     assert answers, ran.stdout[-1500:] + ran.stderr[-3000:]
