@@ -19843,6 +19843,7 @@ function ProjectSettingsPanel({ project, settings, onRefresh, onDirty, onArchive
   useEffect(() => {
     onDirty?.(editing && JSON.stringify(form) !== JSON.stringify(buildForm()));
   }, [form, editing, onDirty]);
+  useEffect(() => () => onDirty?.(false), []);
   useEffect(() => {
     if (!pendingLifecycle) return void 0;
     const closeOnEscape = (event) => {
@@ -23436,11 +23437,11 @@ var planView = (entry) => parsePlanFocus(entry) || ["objectives", "initiative", 
 function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pendingWorkRef, onPendingWorkConsumed, notice, initialView, onOpenLibrary, onOpenRoadmap, onOpenLink, openWorkflow, onOpenWorkflowDone, onArchived, onCanvasSaved }) {
   const [projectView, setProjectView] = useState(planView(initialView) || "overview");
   const [planFocus, setPlanFocus] = useState(() => parsePlanFocus(initialView));
-  const [canvasDirty, setCanvasDirty] = useState(false);
+  const [viewDirty, setViewDirty] = useState(false);
   const [pendingView, setPendingView] = useState(null);
   const changeView = (key) => {
     if (key === projectView) return;
-    if (projectView === "planning" && canvasDirty) {
+    if (viewDirty) {
       setPendingView(key);
       return;
     }
@@ -23451,29 +23452,27 @@ function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pe
     if (focus) setPlanFocus(focus);
     changeView(planView(entry));
   };
-  const canvasSaver = useRef(null);
+  const viewSaver = useRef(null);
   const [viewSaving, setViewSaving] = useState(false);
-  const onCanvasDirty = (dirty, saver) => {
-    setCanvasDirty(dirty);
-    canvasSaver.current = dirty ? saver : null;
-    onProjectDirty?.(dirty, dirty ? saver : null);
+  const onViewDirty = (dirty, saver) => {
+    setViewDirty(Boolean(dirty));
+    viewSaver.current = dirty ? saver ?? null : null;
+    onProjectDirty?.(dirty, viewSaver.current);
   };
   useDialogFocusManager(pendingView ? "[data-view-switch-confirm] .dockyard-modal" : null);
   const leaveView = (next) => {
     setPendingView(null);
-    setCanvasDirty(false);
-    canvasSaver.current = null;
-    onProjectDirty?.(false);
+    onViewDirty(false);
     setProjectView(next);
   };
   const saveThenLeave = async () => {
     const next = pendingView;
-    if (!next || !canvasSaver.current) return;
+    if (!next || !viewSaver.current) return;
     setViewSaving(true);
-    const ok = await canvasSaver.current();
+    const ok = await viewSaver.current();
     setViewSaving(false);
-    if (ok) leaveView(next);
-    else if (!canvasSaver.current) setPendingView(null);
+    if (ok === true) leaveView(next);
+    else if (ok === "look") setPendingView(null);
   };
   const [selectedWorkItem, setSelectedWorkItem] = useState(null);
   const [workNotice, setWorkNotice] = useState(null);
@@ -23546,7 +23545,7 @@ function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pe
   } else if (projectView === "plan") {
     panel = jsx(PlanScreen, { project, focus: planFocus, onFocusConsumed: () => setPlanFocus(null), onOpenRoadmap }, project.id);
   } else if (projectView === "planning") {
-    panel = jsx(PlanningCanvasPanel, { project, canvas: view.canvas, content: view.content ?? [], onRefresh, onDirty: onCanvasDirty, onSaved: onCanvasSaved }, project.id);
+    panel = jsx(PlanningCanvasPanel, { project, canvas: view.canvas, content: view.content ?? [], onRefresh, onDirty: onViewDirty, onSaved: onCanvasSaved }, project.id);
   } else if (projectView === "workflows") {
     panel = jsx(ExecutableWorkflowsPanel, { project, workflows: view.workflows ?? [], onRefresh, onOpenLibrary, openWorkflow, onOpenWorkflowDone }, project.id);
   } else if (projectView === "content") {
@@ -23556,7 +23555,7 @@ function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pe
   } else if (projectView === "activity") {
     panel = jsx(ProjectActivityPanel, { project, view, onOpenItem: openAttentionItem }, project.id);
   } else if (projectView === "settings") {
-    panel = jsx(ProjectSettingsPanel, { project, settings: view.settings ?? {}, onRefresh, onDirty: onProjectDirty, onArchived }, `${project.id}:${view.settings?.updated_at || "initial"}`);
+    panel = jsx(ProjectSettingsPanel, { project, settings: view.settings ?? {}, onRefresh, onDirty: onViewDirty, onArchived }, `${project.id}:${view.settings?.updated_at || "initial"}`);
   } else if (projectView === "reports") {
     panel = jsx(ProjectReportsPanel, { project, reports: view.reports ?? [], onRefresh });
   } else {
@@ -23646,7 +23645,7 @@ function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pe
         className: "dockyard-modal",
         role: "alertdialog",
         "aria-modal": true,
-        "aria-label": "Unsaved planning board changes",
+        "aria-label": "Unsaved changes",
         onKeyDown: (event) => {
           if (event.key === "Escape" && !viewSaving) {
             event.stopPropagation();
@@ -23654,12 +23653,12 @@ function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pe
           }
         },
         children: [
-          jsx("h2", { children: "Unsaved changes on this board" }),
-          jsx("p", { children: "The planning board has edits that are not saved. Save them before you leave, discard them, or cancel to keep editing." }),
+          jsx("h2", { children: projectView === "planning" ? "Unsaved changes on this board" : "Unsaved settings" }),
+          jsx("p", { children: projectView === "planning" ? "The planning board has edits that are not saved. Save them before you leave, discard them, or cancel to keep editing." : "You changed this project\u2019s settings and did not save them. Discard the changes to continue, or cancel to keep editing." }),
           jsxs("div", { className: "dockyard-modal-actions", children: [
             jsx(Button, { action: "view-switch-cancel", disabled: viewSaving, onClick: () => setPendingView(null), children: "Cancel" }),
             jsx(Button, { variant: "danger", action: "view-switch-discard", disabled: viewSaving, onClick: () => leaveView(pendingView), children: "Discard" }),
-            jsx(Button, { variant: "primary", action: "view-switch-save", disabled: viewSaving || !canvasSaver.current, onClick: saveThenLeave, children: viewSaving ? "Saving..." : "Save and continue" })
+            viewSaver.current ? jsx(Button, { variant: "primary", action: "view-switch-save", disabled: viewSaving, onClick: saveThenLeave, children: viewSaving ? "Saving..." : "Save and continue" }) : null
           ] })
         ]
       })
@@ -26074,8 +26073,11 @@ function DashboardPage({ inboxCss = "" } = {}) {
   const [libraryHighlight, setLibraryHighlight] = useState(null);
   const loadSerial = useRef(0);
   const [dirtyProject, setDirtyProject] = useState(null);
-  const [pendingProject, setPendingProject] = useState(null);
-  const [pendingTab, setPendingTab] = useState(null);
+  const [pendingNav, setPendingNav] = useState(null);
+  const leaving = (target, go) => {
+    if (dirtyProject) setPendingNav({ target, go });
+    else go();
+  };
   const [backlogPreset, setBacklogPreset] = useState(null);
   useEffect(() => {
     if (tab !== "backlog") setBacklogPreset(null);
@@ -26194,13 +26196,10 @@ function DashboardPage({ inboxCss = "" } = {}) {
       if (tab === "roadmap") showRoadmap(projectId);
       return;
     }
-    if (dirtyProject && dirtyProject !== projectId) {
-      setPendingProject(projectId);
-      return;
-    }
-    setDirtyProject(null);
-    setSelectedProject(projectId);
-    if (tab === "roadmap") showRoadmap(projectId);
+    leaving(`project:${projectId}`, () => {
+      setSelectedProject(projectId);
+      if (tab === "roadmap") showRoadmap(projectId);
+    });
   };
   const showAllProjects = () => selectProject(ALL_PROJECTS);
   const projectArchived = (projectId) => {
@@ -26213,10 +26212,8 @@ function DashboardPage({ inboxCss = "" } = {}) {
   const projectRestored = (projectId) => {
     refresh();
     setArchivedOpen(false);
-    setSelectedProject(projectId);
-    goTab("project", { entryView: "overview" });
+    leaving(`project:${projectId}`, () => goTab("project", { project: projectId, entryView: "overview" }));
   };
-  const pendingTabOpts = useRef({});
   const goTab = (next, opts = {}) => {
     if (opts.project) setSelectedProject(opts.project);
     if (next === "project") {
@@ -26230,49 +26227,30 @@ function DashboardPage({ inboxCss = "" } = {}) {
     setTab(next);
   };
   const requestTab = (next, opts = {}) => {
-    if (next !== tab && dirtyProject) {
-      pendingTabOpts.current = opts;
-      setPendingTab(next);
-      return;
-    }
-    goTab(next, opts);
+    if (next === tab) goTab(next, opts);
+    else leaving(`tab:${next}`, () => goTab(next, opts));
   };
-  const cancelNav = () => {
-    setPendingProject(null);
-    setPendingTab(null);
-    pendingTabOpts.current = {};
-  };
+  const cancelNav = () => setPendingNav(null);
   const continueNav = () => {
-    const project = pendingProject;
-    const nextTab = pendingTab;
-    setPendingProject(null);
-    setPendingTab(null);
+    const nav = pendingNav;
+    setPendingNav(null);
     setDirtyProject(null);
     dirtySaver.current = null;
-    if (project) {
-      setSelectedProject(project);
-      if (tab === "roadmap") showRoadmap(project);
-    } else if (nextTab) {
-      const opts = pendingTabOpts.current;
-      pendingTabOpts.current = {};
-      goTab(nextTab, opts);
-    }
+    nav?.go();
   };
-  const discardProjectChange = continueNav;
   const saveThenNavigate = async () => {
     if (!dirtySaver.current) return;
     setNavSaving(true);
     const ok = await dirtySaver.current();
     setNavSaving(false);
-    if (ok) continueNav();
-    else if (!dirtySaver.current) cancelNav();
+    if (ok === true) continueNav();
+    else if (ok === "look") cancelNav();
   };
-  const navPending = pendingProject || pendingTab;
-  useDialogFocusManager(navPending ? "[data-project-switch-confirm] .dockyard-modal" : null);
+  useDialogFocusManager(pendingNav ? "[data-project-switch-confirm] .dockyard-modal" : null);
   const dismissToast = (id) => setToasts((current) => current.filter((toast) => toast.id !== id));
   const completeOnboarding = (result) => {
     setOnboarding(null);
-    goTab("project", { project: result?.project });
+    leaving(`project:${result?.project}`, () => goTab("project", { project: result?.project }));
   };
   const canvasSaved = (projectId, canvas) => setData((previous) => previous?.payload?.project?.id === projectId ? { ...previous, payload: { ...previous.payload, canvas } } : previous);
   const acknowledge = (id) => {
@@ -26299,13 +26277,18 @@ function DashboardPage({ inboxCss = "" } = {}) {
       selectedProject
     });
     if (!target) return;
-    if (target.notice !== void 0) setDeepLinkNotice(target.notice);
-    if (target.focusRef !== void 0) setInboxFocusRef(target.focusRef);
-    if (target.project !== void 0) setSelectedProject(target.project);
-    if (target.entryView !== void 0) setProjectEntryView(target.entryView);
-    if (target.workRef !== void 0) setPendingWorkRef(target.workRef);
-    if (target.backlogPreset) setBacklogPreset({ ...target.backlogPreset, at: Date.now() });
-    setTab(target.tab);
+    const go = () => {
+      if (target.notice !== void 0) setDeepLinkNotice(target.notice);
+      if (target.focusRef !== void 0) setInboxFocusRef(target.focusRef);
+      if (target.project !== void 0) setSelectedProject(target.project);
+      if (target.entryView !== void 0) setProjectEntryView(target.entryView);
+      if (target.workRef !== void 0) setPendingWorkRef(target.workRef);
+      if (target.backlogPreset) setBacklogPreset({ ...target.backlogPreset, at: Date.now() });
+      setTab(target.tab);
+    };
+    const stays = target.tab === tab && [void 0, selectedProject].includes(target.project) && [void 0, projectEntryView].includes(target.entryView);
+    if (stays) go();
+    else leaving(target.tab === "project" ? `project:${target.project}` : `tab:${target.tab}`, go);
   };
   const payload = data?.tab === tab && data.projectId === selectedProject ? data.payload : null;
   const scoped = useMemo(() => {
@@ -26433,7 +26416,7 @@ function DashboardPage({ inboxCss = "" } = {}) {
         })
       ] }),
       jsx(ToastRegion, { toasts, onDismiss: dismissToast }),
-      navPending ? jsxs("section", { className: "dockyard-modal-layer", "data-project-switch-confirm": true, "data-nav-target": pendingProject ? `project:${pendingProject}` : `tab:${pendingTab}`, children: [
+      pendingNav ? jsxs("section", { className: "dockyard-modal-layer", "data-project-switch-confirm": true, "data-nav-target": pendingNav.target, children: [
         jsxs("div", {
           className: "dockyard-modal",
           role: "alertdialog",
@@ -26450,7 +26433,7 @@ function DashboardPage({ inboxCss = "" } = {}) {
             jsx("p", { children: `This project has unsaved changes. ${dirtySaver.current ? "Save them and continue, discard them, or cancel to keep editing." : "Discard them to continue, or cancel to keep editing."}` }),
             jsxs("div", { className: "dockyard-modal-actions", children: [
               jsx(Button, { action: "nav-cancel", disabled: navSaving, onClick: cancelNav, children: "Cancel" }),
-              jsx(Button, { variant: "danger", action: "nav-discard", disabled: navSaving, onClick: discardProjectChange, children: "Discard" }),
+              jsx(Button, { variant: "danger", action: "nav-discard", disabled: navSaving, onClick: continueNav, children: "Discard" }),
               dirtySaver.current ? jsx(Button, { variant: "primary", action: "nav-save", disabled: navSaving, onClick: saveThenNavigate, children: navSaving ? "Saving..." : "Save and continue" }) : null
             ] })
           ]

@@ -28,25 +28,37 @@ test('searchable project context, requested discard target and retained project 
  await page.getByRole('heading',{name:'Vision',exact:true}).waitFor();
 }));
 
-test('Open workflow library with unsaved changes asks first; Cancel keeps the tab (Quan M1)', async()=>fixtureBrowser(async(page)=>{
+test('Leaving unsaved project settings asks first, for another view and for another tab; Cancel keeps them (Quan M1)', async()=>fixtureBrowser(async(page)=>{
  const select=async(id)=>{await page.getByRole('button',{name:'Project context',exact:true}).click(); await page.getByRole('combobox',{name:'Find project'}).fill(id); await page.getByRole('listbox',{name:'Projects'}).getByRole('option',{name:id,exact:true}).click();};
  await select('payments-relaunch');
  await page.locator('[data-tab="project"]').click();
  await page.locator('[data-project-view="settings"]').click();
  await page.getByRole('button',{name:/Edit configuration/}).click();
- await page.locator('[data-setting-field="mission"]').fill('Unsaved library edit');
+ const mission=page.locator('[data-setting-field="mission"]');
+ await mission.fill('Unsaved library edit');
+ // Another view of the same project: this used to drop the edit without a word.
+ const leave=page.locator('[data-view-switch-confirm]');
  await page.locator('[data-project-view="workflows"]').click();
- await page.locator('[data-action="open-workflow-library"]').click();
+ await leave.waitFor();
+ assert.match(await leave.innerText(),/settings/i);
+ assert.equal(await leave.locator('[data-action="view-switch-save"]').count(),0,'the settings have their own Save');
+ await leave.getByRole('button',{name:'Cancel',exact:true}).click();
+ assert.equal(await mission.inputValue(),'Unsaved library edit');
+ // Another tab.
  const prompt=page.locator('[data-project-switch-confirm]');
+ await page.locator('[data-tab="workflows"]').click();
  await prompt.waitFor();
  assert.equal(await prompt.getAttribute('data-nav-target'),'tab:workflows');
  await prompt.getByRole('button',{name:'Cancel',exact:true}).click();
  assert.equal(await prompt.count(),0);
+ assert.equal(await mission.inputValue(),'Unsaved library edit');
+ // Discard goes, and nothing asks about it again.
+ await page.locator('[data-project-view="workflows"]').click();
+ await leave.getByRole('button',{name:'Discard',exact:true}).click();
  await page.locator('[data-project-view="workflows"].active').waitFor();
- assert.equal(await page.locator('[data-action="open-workflow-library"]').count(),1,'still on the project Workflows view, not the library');
  await page.locator('[data-action="open-workflow-library"]').click();
- await prompt.getByRole('button',{name:'Discard',exact:true}).click();
  await page.locator('[data-action="open-workflow-library"]').waitFor({state:'detached'});
+ assert.equal(await prompt.count(),0,'no question about an edit that is already gone');
 }));
 
 test('Kanban drag reads back, keyboard alternative and errors never claim success', async()=>fixtureBrowser(async(page,base)=>{

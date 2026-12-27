@@ -34,6 +34,8 @@ export function ProjectSettingsPanel({ project, settings, onRefresh, onDirty, on
   useEffect(() => {
     onDirty?.(editing && JSON.stringify(form) !== JSON.stringify(buildForm()))
   }, [form, editing, onDirty])
+  // Gone from the screen, its edits are gone too: nothing may ask about them.
+  useEffect(() => () => onDirty?.(false), [])
   useEffect(() => {
     if (!pendingLifecycle) return undefined
     const closeOnEscape = (event) => {

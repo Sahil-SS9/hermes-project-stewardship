@@ -137,10 +137,13 @@ export function DashboardPage({ inboxCss = '' } = {}) {
   const [libraryHighlight, setLibraryHighlight] = useState(null)
   const loadSerial = useRef(0)
   const [dirtyProject, setDirtyProject] = useState(null)
-  const [pendingProject, setPendingProject] = useState(null)
-  // F-1/F-2: a top tab change is guarded like a project switch, and both
-  // prompts can save (when the dirty panel offers a save handle).
-  const [pendingTab, setPendingTab] = useState(null)
+  // F-1/F-2: every way out of a project with unsaved edits asks first, and the
+  // prompt can save (when the dirty panel offers a save handle). One guard for
+  // all: the switcher, a tab, the header search, an alert, and a project just
+  // onboarded or restored (27/12/2026: the last four left without asking).
+  // { target, go }: where to, and how to get there.
+  const [pendingNav, setPendingNav] = useState(null)
+  const leaving = (target, go) => { if (dirtyProject) setPendingNav({ target, go }); else go() }
   // A one-off filter for the Backlog, set by a deep link (the Dashboard's unassigned-work alert).
   const [backlogPreset, setBacklogPreset] = useState(null)
   useEffect(() => { if (tab !== 'backlog') setBacklogPreset(null) }, [tab])
@@ -284,13 +287,10 @@ export function DashboardPage({ inboxCss = '' } = {}) {
   // project (or All projects) keeps you on the screen you are on.
   const selectProject = (projectId) => {
     if (projectId === selectedProject) { if (tab === 'roadmap') showRoadmap(projectId); return }
-    if (dirtyProject && dirtyProject !== projectId) {
-      setPendingProject(projectId)
-      return
-    }
-    setDirtyProject(null)
-    setSelectedProject(projectId)
-    if (tab === 'roadmap') showRoadmap(projectId)
+    leaving(`project:${projectId}`, () => {
+      setSelectedProject(projectId)
+      if (tab === 'roadmap') showRoadmap(projectId)
+    })
   }
   const showAllProjects = () => selectProject(ALL_PROJECTS)
   // Archive (Project > Settings) hides the project everywhere, so the app
@@ -306,12 +306,10 @@ export function DashboardPage({ inboxCss = '' } = {}) {
   const projectRestored = (projectId) => {
     refresh()
     setArchivedOpen(false)
-    setSelectedProject(projectId)
-    goTab('project', { entryView: 'overview' })
+    leaving(`project:${projectId}`, () => goTab('project', { project: projectId, entryView: 'overview' }))
   }
   // opts.entryView / opts.project let a guarded switch land on a specific
   // project view (or owner project) once the unsaved-changes prompt clears.
-  const pendingTabOpts = useRef({})
   const goTab = (next, opts = {}) => {
     if (opts.project) setSelectedProject(opts.project)
     if (next === 'project') { setProjectEntryView(opts.entryView ?? 'overview'); setPendingWorkflow(opts.workflow ?? null) }
@@ -323,37 +321,32 @@ export function DashboardPage({ inboxCss = '' } = {}) {
     setTab(next)
   }
   const requestTab = (next, opts = {}) => {
-    if (next !== tab && dirtyProject) { pendingTabOpts.current = opts; setPendingTab(next); return }
-    goTab(next, opts)
+    if (next === tab) goTab(next, opts)
+    else leaving(`tab:${next}`, () => goTab(next, opts))
   }
-  const cancelNav = () => { setPendingProject(null); setPendingTab(null); pendingTabOpts.current = {} }
+  const cancelNav = () => setPendingNav(null)
   const continueNav = () => {
-    const project = pendingProject
-    const nextTab = pendingTab
-    setPendingProject(null); setPendingTab(null)
+    const nav = pendingNav
+    setPendingNav(null)
     setDirtyProject(null); dirtySaver.current = null
-    if (project) {
-      setSelectedProject(project)
-      if (tab === 'roadmap') showRoadmap(project)
-    } else if (nextTab) { const opts = pendingTabOpts.current; pendingTabOpts.current = {}; goTab(nextTab, opts) }
+    nav?.go()
   }
-  const discardProjectChange = continueNav
   const saveThenNavigate = async () => {
     if (!dirtySaver.current) return
     setNavSaving(true)
     const ok = await dirtySaver.current()
     setNavSaving(false)
-    if (ok) continueNav()
-    else if (!dirtySaver.current) cancelNav()
+    if (ok === true) continueNav()
+    // 'look': the board needs a look first, and it is behind this prompt.
+    else if (ok === 'look') cancelNav()
   }
-  const navPending = pendingProject || pendingTab
-  useDialogFocusManager(navPending ? '[data-project-switch-confirm] .dockyard-modal' : null)
+  useDialogFocusManager(pendingNav ? '[data-project-switch-confirm] .dockyard-modal' : null)
   const dismissToast = (id) => setToasts((current) => current.filter((toast) => toast.id !== id))
   // The backend answers { project }, not { project_id }. Reading the wrong one
   // left All projects on screen after every onboarding (24/12/2026).
   const completeOnboarding = (result) => {
     setOnboarding(null)
-    goTab('project', { project: result?.project })
+    leaving(`project:${result?.project}`, () => goTab('project', { project: result?.project }))
   }
   // A board just saved is the newest copy there is: the page holds it until the
   // refresh lands. A save that finishes after a project switch is not for this page.
@@ -394,13 +387,19 @@ export function DashboardPage({ inboxCss = '' } = {}) {
       selectedProject,
     })
     if (!target) return
-    if (target.notice !== undefined) setDeepLinkNotice(target.notice)
-    if (target.focusRef !== undefined) setInboxFocusRef(target.focusRef)
-    if (target.project !== undefined) setSelectedProject(target.project)
-    if (target.entryView !== undefined) setProjectEntryView(target.entryView)
-    if (target.workRef !== undefined) setPendingWorkRef(target.workRef)
-    if (target.backlogPreset) setBacklogPreset({ ...target.backlogPreset, at: Date.now() })
-    setTab(target.tab)
+    const go = () => {
+      if (target.notice !== undefined) setDeepLinkNotice(target.notice)
+      if (target.focusRef !== undefined) setInboxFocusRef(target.focusRef)
+      if (target.project !== undefined) setSelectedProject(target.project)
+      if (target.entryView !== undefined) setProjectEntryView(target.entryView)
+      if (target.workRef !== undefined) setPendingWorkRef(target.workRef)
+      if (target.backlogPreset) setBacklogPreset({ ...target.backlogPreset, at: Date.now() })
+      setTab(target.tab)
+    }
+    // A link into what is on screen opens on top of it: nothing is left.
+    const stays = target.tab === tab && [undefined, selectedProject].includes(target.project) && [undefined, projectEntryView].includes(target.entryView)
+    if (stays) go()
+    else leaving(target.tab === 'project' ? `project:${target.project}` : `tab:${target.tab}`, go)
   }
 
   const payload = data?.tab === tab && data.projectId === selectedProject ? data.payload : null
@@ -532,14 +531,14 @@ export function DashboardPage({ inboxCss = '' } = {}) {
       }),
     ]}),
     jsx(ToastRegion, { toasts, onDismiss: dismissToast }),
-    navPending ? jsxs('section', { className: 'dockyard-modal-layer', 'data-project-switch-confirm': true, 'data-nav-target': pendingProject ? `project:${pendingProject}` : `tab:${pendingTab}`, children: [
+    pendingNav ? jsxs('section', { className: 'dockyard-modal-layer', 'data-project-switch-confirm': true, 'data-nav-target': pendingNav.target, children: [
       jsxs('div', { className: 'dockyard-modal', role: 'alertdialog', 'aria-modal': true, 'aria-label': 'Unsaved changes',
         onKeyDown: (event) => { if (event.key === 'Escape' && !navSaving) { event.stopPropagation(); cancelNav() } }, children: [
         jsx('h2', { children: 'Unsaved changes' }),
         jsx('p', { children: `This project has unsaved changes. ${dirtySaver.current ? 'Save them and continue, discard them, or cancel to keep editing.' : 'Discard them to continue, or cancel to keep editing.'}` }),
         jsxs('div', { className: 'dockyard-modal-actions', children: [
           jsx(Button, { action: 'nav-cancel', disabled: navSaving, onClick: cancelNav, children: 'Cancel' }),
-          jsx(Button, { variant: 'danger', action: 'nav-discard', disabled: navSaving, onClick: discardProjectChange, children: 'Discard' }),
+          jsx(Button, { variant: 'danger', action: 'nav-discard', disabled: navSaving, onClick: continueNav, children: 'Discard' }),
           dirtySaver.current ? jsx(Button, { variant: 'primary', action: 'nav-save', disabled: navSaving, onClick: saveThenNavigate, children: navSaving ? 'Saving...' : 'Save and continue' }) : null,
         ]}),
       ]}),

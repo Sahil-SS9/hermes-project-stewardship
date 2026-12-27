@@ -56,8 +56,8 @@ import uvicorn
 uvicorn.run(app, host='127.0.0.1', port=int(os.environ['FIRST_DAY_PORT']), log_level='error')
 `
 
-function makeRepo() {
-  const repo = join(STATE_ROOT, 'shop')
+function makeRepo(name = 'shop') {
+  const repo = join(STATE_ROOT, name)
   mkdirSync(repo, { recursive: true })
   const git = (...args) => execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args])
   git('init', '-q')
@@ -159,18 +159,21 @@ test('first day: onboard a project, land on it, and check it as often as needed'
     // 1. Onboard, the way the wizard does.
     const route = contributions.find((item) => item.area === 'routes')
     root.render(route.render())
-    await click('[data-action="open-onboarding"]', 120)
-    await setValue('[data-field="project-id"]', 'shop')
-    await setValue('[data-field="repo-path"]', repo)
-    await click('[data-action="wizard-next"]')
-    await setValue('[data-field="mission"]', 'Keep the shop healthy and safe')
-    await click('[data-action="wizard-next"]')
-    await waitFor('[data-field="lead-profile"] option[value="lead"]')
-    await setValue('[data-field="lead-profile"]', 'lead')
-    await click('[data-action="wizard-next"]')
-    await click('[data-action="run-onboarding-preflight"]')
-    await until('the reviewed onboarding to unlock', () => doc.querySelector('[data-action="submit-onboarding"]')?.disabled === false)
-    await click('[data-action="submit-onboarding"]')
+    const onboard = async (id, folder) => {
+      await click('[data-action="open-onboarding"]', 120)
+      await setValue('[data-field="project-id"]', id)
+      await setValue('[data-field="repo-path"]', folder)
+      await click('[data-action="wizard-next"]')
+      await setValue('[data-field="mission"]', 'Keep the shop healthy and safe')
+      await click('[data-action="wizard-next"]')
+      await waitFor('[data-field="lead-profile"] option[value="lead"]')
+      await setValue('[data-field="lead-profile"]', 'lead')
+      await click('[data-action="wizard-next"]')
+      await click('[data-action="run-onboarding-preflight"]')
+      await until('the reviewed onboarding to unlock', () => doc.querySelector('[data-action="submit-onboarding"]')?.disabled === false)
+      await click('[data-action="submit-onboarding"]')
+    }
+    await onboard('shop', repo)
 
     // 2. The app opens the project it just made, and names it.
     await waitFor('[data-project-dashboard="shop"]')
@@ -199,6 +202,17 @@ test('first day: onboard a project, land on it, and check it as often as needed'
     // 5. And once it is gone, the project is healthy again.
     writeFileSync(join(repo, 'README.md'), '# Shop\n')
     await checkNow(/Verification ?Passed/)
+
+    // A second project, while the first has unsaved settings: it is made, and
+    // leaving the first one asks (27/12/2026: the edit was dropped).
+    await click('[data-project-view="settings"]')
+    await click('[data-action="edit-project-settings"]')
+    await setValue('[data-setting-field="mission"]', 'Half a thought about the shop')
+    await onboard('depot', makeRepo('depot'))
+    await waitFor('[data-project-switch-confirm][data-nav-target="project:depot"]')
+    assert.match(text('[data-toast-region]'), /Project depot onboarded/)
+    await click('[data-action="nav-cancel"]')
+    assert.equal(doc.querySelector('[data-setting-field="mission"]')?.value, 'Half a thought about the shop', 'Cancel keeps the edit')
 
     root.unmount()
     await wait(0)

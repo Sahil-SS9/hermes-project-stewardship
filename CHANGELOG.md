@@ -21,6 +21,10 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 - A workflow you open just after the Workflows screen appears no longer stays
   empty. A late answer about the workflow you had just left wiped its steps.
+- Every way out of unsaved changes asks first. Reload on a planning board, a
+  result in the header search, a project you have just added or restored, and
+  another view of the same project after changing its settings dropped them
+  without a word.
 
 ## [0.5.9] - 2026-12-25
 

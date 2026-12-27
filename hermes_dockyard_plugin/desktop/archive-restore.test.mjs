@@ -143,3 +143,37 @@ test('Archive hides a project everywhere; the switcher lists it; Restore brings 
     await restoreRememberedProject(API, HEADERS, remembered)
   }
 })
+
+// 27/12/2026: restoring opens the project, and did so without asking about
+// unsaved edits in the project on screen.
+test('Restore an archived project while another has unsaved settings: it is restored, and leaving asks first', { timeout: 120000 }, async () => {
+  const remembered = await rememberedProject(API, HEADERS)
+  const browser = await chromium.launch({ headless: true })
+  try {
+    await api(`/projects/${PROJECT}/archive`, 'POST')
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    page.setDefaultTimeout(10000)
+    await page.goto(BASE, { waitUntil: 'networkidle' })
+    await openSwitcher(page)
+    await page.locator('[role="listbox"] [data-project-option="payments-relaunch"]').click()
+    await page.locator('[data-tab="project"]').click()
+    await page.locator('[data-project-view="settings"]').click()
+    await page.locator('[data-action="edit-project-settings"]').click()
+    const mission = page.locator('[data-setting-field="mission"]')
+    await mission.fill('Half a thought')
+    await openSwitcher(page)
+    await page.locator('[data-switcher-archived]').click()
+    await page.locator(`[data-restore-project="${PROJECT}"]`).click()
+    await page.locator('[data-action="confirm-restore"]').click()
+    const prompt = page.locator('[data-project-switch-confirm]')
+    await prompt.waitFor()
+    assert.equal(await prompt.getAttribute('data-nav-target'), `project:${PROJECT}`)
+    assert.equal((await projectState()).archivedAt, null, 'the project is back either way')
+    await page.locator('[data-action="nav-cancel"]').click()
+    assert.equal(await mission.inputValue(), 'Half a thought', 'Cancel keeps the edit')
+  } finally {
+    await browser.close()
+    if ((await projectState()).archivedAt) await api(`/projects/${PROJECT}/restore`, 'POST')
+    await restoreRememberedProject(API, HEADERS, remembered)
+  }
+})

@@ -41,12 +41,13 @@ const planView = (entry) => (parsePlanFocus(entry) || ['objectives', 'initiative
 export function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pendingWorkRef, onPendingWorkConsumed, notice, initialView, onOpenLibrary, onOpenRoadmap, onOpenLink, openWorkflow, onOpenWorkflowDone, onArchived, onCanvasSaved }) {
   const [projectView, setProjectView] = useState(planView(initialView) || 'overview')
   const [planFocus, setPlanFocus] = useState(() => parsePlanFocus(initialView))
-  // QA M-7: leaving the Planning view with unsaved board edits asks first.
-  const [canvasDirty, setCanvasDirty] = useState(false)
+  // QA M-7: leaving a view with unsaved edits asks first: the planning board,
+  // and since 27/12/2026 the settings, which were dropped without a word.
+  const [viewDirty, setViewDirty] = useState(false)
   const [pendingView, setPendingView] = useState(null)
   const changeView = (key) => {
     if (key === projectView) return
-    if (projectView === 'planning' && canvasDirty) { setPendingView(key); return }
+    if (viewDirty) { setPendingView(key); return }
     setProjectView(key)
   }
   // A view key, or "plan:<kind>:<id>" to open one item on the Vision screen
@@ -56,19 +57,21 @@ export function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDi
     if (focus) setPlanFocus(focus)
     changeView(planView(entry))
   }
-  const canvasSaver = useRef(null)
+  // Only the board hands over a way to save from the prompt.
+  const viewSaver = useRef(null)
   const [viewSaving, setViewSaving] = useState(false)
-  const onCanvasDirty = (dirty, saver) => { setCanvasDirty(dirty); canvasSaver.current = dirty ? saver : null; onProjectDirty?.(dirty, dirty ? saver : null) }
+  const onViewDirty = (dirty, saver) => { setViewDirty(Boolean(dirty)); viewSaver.current = dirty ? saver ?? null : null; onProjectDirty?.(dirty, viewSaver.current) }
   useDialogFocusManager(pendingView ? '[data-view-switch-confirm] .dockyard-modal' : null)
-  const leaveView = (next) => { setPendingView(null); setCanvasDirty(false); canvasSaver.current = null; onProjectDirty?.(false); setProjectView(next) }
+  const leaveView = (next) => { setPendingView(null); onViewDirty(false); setProjectView(next) }
   const saveThenLeave = async () => {
     const next = pendingView
-    if (!next || !canvasSaver.current) return
+    if (!next || !viewSaver.current) return
     setViewSaving(true)
-    const ok = await canvasSaver.current()
+    const ok = await viewSaver.current()
     setViewSaving(false)
-    if (ok) leaveView(next)
-    else if (!canvasSaver.current) setPendingView(null)
+    if (ok === true) leaveView(next)
+    // 'look': the board needs a look first, and it is behind this prompt.
+    else if (ok === 'look') setPendingView(null)
   }
   const [selectedWorkItem, setSelectedWorkItem] = useState(null)
   const [workNotice, setWorkNotice] = useState(null)
@@ -134,7 +137,7 @@ export function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDi
     // its own data.
     panel = jsx(PlanScreen, { project, focus: planFocus, onFocusConsumed: () => setPlanFocus(null), onOpenRoadmap }, project.id)
   } else if (projectView === 'planning') {
-    panel = jsx(PlanningCanvasPanel, { project, canvas: view.canvas, content: view.content ?? [], onRefresh, onDirty: onCanvasDirty, onSaved: onCanvasSaved }, project.id)
+    panel = jsx(PlanningCanvasPanel, { project, canvas: view.canvas, content: view.content ?? [], onRefresh, onDirty: onViewDirty, onSaved: onCanvasSaved }, project.id)
   } else if (projectView === 'workflows') {
     panel = jsx(ExecutableWorkflowsPanel, { project, workflows: view.workflows ?? [], onRefresh, onOpenLibrary, openWorkflow, onOpenWorkflowDone }, project.id)
   } else if (projectView === 'content') {
@@ -148,7 +151,7 @@ export function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDi
     // same places as the header strip's "Needs attention" drawer.
     panel = jsx(ProjectActivityPanel, { project, view, onOpenItem: openAttentionItem }, project.id)
   } else if (projectView === 'settings') {
-    panel = jsx(ProjectSettingsPanel, { project, settings: view.settings ?? {}, onRefresh, onDirty: onProjectDirty, onArchived }, `${project.id}:${view.settings?.updated_at || 'initial'}`)
+    panel = jsx(ProjectSettingsPanel, { project, settings: view.settings ?? {}, onRefresh, onDirty: onViewDirty, onArchived }, `${project.id}:${view.settings?.updated_at || 'initial'}`)
   } else if (projectView === 'reports') {
     panel = jsx(ProjectReportsPanel, { project, reports: view.reports ?? [], onRefresh })
   } else {
@@ -231,14 +234,16 @@ export function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDi
     }),
     panel,
     pendingView ? jsxs('section', { className: 'dockyard-modal-layer', 'data-view-switch-confirm': pendingView, children: [
-      jsxs('div', { className: 'dockyard-modal', role: 'alertdialog', 'aria-modal': true, 'aria-label': 'Unsaved planning board changes',
+      jsxs('div', { className: 'dockyard-modal', role: 'alertdialog', 'aria-modal': true, 'aria-label': 'Unsaved changes',
         onKeyDown: (event) => { if (event.key === 'Escape' && !viewSaving) { event.stopPropagation(); setPendingView(null) } }, children: [
-        jsx('h2', { children: 'Unsaved changes on this board' }),
-        jsx('p', { children: 'The planning board has edits that are not saved. Save them before you leave, discard them, or cancel to keep editing.' }),
+        jsx('h2', { children: projectView === 'planning' ? 'Unsaved changes on this board' : 'Unsaved settings' }),
+        jsx('p', { children: projectView === 'planning'
+          ? 'The planning board has edits that are not saved. Save them before you leave, discard them, or cancel to keep editing.'
+          : 'You changed this project’s settings and did not save them. Discard the changes to continue, or cancel to keep editing.' }),
         jsxs('div', { className: 'dockyard-modal-actions', children: [
           jsx(Button, { action: 'view-switch-cancel', disabled: viewSaving, onClick: () => setPendingView(null), children: 'Cancel' }),
           jsx(Button, { variant: 'danger', action: 'view-switch-discard', disabled: viewSaving, onClick: () => leaveView(pendingView), children: 'Discard' }),
-          jsx(Button, { variant: 'primary', action: 'view-switch-save', disabled: viewSaving || !canvasSaver.current, onClick: saveThenLeave, children: viewSaving ? 'Saving...' : 'Save and continue' }),
+          viewSaver.current ? jsx(Button, { variant: 'primary', action: 'view-switch-save', disabled: viewSaving, onClick: saveThenLeave, children: viewSaving ? 'Saving...' : 'Save and continue' }) : null,
         ]}),
       ]}),
     ]}) : null,
