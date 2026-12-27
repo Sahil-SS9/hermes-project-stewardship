@@ -3652,6 +3652,7 @@ def create_app(
             "screen": "s2",
             "group": f"{body.project_id}-ops",
             "view": "Default board",
+            "repo_path": str(review["validated"]["repo_path"]),  # what the checks read
             "canonical": canonical,
             "next": "Run first read-only assessment",
         }

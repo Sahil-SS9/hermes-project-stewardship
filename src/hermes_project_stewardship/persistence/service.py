@@ -459,7 +459,7 @@ class StewardshipService:
                                                    " damaged), so it is not known which folder this project is in"}
 
     def _onboarded_folder(self, project_id: str) -> Optional[str]:
-        """The folder Hermes answered with when the project was last onboarded."""
+        """The folder confirmed when the project was last onboarded."""
         if not self.store._conn.execute(
             # Absent on a schema older than onboarding operations (pre-22).
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='onboarding_operations'"
@@ -471,7 +471,8 @@ class StewardshipService:
             (project_id,),
         ).fetchone()
         result = self.store._uj(done["result_json"], {}) if done else {}
-        path = ((result.get("canonical") or {}).get("project") or {}).get("primary_path")
+        # Up to 0.5.8 only Hermes's answer named it.
+        path = result.get("repo_path") or ((result.get("canonical") or {}).get("project") or {}).get("primary_path")
         return str(path) if path else None
 
     def _keep_masked_secret(self, project_id: str, policy: Optional[Dict[str, Any]]):
