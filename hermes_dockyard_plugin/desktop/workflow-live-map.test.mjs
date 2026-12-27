@@ -71,7 +71,7 @@ test('W5 live map attributes come from the canonical run projection', async () =
     'export function settleConversation(t){ return t }', 'export function readAiPinned(){ return false }',
     'export function writeAiPinned(){}', 'export function WorkflowSettingsDialog(){ return null }',
     'export function RepeatPopover(){ return null }', 'export function readStepSettings(){ return {} }',
-    'export function writeStepSettings(){}', 'export const EMPTY_STEP = {}',
+    'export function writeStepSettings(){}', 'export const EMPTY_STEP = {}', 'export const previewsShown = () => false',
   ].join('\n'));
   const { __setRuns__ } = await import('file://' + path.join(dir, 'context-stub.js').replace(/\\\\/g, '/'));
   const runs = [{ run_key: 'r1', version: 1, status: 'running', nodes: [

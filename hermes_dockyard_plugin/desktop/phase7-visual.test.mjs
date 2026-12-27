@@ -58,9 +58,11 @@ test('pairwise widths 1440/768/390 + 200% zoom invariants', () => {
 
 test('empty/large/offline/destructive states implemented', () => {
   const lower = text.toLowerCase();
-  for (const s of ['empty', 'offline', 'destructive', 'loading', 'stale', 'recovery', 'permission']) {
+  for (const s of ['empty', 'offline', 'destructive', 'loading', 'stale', 'permission']) {
     assert.ok(lower.includes(s), `state ${s} missing`);
   }
+  // The word "recovery" only stood in a setting that did nothing. The state is real:
+  assert.ok(text.includes("action: 'retry-work-transfer'"), 'an unfinished transfer can be picked up again');
   assert.ok(text.includes('Preview is stale'));
   assert.ok(text.includes('aria-modal'));
 });
