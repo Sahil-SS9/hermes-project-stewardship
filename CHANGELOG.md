@@ -66,6 +66,9 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   went out of support in October 2026 with no patched release of a library the
   dependency audit relies on. The audit now runs without exceptions on every
   supported version. Nothing changes if you run the plugin inside Hermes.
+- A project's settings now name the folder its checks read, under `repository`.
+  `repo_path` in the verification policy is there only if you set it, so sending
+  back the settings you read never ties a project to a folder it has left.
 
 ### Upgrade notes
 - A project that showed `healthy` may change after its next check, because that

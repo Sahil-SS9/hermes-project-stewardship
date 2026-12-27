@@ -221,10 +221,10 @@ class CycleEngine:
 
     def _execute(self, project_id: str, cycle_id: int, collector_specs) -> Dict[str, Any]:
         settings = self.svc.settings(project_id)
-        policies = settings["policies"]
+        policies, repository = settings["policies"], settings["repository"]
 
         # 1. VERIFY REALITY (deterministic collectors first).
-        specs = collector_specs if collector_specs is not None else self._specs_from_policy(policies)
+        specs = collector_specs if collector_specs is not None else self._specs_from_policy(policies, repository["path"])
         verdict = self.verifier.collect(specs)
         objectives = self.svc.objectives(project_id)
         if not specs and not objectives:
@@ -505,13 +505,12 @@ class CycleEngine:
             "mutation_blocked_reason": mutation_blocked_reason,
         }
 
-    def _specs_from_policy(self, policies: Dict[str, Any]):
+    def _specs_from_policy(self, policies: Dict[str, Any], repo: Optional[str]):
         from ..verification.engine import CollectorSpec
         from pathlib import Path
 
         vp = policies.get("verification", {}) or {}
         specs: List[Any] = []
-        repo = vp.get("repo_path")
         if repo:
             specs.append(CollectorSpec(kind="git_status", path=Path(repo)))
             specs.append(CollectorSpec(kind="git_log", path=Path(repo)))

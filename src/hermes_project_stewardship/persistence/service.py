@@ -23,7 +23,7 @@ import tempfile
 import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from ..domain.constants import (
     ApprovalState,
@@ -447,35 +447,41 @@ class StewardshipService:
 
         return MembershipService(self.store, self, clock=self._clock)
 
-    def _verification_policy(self, r: sqlite3.Row) -> Dict[str, Any]:
-        """The stored verification policy, with the repository to read.
+    def _verification(self, r: sqlite3.Row) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+        """The verification policy someone set, and the repository checks read.
 
         Onboarding up to 0.5.8 validated the path but did not save it here, so
         a project onboarded then takes it from its own finished onboarding: the
         path of the Hermes project it was given. A path that came from there
         follows the project when its folder moves in Hermes: read in the old
         place, it would be called healthy unseen. A path someone typed is kept.
+
+        They are two answers because clients save the settings they read. Inside
+        the policy, a path worked out here would come back looking typed, and
+        pin the folder of that moment.
         """
         policy = self.store._uj(r["verification_policy_json"], {})
-        onboarded = self._onboarded_folder(r["project_id"])
-        if onboarded and _same_folder(policy.get("repo_path", onboarded), onboarded):
-            policy["repo_path"] = project_folder(self.store.db_path, r["project_id"]) or onboarded
-        return policy
+        onboarded = self._onboarded_folders(r["project_id"])
+        saved = policy.get("repo_path")
+        if not onboarded or (saved and not any(_same_folder(saved, folder) for folder in onboarded)):
+            return policy, {"path": saved}
+        policy.pop("repo_path", None)
+        return policy, {"path": project_folder(self.store.db_path, r["project_id"]) or onboarded[0]}
 
-    def _onboarded_folder(self, project_id: str) -> Optional[str]:
+    def _onboarded_folders(self, project_id: str) -> List[str]:
+        """The folders the project was onboarded with, newest first."""
         if not self.store._conn.execute(
             # Absent on a schema older than onboarding operations (pre-22).
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='onboarding_operations'"
         ).fetchone():
-            return None
+            return []
         done = self.store._conn.execute(
             "SELECT result_json FROM onboarding_operations"
-            " WHERE project_id=? AND state='completed' ORDER BY updated_at DESC LIMIT 1",
+            " WHERE project_id=? AND state='completed' ORDER BY updated_at DESC",
             (project_id,),
-        ).fetchone()
-        result = self.store._uj(done["result_json"], {}) if done else {}
-        path = ((result.get("canonical") or {}).get("project") or {}).get("primary_path")
-        return str(path) if path else None
+        ).fetchall()
+        projects = [(self.store._uj(row["result_json"], {}).get("canonical") or {}).get("project") or {} for row in done]
+        return [str(project["primary_path"]) for project in projects if project.get("primary_path")]
 
     def _keep_masked_secret(self, project_id: str, policy: Optional[Dict[str, Any]]):
         """A client that saves the settings it read sends the mask back: the
@@ -492,10 +498,10 @@ class StewardshipService:
 
     def webhook_secret(self, project_id: str) -> Optional[str]:
         """The stored secret, to verify a signature. Every other reader gets it masked."""
-        return self._verification_policy(self._require_known(project_id)).get("webhook_secret")
+        return self.store._uj(self._require_known(project_id)["verification_policy_json"], {}).get("webhook_secret")
 
     def _row_settings(self, r: sqlite3.Row) -> Dict[str, Any]:
-        verification = self._verification_policy(r)
+        verification, repository = self._verification(r)
         if "webhook_secret" in verification:
             verification["webhook_secret"] = SECRET_MASK
         """Serialise a raw stewardship row regardless of enabled flag."""
@@ -515,6 +521,7 @@ class StewardshipService:
                 "release": self.store._uj(r["release_policy_json"], {}),
                 "notification": self.store._uj(r["notification_policy_json"], {}),
             },
+            "repository": repository,
             "features": self._resolve_features(r),
             "phase": r["phase"],
             "created_at": r["created_at"],
@@ -1820,7 +1827,7 @@ class StewardshipService:
         settings = self.settings(project_id)
         policies = settings.get("policies", {}) or {}
         verification = policies.get("verification", {}) or {}
-        repo_path = verification.get("repo_path")
+        repo_path = settings["repository"]["path"]
         from ..domain.policy import AutonomyPolicy
 
         # Same gate as the cycle (catalog review, PR #136752): below the

@@ -429,9 +429,9 @@ class LadderService:
             decision = policy.command_evaluator_allowed()
             if not decision.allowed:
                 raise RoadmapConflict(f"command goal check refused: {decision.reason}")
-        verification = (settings.get("policies", {}) or {}).get("verification", {}) or {}
+        repo_path = settings["repository"]["path"]
         ctx = EvaluationContext(
-            project_path=Path(verification["repo_path"]) if verification.get("repo_path") else None,
+            project_path=Path(repo_path) if repo_path else None,
             # One source of truth for what may run: the same gate the cycle and
             # "Evaluate now" use, so a goal check cannot reconstruct a wider
             # allowlist than the project's autonomy and acknowledgements permit.

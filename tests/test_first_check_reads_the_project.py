@@ -143,14 +143,61 @@ def test_a_project_that_moved_is_read_in_its_new_folder(hosted, tmp_path, saved_
     assert {item["source"] for item in body["health_snapshot"]["evidence"]} >= {f"git:{tmp_path / 'after'}"}
 
 
+@pytest.mark.parametrize("saved", ["at_once", "after_the_next_move"])
+@pytest.mark.parametrize("route", ["settings", "enable"])
+def test_saving_the_settings_one_read_does_not_pin_the_folder(hosted, tmp_path, route, saved):
+    """A client may read the settings, change one and send them all back. The
+    folder in them was worked out here, not chosen by anyone: stored, it looked
+    typed, and later moves were no longer followed (PR #49 review)."""
+    client, store, move = hosted
+    onboarded_at(client, store, move, make_repo(tmp_path / "before"))
+    move(make_repo(tmp_path / "between"))
+    url = f"/stewardship/v1/projects/{PROJECT}"
+    settings = client.get(f"{url}/settings").json()
+    assert settings["repository"] == {"path": str(tmp_path / "between")}
+    assert "repo_path" not in settings["policies"]["verification"]
+    after = make_repo(tmp_path / "after", readme_text=INJECTION)
+    if saved == "after_the_next_move":
+        move(after)
+    policy = {**settings["policies"]["verification"], "require_tests": False}
+    answer = client.patch(f"{url}/settings", json={"verification_policy": policy}) if route == "settings" \
+        else client.post(f"{url}/enable", json={"mission": settings["mission"], "verification_policy": policy})
+    assert answer.status_code == 200, answer.text
+    move(after)
+    body = client.post(ASSESS).json()
+    assert body["assessment"]["health_state"] == "critical"
+    assert folders_read(body) == {str(after)}
+
+
+def test_a_project_set_up_again_in_another_folder_is_still_followed(hosted, tmp_path):
+    """The folder saved by the first onboarding is not one someone typed."""
+    client, store, move = hosted
+    onboarded_at(client, store, move, make_repo(tmp_path / "before"))
+    first = store._conn.execute("SELECT * FROM onboarding_operations").fetchone()
+    result = json.loads(first["result_json"])
+    result["canonical"]["project"]["primary_path"] = str(tmp_path / "between")
+    again = {**dict(first), "idempotency_key": "onboard:again", "result_json": json.dumps(result), "updated_at": "2099-01-01"}
+    with store.tx() as cx:
+        cx.execute(f"INSERT INTO onboarding_operations({','.join(again)}) VALUES({','.join('?' * len(again))})",
+                   tuple(again.values()))
+    move(make_repo(tmp_path / "after", readme_text=INJECTION))
+    body = client.post(ASSESS).json()
+    assert body["assessment"]["health_state"] == "critical" and folders_read(body) == {str(tmp_path / "after")}
+
+
+def folders_read(body):
+    return {item["source"][len("git:"):] for item in body["health_snapshot"]["evidence"]
+            if item["source"].startswith("git:")}
+
+
 def test_a_folder_someone_typed_is_kept_when_the_project_moves(hosted, tmp_path):
     client, store, move = hosted
     onboarded_at(client, store, move, make_repo(tmp_path / "before"))
     chosen = make_repo(tmp_path / "chosen")
     client.app.state.svc.update_settings(PROJECT, verification_policy={"repo_path": str(chosen)})
     move(make_repo(tmp_path / "after"))
-    read = {item["source"] for item in client.post(ASSESS).json()["health_snapshot"]["evidence"]}
-    assert f"git:{chosen}" in read and f"git:{tmp_path / 'after'}" not in read
+    body = client.post(ASSESS).json()
+    assert folders_read(body) == {str(chosen)} and body["assessment"]["health_state"] == "healthy"
 
 
 def test_nothing_to_read_is_not_verified_and_says_why(engine, enabled, svc):
