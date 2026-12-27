@@ -547,6 +547,24 @@ test('Builder: with the previews on, a step\'s limits and how its repeat is chec
   }, { open: name, previews: true })
 })
 
+test('Builder: a late answer about the workflow you just left does not empty the one you opened', { timeout: 90000 }, async () => {
+  const left = await full('left')
+  const name = await full('opened')
+  await withPage('', async (page) => {
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    await page.route(`**/workflows/${left}/runs`, async (route) => { await held; await route.continue() })
+    await page.locator(`[data-workflow-library-item="${left}"]`).click()
+    await page.locator(`[data-workflow-library-item="${name}"]`).click()
+    await nodesIn(page, name).first().waitFor()
+    const late = page.waitForResponse((res) => res.url().includes(`/workflows/${left}/runs`))
+    release()
+    await (await late).finished()
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    assert.equal(await nodesIn(page, name).count(), FULL().length, 'its steps stay on the canvas')
+  })
+})
+
 const say = async (page, text) => {
   await page.locator('[data-wfd-ai-input]').fill(text)
   await page.locator('[data-action="wfd-ai-send"]').click()

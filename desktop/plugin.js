@@ -18927,13 +18927,16 @@ function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpenLibrary
       setTimer(null);
     }
   };
+  const openName = useRef(null);
+  openName.current = current?.name ?? null;
   const loadRuns = async (workflow = current?.name) => {
     if (!workflow) return;
     loadTimer();
     try {
       const result = await api(`/projects/${encoded}/workflows/${encodeURIComponent(workflow)}/runs`);
-      setRunsFor({ workflow, runs: result.runs ?? NO_RUNS });
+      if (openName.current === workflow) setRunsFor({ workflow, runs: result.runs ?? NO_RUNS });
     } catch (failure) {
+      if (openName.current !== workflow) return;
       setRunsFor({ workflow, runs: NO_RUNS });
       setError(String(failure?.message ?? failure));
     }

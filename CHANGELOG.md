@@ -18,6 +18,10 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 - Importing an n8n workflow or a GitHub Actions file no longer says an AI
   drafted the steps. Plain code reads their names and order from the file.
 
+### Fixed
+- A workflow you open just after the Workflows screen appears no longer stays
+  empty. A late answer about the workflow you had just left wiped its steps.
+
 ## [0.5.9] - 2026-12-25
 
 ### Security

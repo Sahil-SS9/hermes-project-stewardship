@@ -186,13 +186,19 @@ export function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpen
   const loadTimer = async () => {
     try { setTimer(await api('/workflows/timer', { suppressErrorToast: true })) } catch { setTimer(null) }
   }
+  // An answer about a workflow that is no longer open is dropped. Kept, it took
+  // the place of the open one's runs, and the canvas stayed empty: clicking a
+  // workflow just after the screen opened could do that (27/12/2026).
+  const openName = useRef(null)
+  openName.current = current?.name ?? null
   const loadRuns = async (workflow = current?.name) => {
     if (!workflow) return
     loadTimer()
     try {
       const result = await api(`/projects/${encoded}/workflows/${encodeURIComponent(workflow)}/runs`)
-      setRunsFor({ workflow, runs: result.runs ?? NO_RUNS })
+      if (openName.current === workflow) setRunsFor({ workflow, runs: result.runs ?? NO_RUNS })
     } catch (failure) {
+      if (openName.current !== workflow) return
       setRunsFor({ workflow, runs: NO_RUNS })
       setError(String(failure?.message ?? failure))
     }
