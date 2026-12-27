@@ -12,6 +12,7 @@ import { useDialogFocusManager } from '../../lib/ui.js'
 import { readWorkflowSettings } from './standins.js'
 import { writeWorkflowSettings } from './standins.js'
 import { CHECK_WORDS } from './standins.js'
+import { previewsShown } from './standins.js'
 
 export const PreviewTag = ({ children = 'Preview' }) => jsx('span', { className: 'dy-wfd-preview-tag', children })
 export const PracticeAiNote = () => jsxs('p', { className: 'dy-wfd-ai-note', 'data-wfd-practice-ai': true, children: [
@@ -145,8 +146,7 @@ export function ImportResult({ result }) {
     jsx(StepsPreview, { nodes: result.nodes }),
   ] })
   return jsxs('div', { className: 'dy-wfd-import-ok', role: 'status', 'data-wfd-import': 'other', children: [
-    jsx(PracticeAiNote, {}),
-    jsx('p', { children: `This looks like ${result.format}. The AI drafted ${result.nodes.length} step${result.nodes.length === 1 ? '' : 's'} from it.` }),
+    jsx('p', { children: `This looks like ${result.format}. Its ${result.nodes.length === 1 ? 'step comes in with its name' : `${result.nodes.length} steps come in with their names and order`}.` }),
     jsx('p', { className: 'dockyard-meta', children: `It could not carry over: ${result.notCarried.join('; ')}.` }),
     jsx(StepsPreview, { nodes: result.nodes }),
   ] })
@@ -265,8 +265,8 @@ export function RepeatPopover({ node, anchor, check: savedCheck, onSave, onStop,
   return jsxs('div', { className: 'dy-wfd-repeat', role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'wfd-repeat-title', 'data-wfd-repeat': node.node_id ?? node.id, style: { left: `${left}px`, top: `${top}px`, width: `${width}px` }, children: [
     jsx('h3', { id: 'wfd-repeat-title', children: `Repeat "${node.title}"` }),
     jsxs('label', { children: [jsx('span', { children: 'At most this many rounds, then it asks you' }), jsx('input', { type: 'number', min: 1, max: 10, value: rounds, 'aria-invalid': error ? 'true' : 'false', 'data-wfd-repeat-rounds': true, onChange: (e) => setRounds(e.target.value) })] }),
-    jsxs('label', { children: [jsxs('span', { children: ["How it's checked ", jsx(PreviewTag, {})] }), jsx('select', { value: check.by, 'data-wfd-repeat-check': true, onChange: (e) => setCheck({ ...check, by: e.target.value }), children: Object.entries(CHECK_WORDS).map(([v, w]) => jsx('option', { value: v, children: w }, v)) })] }),
-    check.by === 'judge' ? jsxs('label', { children: [jsx('span', { children: 'Done when' }), jsx('input', { value: check.doneWhen, placeholder: 'e.g. every test passes', 'data-wfd-repeat-done-when': true, onChange: (e) => setCheck({ ...check, doneWhen: e.target.value }) })] }) : null,
+    previewsShown() ? jsxs('label', { children: [jsxs('span', { children: ["How it's checked ", jsx(PreviewTag, {})] }), jsx('select', { value: check.by, 'data-wfd-repeat-check': true, onChange: (e) => setCheck({ ...check, by: e.target.value }), children: Object.entries(CHECK_WORDS).map(([v, w]) => jsx('option', { value: v, children: w }, v)) })] }) : null,
+    previewsShown() && check.by === 'judge' ? jsxs('label', { children: [jsx('span', { children: 'Done when' }), jsx('input', { value: check.doneWhen, placeholder: 'e.g. every test passes', 'data-wfd-repeat-done-when': true, onChange: (e) => setCheck({ ...check, doneWhen: e.target.value }) })] }) : null,
     jsx('p', { className: 'dockyard-meta', children: 'A round that gets stuck starts again; after the last round it asks you.' }),
     error ? jsx('p', { className: 'dy-wfd-error', role: 'alert', children: error }) : null,
     jsxs('div', { className: 'dy-wfd-repeat-actions', children: [

@@ -4,10 +4,11 @@
 // Workflows (Sahil's pick, 07/10/2026): New workflow opens this dialog, from
 // the builder and from the Workflows tab alike. It asks first where the
 // workflow lives (Sahil 08/10/2026): this project, or global (every project
-// can use it, once turned on there). Then come the four ways in. The AI is
-// one of them: describe, read its plan, answer its questions, then Create
-// workflow; the conversation then carries on in the AI sidebar beside the
-// canvas. Nothing is saved until Create workflow.
+// can use it, once turned on there). Then come the ways in: blank, a template
+// or an import. The AI is a fourth, shown only with the previews: describe,
+// read its plan, answer its questions, then Create workflow; the conversation
+// then carries on in the AI sidebar beside the canvas. Nothing is saved until
+// Create workflow.
 //
 // Use a template offers the 30 built-in templates (builtin-templates.json)
 // on five tabs, then a Saved tab
@@ -23,6 +24,7 @@ import { practiceDraft } from './standins.js'
 import { answerQuestion } from './standins.js'
 import { readImport } from './standins.js'
 import { uniqueName } from './standins.js'
+import { previewsShown } from './standins.js'
 import { TemplatePicker } from './shared.js'
 import { StepsPreview } from './shared.js'
 import BUILTINS from './builtin-templates.json'
@@ -155,7 +157,7 @@ export function NewWorkflowDialog({ project, taken, templates, members, onCreate
   // (a disabled button gives no reason).
   const create = async () => {
     const missing = way === 'template' && !template ? 'Pick a template first.'
-      : way === 'import' && !(imported && imported.kind !== 'invalid') ? (imported ? 'This text cannot be imported. Fix it, or describe it to the AI instead.' : 'Press Check it first.')
+      : way === 'import' && !(imported && imported.kind !== 'invalid') ? (imported ? 'This text cannot be imported. Fix it first.' : 'Press Check it first.')
         : way === 'ai' && !aiDraft ? 'Press Draft it first.' : null
     setWayError(missing)
     if (missing) return
@@ -192,7 +194,7 @@ export function NewWorkflowDialog({ project, taken, templates, members, onCreate
         jsx('span', { children: off ? 'Pick a project in the switcher first.' : s.text }),
       ] }, s.scope)
     }) })
-    if (way === 'choose') return jsx('div', { className: 'dy-wfd-ways', children: WAYS.map((w) => jsxs('button', { type: 'button', 'data-wfd-way': w.way, onClick: () => go(w.way), children: [
+    if (way === 'choose') return jsx('div', { className: 'dy-wfd-ways', children: WAYS.filter((w) => w.way !== 'ai' || previewsShown()).map((w) => jsxs('button', { type: 'button', 'data-wfd-way': w.way, onClick: () => go(w.way), children: [
       jsxs('strong', { children: [w.title, w.way === 'ai' ? jsx(PreviewTag, { children: 'Practice AI' }) : null] }),
       jsx('span', { children: w.text }),
     ] }, w.way)) })
@@ -214,14 +216,14 @@ export function NewWorkflowDialog({ project, taken, templates, members, onCreate
     if (way === 'import') return jsxs('div', { className: 'dy-wfd-way-body', children: [
       jsxs('label', { className: 'dy-wfd-field', children: [
         jsx('span', { children: 'Paste the workflow' }),
-        jsx('textarea', { rows: 5, value: importText, 'data-wfd-import-text': true, placeholder: 'A Project Stewardship export (JSON). Other formats go through the AI.', onChange: (e) => { setImportText(e.target.value); setImported(null) } }),
+        jsx('textarea', { rows: 5, value: importText, 'data-wfd-import-text': true, placeholder: 'A Project Stewardship export, an n8n workflow or a GitHub Actions file.', onChange: (e) => { setImportText(e.target.value); setImported(null) } }),
       ] }),
       jsxs('div', { className: 'dy-wfd-row', children: [
         jsxs('label', { className: 'dy-wfd-file', children: [jsx('span', { children: 'or choose a file' }), jsx('input', { type: 'file', accept: '.json,.yaml,.yml,.txt', 'data-wfd-import-file': true, onChange: async (e) => { const text = await readFileText(e.target.files?.[0]); setImportText(text); check(text) } })] }),
         jsx(Button, { small: true, action: 'wfd-import-check', onClick: () => check(importText), children: 'Check it' }),
       ] }),
       jsx(ImportResult, { result: imported }),
-      imported?.kind === 'invalid' ? jsx(Button, { small: true, action: 'wfd-import-to-ai', onClick: () => { go('ai'); setDescribe(importText.slice(0, 400)) }, children: 'Describe it to the AI instead' }) : null,
+      imported?.kind === 'invalid' && previewsShown() ? jsx(Button, { small: true, action: 'wfd-import-to-ai', onClick: () => { go('ai'); setDescribe(importText.slice(0, 400)) }, children: 'Describe it to the AI instead' }) : null,
       imported && imported.kind !== 'invalid' ? jsx(NameField, { value: name, onChange: setName, error: nameError }) : null,
     ] })
     return jsxs('div', { className: 'dy-wfd-way-body', children: [

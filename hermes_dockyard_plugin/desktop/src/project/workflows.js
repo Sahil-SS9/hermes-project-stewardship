@@ -30,6 +30,7 @@ import { RepeatPopover } from './workflow-design/shared.js'
 import { readStepSettings } from './workflow-design/standins.js'
 import { writeStepSettings } from './workflow-design/standins.js'
 import { EMPTY_STEP } from './workflow-design/standins.js'
+import { previewsShown } from './workflow-design/standins.js'
 const NO_RUNS = []
 const NO_THREAD = []
 const failureText = (failure) => String(failure?.message ?? failure ?? 'unknown error').replace(/^\d{3}:\s*/, '')
@@ -486,7 +487,9 @@ export function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpen
   const repeatNode = repeatAt ? storedNodeOf(repeatAt.nodeId) : null
   const liveCounts = latestView ? latestView.nodes.reduce((acc, node) => { const key = node.state === 'skipped' ? 'skipped' : statusToken(node.status); acc[key] = (acc[key] ?? 0) + 1; return acc }, {}) : null
   // Ask AI opens or closes the AI sidebar; the chat is never inside the canvas.
-  const askAi = (key) => jsx(Button, { small: true, action: 'wfd-ask-ai', variant: aiOpen ? 'primary' : '', data: { 'aria-expanded': aiOpen ? 'true' : 'false', 'aria-controls': 'wfd-ai-sidebar' }, disabled: !current, onClick: () => setAiOpen((v) => !v), children: 'Ask AI' }, key)
+  const askAi = (key) => (!previewsShown() ? null : jsx(Button, { small: true, action: 'wfd-ask-ai', variant: aiOpen ? 'primary' : '', data: { 'aria-expanded': aiOpen ? 'true' : 'false', 'aria-controls': 'wfd-ai-sidebar' }, disabled: !current, onClick: () => setAiOpen((v) => !v), children: 'Ask AI' }, key))
+  // Its two settings are both previews, so the button goes with them.
+  const settingsButton = (disabled, key) => (!previewsShown() ? null : jsx(Button, { small: true, action: 'wfd-settings', disabled, onClick: () => setDialog('settings'), children: 'Settings' }, key))
   // W5 live map: read only from the canonical run projection. A node needs
   // attention when it is blocked or waiting on a human decision — the two
   // states the run projection actually reports; nothing is inferred beyond it.
@@ -537,7 +540,7 @@ export function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpen
           jsx(Button, { small: true, action: 'wf-add-gate', onClick: () => addNode(true), children: '＋ Gate' }, 'gate'),
           jsx(Button, { small: true, action: 'wf-auto-layout', disabled: !draft.nodes.length, onClick: autoLayout, children: 'Auto layout' }, 'layout'),
           jsx(Button, { small: true, action: 'wf-validate', disabled: !draft.nodes.length, onClick: validateGraph, children: 'Validate' }, 'validate'),
-          jsx(Button, { small: true, action: 'wfd-settings', onClick: () => setDialog('settings'), children: 'Settings' }, 'settings'),
+          settingsButton(false, 'settings'),
           askAi('ai'),
           jsx('span', { className: 'dockyard-wf3-sep', 'aria-hidden': true }, 'sep2'),
           jsx(Button, { small: true, variant: 'primary', action: 'wfd-draft-save', onClick: saveDraft, children: 'Save version' }, 'save'),
@@ -570,7 +573,7 @@ export function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpen
             ? jsx(Button, { small: true, action: 'restore-workflow', onClick: () => mutate(`/projects/${encoded}/workflows/${encodeURIComponent(current.name)}/restore`), children: 'Restore' })
             : jsx(Button, { small: true, action: 'archive-workflow', variant: 'danger', onClick: () => mutate(`/projects/${encoded}/workflows/${encodeURIComponent(current.name)}/archive`), children: 'Archive' })) : null,
           jsx(Button, { small: true, action: 'inspect-workflow', disabled: !current, onClick: () => loadRuns(current.name), children: 'Refresh' }),
-          jsx(Button, { small: true, action: 'wfd-settings', disabled: !current, onClick: () => setDialog('settings'), children: 'Settings' }),
+          settingsButton(!current),
           askAi(),
         ]}),
         draftError ? jsx('p', { className: 'dy-wfd-error', role: 'alert', 'data-wfd-draft-error': true, children: draftError }) : null,

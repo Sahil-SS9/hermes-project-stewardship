@@ -7,6 +7,13 @@
 // module's memory, lasts until the page reloads and never reaches the backend.
 // Screens tag every control that writes here "Preview".
 
+// People do not see any of it (27/12/2026): a control that looks real and does
+// nothing costs trust in the ones that work. Hidden are the practice AI, when
+// a workflow runs, improving it over time, how a repeat is checked and a
+// step's limits. The picked design stays here, tested behind this switch, for
+// the day the engine can do these things.
+export const previewsShown = () => globalThis.__dockyardPreviews === true
+
 const stepSettings = new Map()
 const workflowSettings = new Map()
 
@@ -235,7 +242,7 @@ export function readImport(text) {
     if (nodes && nodes.some((n) => n && typeof n.type === 'string' && 'parameters' in n)) return fromN8n(data)
   }
   if (/^\s*jobs\s*:/m.test(raw)) return fromActions(raw)
-  return { kind: 'invalid', reason: "This isn't a workflow Project Stewardship can read. Check the text, or describe what you want to the AI instead." }
+  return { kind: 'invalid', reason: `This isn't a workflow Project Stewardship can read. Check the text${previewsShown() ? ', or describe what you want to the AI instead' : ''}.` }
 }
 function fromN8n(data) {
   const names = data.nodes.map((n) => String(n.name ?? n.type))

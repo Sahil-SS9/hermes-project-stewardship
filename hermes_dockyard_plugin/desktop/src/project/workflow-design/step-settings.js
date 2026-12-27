@@ -5,12 +5,13 @@
 // hooks. The step panel says, in plain words: Who does it, What to do,
 // Repeat, Ask me first, Limits. Real fields (who, what, repeat, ask me first)
 // save with the panel's own Save button through the screen's one save path;
-// Limits is a stand-in kept in memory and tagged "Preview". A step that
+// Limits is a stand-in, shown only with the previews. A step that
 // repeats is drawn inside a frame on the canvas, and its repeat settings live
 // on that frame.
 import { readStepSettings } from './standins.js'
 import { writeStepSettings } from './standins.js'
 import { CHECK_WORDS } from './standins.js'
+import { previewsShown } from './standins.js'
 
 const el = (tag, className, text) => {
   const node = document.createElement(tag)
@@ -98,7 +99,8 @@ function panelExtras({ node, stored, members, settingsKey, onEditFrame }) {
   const skills = el('input', 'dy-wfx-input'); skills.value = current.limits.skills; skills.placeholder = 'e.g. github-pr-workflow'; skills.setAttribute('data-wfx-skills', '')
   const pair = el('div', 'dy-wfx-pair'); pair.append(labelled('At most turns', turns), labelled('At most minutes', minutes))
   limits.append(pair, labelled('Tools (skills)', skills))
-  root.append(ask, limits)
+  root.append(ask)
+  if (previewsShown()) root.append(limits)
 
   const apply = (next) => {
     writeStepSettings(...settingsKey(node.node_id), {

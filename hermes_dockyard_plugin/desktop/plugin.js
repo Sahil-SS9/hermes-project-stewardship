@@ -2580,6 +2580,7 @@ var WORKFLOW_DESIGN_CSS = `
 /* The four ways in (the New workflow dialog). */
 .dockyard-root .dy-wfd-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .dockyard-root .dy-wfd-ways button { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--dy-border); border-radius: 10px; background: var(--dy-surface-subtle); color: var(--dy-text); text-align: left; cursor: pointer; font: inherit; }
+.dockyard-root .dy-wfd-ways button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .dockyard-root .dy-wfd-ways button:hover { border-color: var(--dy-accent-border); background: var(--dy-accent-soft); }
 .dockyard-root .dy-wfd-ways button:focus-visible { outline: 2px solid var(--dy-focus); outline-offset: 2px; }
 .dockyard-root .dy-wfd-ways strong { font-size: 14px; }
@@ -15743,6 +15744,7 @@ function mountDesktopWorkflowCanvas(host3, projectId, workflowName, definition, 
 }
 
 // hermes_dockyard_plugin/desktop/src/project/workflow-design/standins.js
+var previewsShown = () => globalThis.__dockyardPreviews === true;
 var stepSettings = /* @__PURE__ */ new Map();
 var workflowSettings = /* @__PURE__ */ new Map();
 var EMPTY_STEP = Object.freeze({ check: Object.freeze({ by: "none", doneWhen: "" }), limits: Object.freeze({ turns: "", minutes: "", skills: "" }) });
@@ -15964,7 +15966,7 @@ function readImport(text2) {
     if (nodes && nodes.some((n) => n && typeof n.type === "string" && "parameters" in n)) return fromN8n(data);
   }
   if (/^\s*jobs\s*:/m.test(raw)) return fromActions(raw);
-  return { kind: "invalid", reason: "This isn't a workflow Project Stewardship can read. Check the text, or describe what you want to the AI instead." };
+  return { kind: "invalid", reason: `This isn't a workflow Project Stewardship can read. Check the text${previewsShown() ? ", or describe what you want to the AI instead" : ""}.` };
 }
 function fromN8n(data) {
   const names = data.nodes.map((n) => String(n.name ?? n.type));
@@ -16093,7 +16095,8 @@ function panelExtras({ node, stored, members, settingsKey, onEditFrame }) {
   const pair = el("div", "dy-wfx-pair");
   pair.append(labelled("At most turns", turns), labelled("At most minutes", minutes));
   limits.append(pair, labelled("Tools (skills)", skills));
-  root.append(ask, limits);
+  root.append(ask);
+  if (previewsShown()) root.append(limits);
   const apply = (next) => {
     writeStepSettings(...settingsKey(node.node_id), {
       check: current.check,
@@ -16273,8 +16276,7 @@ function ImportResult({ result }) {
     jsx(StepsPreview, { nodes: result.nodes })
   ] });
   return jsxs("div", { className: "dy-wfd-import-ok", role: "status", "data-wfd-import": "other", children: [
-    jsx(PracticeAiNote, {}),
-    jsx("p", { children: `This looks like ${result.format}. The AI drafted ${result.nodes.length} step${result.nodes.length === 1 ? "" : "s"} from it.` }),
+    jsx("p", { children: `This looks like ${result.format}. Its ${result.nodes.length === 1 ? "step comes in with its name" : `${result.nodes.length} steps come in with their names and order`}.` }),
     jsx("p", { className: "dockyard-meta", children: `It could not carry over: ${result.notCarried.join("; ")}.` }),
     jsx(StepsPreview, { nodes: result.nodes })
   ] });
@@ -16402,8 +16404,8 @@ function RepeatPopover({ node, anchor, check: savedCheck, onSave, onStop, onClos
   return jsxs("div", { className: "dy-wfd-repeat", role: "dialog", "aria-modal": true, "aria-labelledby": "wfd-repeat-title", "data-wfd-repeat": node.node_id ?? node.id, style: { left: `${left}px`, top: `${top}px`, width: `${width}px` }, children: [
     jsx("h3", { id: "wfd-repeat-title", children: `Repeat "${node.title}"` }),
     jsxs("label", { children: [jsx("span", { children: "At most this many rounds, then it asks you" }), jsx("input", { type: "number", min: 1, max: 10, value: rounds, "aria-invalid": error ? "true" : "false", "data-wfd-repeat-rounds": true, onChange: (e) => setRounds(e.target.value) })] }),
-    jsxs("label", { children: [jsxs("span", { children: ["How it's checked ", jsx(PreviewTag, {})] }), jsx("select", { value: check.by, "data-wfd-repeat-check": true, onChange: (e) => setCheck({ ...check, by: e.target.value }), children: Object.entries(CHECK_WORDS).map(([v, w]) => jsx("option", { value: v, children: w }, v)) })] }),
-    check.by === "judge" ? jsxs("label", { children: [jsx("span", { children: "Done when" }), jsx("input", { value: check.doneWhen, placeholder: "e.g. every test passes", "data-wfd-repeat-done-when": true, onChange: (e) => setCheck({ ...check, doneWhen: e.target.value }) })] }) : null,
+    previewsShown() ? jsxs("label", { children: [jsxs("span", { children: ["How it's checked ", jsx(PreviewTag, {})] }), jsx("select", { value: check.by, "data-wfd-repeat-check": true, onChange: (e) => setCheck({ ...check, by: e.target.value }), children: Object.entries(CHECK_WORDS).map(([v, w]) => jsx("option", { value: v, children: w }, v)) })] }) : null,
+    previewsShown() && check.by === "judge" ? jsxs("label", { children: [jsx("span", { children: "Done when" }), jsx("input", { value: check.doneWhen, placeholder: "e.g. every test passes", "data-wfd-repeat-done-when": true, onChange: (e) => setCheck({ ...check, doneWhen: e.target.value }) })] }) : null,
     jsx("p", { className: "dockyard-meta", children: "A round that gets stuck starts again; after the last round it asks you." }),
     error ? jsx("p", { className: "dy-wfd-error", role: "alert", children: error }) : null,
     jsxs("div", { className: "dy-wfd-repeat-actions", children: [
@@ -18489,7 +18491,7 @@ function NewWorkflowDialog({ project, taken, templates, members, onCreate, onClo
     return null;
   };
   const create = async () => {
-    const missing = way === "template" && !template ? "Pick a template first." : way === "import" && !(imported && imported.kind !== "invalid") ? imported ? "This text cannot be imported. Fix it, or describe it to the AI instead." : "Press Check it first." : way === "ai" && !aiDraft ? "Press Draft it first." : null;
+    const missing = way === "template" && !template ? "Pick a template first." : way === "import" && !(imported && imported.kind !== "invalid") ? imported ? "This text cannot be imported. Fix it first." : "Press Check it first." : way === "ai" && !aiDraft ? "Press Draft it first." : null;
     setWayError(missing);
     if (missing) return;
     if (!taken?.[scope]) {
@@ -18541,7 +18543,7 @@ function NewWorkflowDialog({ project, taken, templates, members, onCreate, onClo
         jsx("span", { children: off ? "Pick a project in the switcher first." : s.text })
       ] }, s.scope);
     }) });
-    if (way === "choose") return jsx("div", { className: "dy-wfd-ways", children: WAYS.map((w) => jsxs("button", { type: "button", "data-wfd-way": w.way, onClick: () => go(w.way), children: [
+    if (way === "choose") return jsx("div", { className: "dy-wfd-ways", children: WAYS.filter((w) => w.way !== "ai" || previewsShown()).map((w) => jsxs("button", { type: "button", "data-wfd-way": w.way, onClick: () => go(w.way), children: [
       jsxs("strong", { children: [w.title, w.way === "ai" ? jsx(PreviewTag, { children: "Practice AI" }) : null] }),
       jsx("span", { children: w.text })
     ] }, w.way)) });
@@ -18561,7 +18563,7 @@ function NewWorkflowDialog({ project, taken, templates, members, onCreate, onClo
     if (way === "import") return jsxs("div", { className: "dy-wfd-way-body", children: [
       jsxs("label", { className: "dy-wfd-field", children: [
         jsx("span", { children: "Paste the workflow" }),
-        jsx("textarea", { rows: 5, value: importText, "data-wfd-import-text": true, placeholder: "A Project Stewardship export (JSON). Other formats go through the AI.", onChange: (e) => {
+        jsx("textarea", { rows: 5, value: importText, "data-wfd-import-text": true, placeholder: "A Project Stewardship export, an n8n workflow or a GitHub Actions file.", onChange: (e) => {
           setImportText(e.target.value);
           setImported(null);
         } })
@@ -18575,7 +18577,7 @@ function NewWorkflowDialog({ project, taken, templates, members, onCreate, onClo
         jsx(Button, { small: true, action: "wfd-import-check", onClick: () => check(importText), children: "Check it" })
       ] }),
       jsx(ImportResult, { result: imported }),
-      imported?.kind === "invalid" ? jsx(Button, { small: true, action: "wfd-import-to-ai", onClick: () => {
+      imported?.kind === "invalid" && previewsShown() ? jsx(Button, { small: true, action: "wfd-import-to-ai", onClick: () => {
         go("ai");
         setDescribe(importText.slice(0, 400));
       }, children: "Describe it to the AI instead" }) : null,
@@ -19242,7 +19244,8 @@ function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpenLibrary
     acc[key] = (acc[key] ?? 0) + 1;
     return acc;
   }, {}) : null;
-  const askAi = (key) => jsx(Button, { small: true, action: "wfd-ask-ai", variant: aiOpen ? "primary" : "", data: { "aria-expanded": aiOpen ? "true" : "false", "aria-controls": "wfd-ai-sidebar" }, disabled: !current, onClick: () => setAiOpen((v) => !v), children: "Ask AI" }, key);
+  const askAi = (key) => !previewsShown() ? null : jsx(Button, { small: true, action: "wfd-ask-ai", variant: aiOpen ? "primary" : "", data: { "aria-expanded": aiOpen ? "true" : "false", "aria-controls": "wfd-ai-sidebar" }, disabled: !current, onClick: () => setAiOpen((v) => !v), children: "Ask AI" }, key);
+  const settingsButton = (disabled, key) => !previewsShown() ? null : jsx(Button, { small: true, action: "wfd-settings", disabled, onClick: () => setDialog("settings"), children: "Settings" }, key);
   return jsxs("section", { className: "dockyard-feature-card dockyard-workflows-v6 dy-wfd-on", "data-workflows-prototype": project.id, "data-executable-workflows": project.id, children: [
     // One compact row (the old two header blocks took ~150px and pushed the
     // canvas below the window).
@@ -19290,7 +19293,7 @@ function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpenLibrary
           jsx(Button, { small: true, action: "wf-add-gate", onClick: () => addNode(true), children: "\uFF0B Gate" }, "gate"),
           jsx(Button, { small: true, action: "wf-auto-layout", disabled: !draft.nodes.length, onClick: autoLayout, children: "Auto layout" }, "layout"),
           jsx(Button, { small: true, action: "wf-validate", disabled: !draft.nodes.length, onClick: validateGraph, children: "Validate" }, "validate"),
-          jsx(Button, { small: true, action: "wfd-settings", onClick: () => setDialog("settings"), children: "Settings" }, "settings"),
+          settingsButton(false, "settings"),
           askAi("ai"),
           jsx("span", { className: "dockyard-wf3-sep", "aria-hidden": true }, "sep2"),
           jsx(Button, { small: true, variant: "primary", action: "wfd-draft-save", onClick: saveDraft, children: "Save version" }, "save"),
@@ -19321,7 +19324,7 @@ function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpenLibrary
           ] }) : null,
           current ? current.archived_at ? jsx(Button, { small: true, action: "restore-workflow", onClick: () => mutate(`/projects/${encoded}/workflows/${encodeURIComponent(current.name)}/restore`), children: "Restore" }) : jsx(Button, { small: true, action: "archive-workflow", variant: "danger", onClick: () => mutate(`/projects/${encoded}/workflows/${encodeURIComponent(current.name)}/archive`), children: "Archive" }) : null,
           jsx(Button, { small: true, action: "inspect-workflow", disabled: !current, onClick: () => loadRuns(current.name), children: "Refresh" }),
-          jsx(Button, { small: true, action: "wfd-settings", disabled: !current, onClick: () => setDialog("settings"), children: "Settings" }),
+          settingsButton(!current),
           askAi()
         ] }),
         draftError ? jsx("p", { className: "dy-wfd-error", role: "alert", "data-wfd-draft-error": true, children: draftError }) : null,

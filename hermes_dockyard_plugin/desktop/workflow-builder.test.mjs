@@ -4,7 +4,10 @@
 //     template, import, describe it to the AI); nothing is saved until Create workflow. The
 //     Workflows tab's New workflow opens the same dialog.
 //   - A step that repeats is drawn inside a dashed frame; the frame holds its repeat settings.
-//   - The AI chat is a sidebar at the window's edge, outside the canvas: unpinned it floats over
+//   - What the engine cannot do yet is not offered (27/12/2026): the practice AI, when a workflow
+//     runs, improving it over time, how a repeat is checked, and a step's limits. Their design is
+//     kept, and tested here with `previews: true`.
+//   - The AI chat (a preview) is a sidebar at the window's edge, outside the canvas: unpinned it floats over
 //     the page and tucks away; pinned it stays and the page narrows, so it covers nothing. It
 //     talks first (Sahil, 07/10/2026: suggest, then Apply): a question is answered and a change
 //     comes as a suggestion card, refined by talking, that touches the canvas only on Apply, as
@@ -62,7 +65,7 @@ const panelTitle = (page, name) => page.locator(`${canvas(name)} .dy-wf-passport
 const noteOf = (page, name, id) => nodeIn(page, name, id).locator('.dy-wf-sub').textContent()
 const storage = (page) => page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((k) => /wf|review|workflow|ai/i.test(k)))
 const sidebar = (page) => page.locator('[data-wfd-ai-sidebar]')
-// New workflow asks where the workflow lives first, then offers the four ways in.
+// New workflow asks where the workflow lives first, then offers the ways in.
 async function newWorkflow(page, scope = 'project') {
   await page.locator('[data-action="wfd-new-workflow"]').click()
   await page.locator('[data-wfd-new-dialog="scope"]').waitFor()
@@ -72,12 +75,13 @@ async function newWorkflow(page, scope = 'project') {
 const tabsOf = (page) => page.locator('[role="tablist"] [data-wfd-template-tab]').evaluateAll((els) => els.map((el) => [el.getAttribute('data-wfd-template-tab'), el.getAttribute('aria-selected')]))
 const builtinsShown = (page) => page.locator('[data-wfd-template-panel] [data-wfd-builtin]').evaluateAll((els) => els.map((e) => e.getAttribute('data-wfd-builtin')))
 
-async function withPage(query, body, { viewport = { width: 1440, height: 900 }, open = null } = {}) {
+async function withPage(query, body, { viewport = { width: 1440, height: 900 }, open = null, previews = false } = {}) {
   assert.ok(BASE && API, 'Run via run-browser-suite.mjs')
   const browser = await chromium.launch({ headless: true })
   try {
     const page = await browser.newPage({ viewport })
     page.setDefaultTimeout(8000)
+    if (previews) await page.addInitScript(() => { window.__dockyardPreviews = true })
     const errors = []
     page.on('pageerror', (error) => errors.push(String(error)))
     await page.goto(query ? `${BASE}?${query}` : BASE)
@@ -193,7 +197,7 @@ test('Builder: one click selects a step, a drag moves it, and only a double-clic
   }, { open: name })
 })
 
-test('Builder: New workflow first asks where it lives (this project or global), then offers four ways in; Start blank says what is missing and creates one step', { timeout: 90000 }, async () => {
+test('Builder: New workflow first asks where it lives (this project or global), then offers three ways in; Start blank says what is missing and creates one step', { timeout: 90000 }, async () => {
   const taken = await full('taken')
   const name = unique('blank')
   await withPage('', async (page) => {
@@ -206,7 +210,7 @@ test('Builder: New workflow first asks where it lives (this project or global), 
     assert.match(await page.locator('[data-wfd-scope="project"]').textContent(), /Only this project/)
     assert.match(await page.locator('[data-wfd-scope="global"]').textContent(), /Every project/)
     await page.locator('[data-wfd-scope="project"]').click()
-    assert.deepEqual(await page.locator('[data-wfd-new-dialog="choose"] [data-wfd-way]').evaluateAll((els) => els.map((e) => e.dataset.wfdWay)), ['blank', 'template', 'import', 'ai'])
+    assert.deepEqual(await page.locator('[data-wfd-new-dialog="choose"] [data-wfd-way]').evaluateAll((els) => els.map((e) => e.dataset.wfdWay)), ['blank', 'template', 'import'])
     assert.match(await page.locator('[data-wfd-scope-chosen="project"]').textContent(), /This project/, 'the dialog says where it will be saved')
     // Change goes back to step one.
     await page.locator('[data-action="wfd-scope-change"]').click()
@@ -263,7 +267,8 @@ test('Builder: a template, a Project Stewardship import and an n8n import each c
     const dock = await create('import', fromDockyard, async () => {
       await page.locator('[data-wfd-import-text]').fill('hello')
       await page.locator('[data-action="wfd-import-check"]').click()
-      assert.match(await page.locator('[data-wfd-import-error]').textContent(), /isn't a workflow Project Stewardship can read/)
+      assert.equal(await page.locator('[data-wfd-import-error]').textContent(), "This isn't a workflow Project Stewardship can read. Check the text.")
+      assert.equal(await page.locator('[data-action="wfd-import-to-ai"]').count(), 0)
       await page.locator('[data-wfd-import-text]').fill(JSON.stringify(exported))
       await page.locator('[data-action="wfd-import-check"]').click()
       assert.match(await page.locator('[data-wfd-import="dockyard"]').textContent(), /5 steps\. It imports exactly/)
@@ -278,9 +283,9 @@ test('Builder: a template, a Project Stewardship import and an n8n import each c
       await page.locator('[data-wfd-import-text]').fill(JSON.stringify(n8n))
       await page.locator('[data-action="wfd-import-check"]').click()
       const shown = await page.locator('[data-wfd-import="other"]').textContent()
-      assert.match(shown, /an n8n workflow/)
+      assert.match(shown, /This looks like an n8n workflow\. Its 2 steps come in with their names and order\./)
       assert.match(shown, /could not carry over/)
-      assert.ok(await page.locator('[data-wfd-import="other"] [data-wfd-practice-ai]').isVisible(), 'marked as the practice AI')
+      assert.doesNotMatch(shown, /AI/, 'plain code reads the file, no AI does')
     })
     assert.deepEqual(Object.values(other).map((n) => [n.title, n.depends_on]), [['Webhook', []], ['Send Email', ['webhook']]])
   })
@@ -331,18 +336,18 @@ test('Builder: the AI way explains, asks and saves only on Create; the AI sideba
     await page.locator('[data-action="wfd-ai-save"]').click()
     await until(async () => (await versionsOf(name)).length === 2, 'Save version keeps it')
     assert.equal(Object.values(byId(await latest(name))).at(-1).title, 'Tell the team')
-  })
+  }, { previews: true })
 })
 
-test('Builder: the step panel saves who, what, repeat and Ask me first as a version; untouched fields stay; preview fields stay in memory', { timeout: 90000 }, async () => {
+test('Builder: the step panel saves who, what, repeat and Ask me first as a version; untouched fields stay', { timeout: 90000 }, async () => {
   const name = await full('panel')
   await withPage('', async (page) => {
     const first = byId(await latest(name))
     await nodeIn(page, name, 'fix').dblclick()
     await panelTitle(page, name).waitFor()
     const heads = await page.locator('.dy-wfx-section h5').evaluateAll((els) => els.map((e) => e.textContent))
-    // Ask me first is saved with the workflow (08/10/2026); only Limits is still a preview.
-    assert.deepEqual(heads, ['Who does it', 'What to do', 'Repeat', 'Ask me first', 'LimitsPreview'])
+    // Everything here is saved with the workflow; Limits, which is not sent to the bot yet, is not shown.
+    assert.deepEqual(heads, ['Who does it', 'What to do', 'Repeat', 'Ask me first'])
     assert.equal(await page.locator('[data-wfx-who]').inputValue(), 'worker')
     assert.equal(await page.locator('[data-wfx-body]').inputValue(), 'Make the new test pass.')
     assert.match(await page.locator('.dy-wfx-section').nth(2).textContent(), /Up to 5 rounds, then asks you\. The repeat settings are on this step's frame/)
@@ -352,7 +357,6 @@ test('Builder: the step panel saves who, what, repeat and Ask me first as a vers
     await page.locator('[data-wfx-who]').selectOption('reviewer')
     await page.locator('[data-wfx-body]').fill('Make every test pass.')
     await page.locator('[data-wfx-ask-first]').check()
-    await page.locator('[data-wfx-turns]').fill('30')
     await panelSave(page, name).click()
     await until(async () => (await versionsOf(name)).length === 2, 'a second version is saved')
     const saved = byId(await latest(name))
@@ -380,7 +384,6 @@ test('Builder: the step panel saves who, what, repeat and Ask me first as a vers
     await page.locator(`${canvas(name)} .dy-wf-passport-close`).click()
     await nodeIn(page, name, 'fix').dblclick()
     assert.ok(await page.locator('[data-wfx-ask-first]').isChecked(), 'Ask me first comes back from the saved step')
-    assert.equal(await page.locator('[data-wfx-turns]').inputValue(), '30')
     assert.deepEqual(await storage(page), [], 'no browser storage')
   }, { open: name })
 })
@@ -474,19 +477,44 @@ test('Builder: a frame opens its repeat settings; rounds save as a version and S
     await page.locator('[data-action="wfd-repeat-save"]').click()
     assert.match(await page.locator('[data-wfd-repeat] .dy-wfd-error').textContent(), /from 1 to 10/)
     await page.locator('[data-wfd-repeat-rounds]').fill('4')
-    await page.locator('[data-wfd-repeat-check]').selectOption('judge')
+    assert.equal(await page.locator('[data-wfd-repeat-check]').count(), 0, 'no check to pick: nothing would carry it out')
     await page.locator('[data-action="wfd-repeat-save"]').click()
     await until(async () => (await versionsOf(name)).length === 2, 'the rounds save as a version')
     const saved = byId(await latest(name))
     assert.deepEqual(saved.fix.loop, { max_iterations: 4, until: { status: 'done' } })
     for (const id of ['reproduce', 'review', 'stuck', 'merge']) assert.deepEqual(saved[id], first[id], `${id} untouched`)
     assert.equal(saved.fix.body, first.fix.body)
-    await until(async () => /Up to 4 rounds.*AI judge/.test(await page.locator(`${canvas(name)} [data-wf-frame-open="fix"]`).getAttribute('aria-label')), 'the frame shows the new rounds and the preview check')
+    await until(async () => /Up to 4 rounds/.test(await page.locator(`${canvas(name)} [data-wf-frame-open="fix"]`).getAttribute('aria-label')), 'the frame shows the new rounds')
     await page.locator(`${canvas(name)} [data-wf-frame-open="fix"]`).click()
     await page.locator('[data-action="wfd-repeat-stop"]').click()
     await until(async () => (await versionsOf(name)).length === 3, 'Stop repeating saves a version')
     assert.equal(byId(await latest(name)).fix.loop ?? null, null)
     await until(async () => (await page.locator(`${canvas(name)} [data-wf-frame]`).count()) === 0, 'the frame is gone')
+  }, { open: name })
+})
+
+test('Builder: what the engine cannot do yet is not offered anywhere: no practice AI, no workflow settings, no check on a repeat, no limits', { timeout: 90000 }, async () => {
+  const name = await full('honest')
+  await withPage('', async (page) => {
+    const nothing = async (where) => {
+      assert.equal(await page.locator('.dy-wfd-preview-tag, [data-wfd-practice-ai], [data-action="wfd-ask-ai"], [data-action="wfd-settings"], [data-wfd-way="ai"]').count(), 0, `${where}: nothing that only pretends`)
+      assert.doesNotMatch(await page.locator('[data-executable-workflows]').innerText(), /\bAI\b|Preview/, `${where}: no words about it either`)
+    }
+    await nothing('the builder')
+    await nodeIn(page, name, 'fix').dblclick()
+    await panelTitle(page, name).waitFor()
+    await nothing('a step')
+    await page.locator('[data-wfx-edit-frame="fix"]').click()
+    await page.locator('[data-wfd-repeat="fix"]').waitFor()
+    await nothing('its repeat')
+    await page.locator('[data-action="wfd-repeat-cancel"]').click()
+    await page.locator(`${canvas(name)} .dy-wf-passport-close`).click()
+    await newWorkflow(page)
+    await nothing('New workflow')
+    const edges = await page.locator('[data-wfd-way]').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().right)))
+    assert.equal(edges.at(-1), Math.max(...edges), 'the last way in fills its row, so three leave no hole')
+    await page.locator('[data-wfd-way="import"]').click()
+    assert.doesNotMatch(await page.locator('[data-wfd-new-dialog="import"]').innerHTML(), /\bAI\b/, 'importing says nothing of an AI')
   }, { open: name })
 })
 
@@ -540,7 +568,7 @@ test('Builder: Ask AI talks first: a question gets an answer and changes nothing
     // The server has the version before the page has handled the reply (it marks the chat after the
     // POST returns), so wait for the note rather than look once.
     await until(async () => (await page.locator('[data-wfd-ai-settled="saved"]').count()) === 1, 'the chat says it was saved')
-  }, { open: name })
+  }, { open: name, previews: true })
 })
 
 test('Builder: a suggestion can wait (Not yet) and goes stale when the canvas changes; once applied, Undo, Discard and Save version each do what they say', { timeout: 90000 }, async () => {
@@ -584,7 +612,7 @@ test('Builder: a suggestion can wait (Not yet) and goes stale when the canvas ch
     // POST returns), so wait for the note rather than look once.
     await until(async () => (await page.locator('[data-wfd-ai-settled="saved"]').count()) === 1, 'the chat says it was saved')
     await page.locator('[data-action="wfd-ai-pin"]').click()
-  }, { open: name })
+  }, { open: name, previews: true })
 })
 
 test('Builder: Use a template shows 30 built-in templates on five tabs plus a Saved tab; a built-in asks who works and who checks, warns when one bot does both, and creates exactly its steps', { timeout: 120000 }, async () => {
@@ -766,7 +794,7 @@ test('Workflows tab: New workflow opens the same dialog (no name-and-first-step 
     assert.ok(await page.locator('[data-wfd-scope="global"]').isEnabled())
     await page.locator('[data-action="wfd-new-cancel"]').click()
     await pickProject(page, PROJECT)
-  })
+  }, { previews: true })
 })
 
 test('Builder: the AI chat is a sidebar outside the canvas; unpinned it floats and tucks away, pinned it stays and the page makes room', { timeout: 90000 }, async () => {
@@ -830,7 +858,7 @@ test('Builder: the AI chat is a sidebar outside the canvas; unpinned it floats a
     assert.equal(await sidebar(page).getAttribute('data-pinned'), 'false')
     await until(async () => Math.abs((await canvasBox()).width - before.width) <= 1, 'unpinned, the page has its width back')
     assert.deepEqual(await storage(page), [], 'no browser storage')
-  }, { open: name })
+  }, { open: name, previews: true })
 })
 
 test('Builder: workflow settings (preview) check their fields and are kept for the session', { timeout: 90000 }, async () => {
@@ -856,5 +884,5 @@ test('Builder: workflow settings (preview) check their fields and are kept for t
     assert.equal(await page.locator('[data-wfd-time]').inputValue(), '09:30')
     assert.equal(await page.locator('[data-wfd-improve-runs]').inputValue(), '3')
     assert.equal((await versionsOf(name)).length, 1, 'settings are previews: no version saved')
-  }, { open: name })
+  }, { open: name, previews: true })
 })

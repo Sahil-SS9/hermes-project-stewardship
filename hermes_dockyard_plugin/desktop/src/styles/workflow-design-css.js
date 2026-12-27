@@ -24,6 +24,7 @@ export const WORKFLOW_DESIGN_CSS = `
 /* The four ways in (the New workflow dialog). */
 .dockyard-root .dy-wfd-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .dockyard-root .dy-wfd-ways button { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--dy-border); border-radius: 10px; background: var(--dy-surface-subtle); color: var(--dy-text); text-align: left; cursor: pointer; font: inherit; }
+.dockyard-root .dy-wfd-ways button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .dockyard-root .dy-wfd-ways button:hover { border-color: var(--dy-accent-border); background: var(--dy-accent-soft); }
 .dockyard-root .dy-wfd-ways button:focus-visible { outline: 2px solid var(--dy-focus); outline-offset: 2px; }
 .dockyard-root .dy-wfd-ways strong { font-size: 14px; }

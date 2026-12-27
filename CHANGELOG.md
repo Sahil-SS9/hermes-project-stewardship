@@ -12,6 +12,11 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   evidence, require rollback plan, soak period and notification cadence. They
   are hidden until they work, and new reports no longer list them. What you had
   saved for them stays as it is.
+- The workflow builder no longer offers what it cannot do yet: "Ask AI", which
+  gave canned answers, "When it runs", "Improve over time", how a repeating step
+  is checked, and a step's limits. None of these was ever saved.
+- Importing an n8n workflow or a GitHub Actions file no longer says an AI
+  drafted the steps. Plain code reads their names and order from the file.
 
 ## [0.5.9] - 2026-12-25
 
