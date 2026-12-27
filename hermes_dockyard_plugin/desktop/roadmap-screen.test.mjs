@@ -552,6 +552,48 @@ test('Roadmap: a person sets a goal check through the rendered control, and clea
   }
 })
 
+test('Roadmap: the goal check form keeps what you type while the saved check is still on its way, and opens with the saved one', { timeout: 120000 }, async () => {
+  const headers = { 'x-hermes-session-token': 'demo-session-token', 'content-type': 'application/json' }
+  const send = async (path, method, body) => {
+    const r = await fetch(process.env.STEWARD_API_URL + path, { method, headers, body: JSON.stringify(body) })
+    assert.ok(r.ok, `${method} ${path} -> ${r.status}`)
+    return r.json()
+  }
+  const goal = await send('/projects/payments-relaunch/goals', 'POST', { title: 'Slow check goal', objective_ids: [] })
+  await send(`/projects/payments-relaunch/goals/${goal.goal_id}/check`, 'PUT', { evaluator_type: 'manual', target: '>=1' })
+  const browser = await chromium.launch({ headless: true })
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(12000)
+  try {
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    await page.route(`**/goals/${goal.goal_id}/check`, async (route) => { await held; await route.continue() })
+    await openRoadmap(page)
+    await projectRow(page, 'payments-relaunch').click()
+    const row = page.locator(`[data-rm-node="not-placed-goals:payments-relaunch:${goal.goal_id}"]`)
+    await row.waitFor()
+    await row.click()
+    const editor = page.locator('[data-rm-goal-check]')
+    const target = editor.locator('[data-rm-check-target]')
+    await editor.locator('[data-action="roadmap-check-edit"]').click()
+    await target.fill('>=5')
+    await editor.locator('[data-rm-check-evaluator]').selectOption('integration')
+    const late = page.waitForResponse((res) => res.url().endsWith(`/goals/${goal.goal_id}/check`))
+    release()
+    await (await late).finished()
+    await page.waitForFunction(() => />=1/.test(document.querySelector('[data-rm-check-state]')?.textContent ?? ''))
+    assert.equal(await target.inputValue(), '>=5', 'what you typed stays')
+    assert.equal(await editor.locator('[data-rm-check-evaluator]').inputValue(), 'integration')
+    // Cancel means cancel: the form opens with the saved check again.
+    await editor.locator('[data-action="roadmap-check-cancel"]').click()
+    await editor.locator('[data-action="roadmap-check-edit"]').click()
+    assert.equal(await target.inputValue(), '>=1')
+    assert.equal(await editor.locator('[data-rm-check-evaluator]').inputValue(), 'manual')
+  } finally {
+    await browser.close()
+  }
+})
+
 test('Roadmap: mark a step no longer required through the row, then restore it', { timeout: 180000 }, async () => {
   // v43: the deadlock this closes — a blocked chain becomes deliverable
   // without faking a completion, and the decision is reversible.

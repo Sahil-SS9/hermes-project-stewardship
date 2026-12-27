@@ -25375,13 +25375,17 @@ function GoalCheckEditor({ projectId, goal, onChanged }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const url = `/projects/${encodeURIComponent(projectId)}/goals/${encodeURIComponent(goal.id)}/check`;
+  const typed = useRef(false);
+  const fill = (check) => {
+    typed.current = false;
+    setEvaluator(check?.evaluator_type ?? "manual");
+    setTarget(check?.target ?? "");
+  };
   const load = async () => {
     try {
       const result = await api(url);
-      const check = result?.check ?? null;
-      setDetail(check);
-      setEvaluator(check?.evaluator_type ?? "manual");
-      setTarget(check?.target ?? "");
+      setDetail(result?.check ?? null);
+      if (!typed.current) fill(result?.check);
     } catch {
       setDetail(null);
     }
@@ -25398,6 +25402,7 @@ function GoalCheckEditor({ projectId, goal, onChanged }) {
       await api(url, { method: "PUT", body });
       emitToast("success", message);
       setOpen(false);
+      typed.current = false;
       await load();
       onChanged?.();
     } catch (failure) {
@@ -25409,12 +25414,21 @@ function GoalCheckEditor({ projectId, goal, onChanged }) {
   return jsxs("div", { className: "dy-rm-check-editor", "data-rm-goal-check": goal.id, children: [
     jsxs("p", { children: ["Check: ", jsx("strong", { "data-rm-check-state": true, children: detail ? `${detail.evaluator_type} \xB7 ${detail.target} \xB7 ${state}` : hasCheck ? state : "none" })] }),
     open ? jsxs("div", { className: "dy-rm-check-form", children: [
-      jsxs("label", { children: ["Type ", jsx("select", { "data-rm-check-evaluator": true, value: evaluator, onChange: (event) => setEvaluator(event.target.value), children: ["manual", "command", "integration"].map((value) => jsx("option", { value, children: value }, value)) })] }),
-      jsxs("label", { children: ["Target ", jsx("input", { "data-rm-check-target": true, value: target, placeholder: "e.g. >=1", onChange: (event) => setTarget(event.target.value) })] }),
+      jsxs("label", { children: ["Type ", jsx("select", { "data-rm-check-evaluator": true, value: evaluator, onChange: (event) => {
+        typed.current = true;
+        setEvaluator(event.target.value);
+      }, children: ["manual", "command", "integration"].map((value) => jsx("option", { value, children: value }, value)) })] }),
+      jsxs("label", { children: ["Target ", jsx("input", { "data-rm-check-target": true, value: target, placeholder: "e.g. >=1", onChange: (event) => {
+        typed.current = true;
+        setTarget(event.target.value);
+      } })] }),
       jsx(Button, { small: true, variant: "primary", action: "roadmap-check-save", disabled: busy || !target.trim(), onClick: () => run({ evaluator_type: evaluator, target: target.trim() }, `Check set on \u201C${goal.title}\u201D.`), children: busy ? "Saving\u2026" : "Save check" }),
       hasCheck ? jsx(Button, { small: true, action: "roadmap-check-clear", disabled: busy, onClick: () => run({ clear: true }, `Check cleared on \u201C${goal.title}\u201D.`), children: "Clear check" }) : null,
       jsx(Button, { small: true, action: "roadmap-check-cancel", disabled: busy, onClick: () => setOpen(false), children: "Cancel" })
-    ] }) : jsx(Button, { small: true, action: "roadmap-check-edit", onClick: () => setOpen(true), children: hasCheck ? "Edit check" : "Set check" }),
+    ] }) : jsx(Button, { small: true, action: "roadmap-check-edit", onClick: () => {
+      fill(detail);
+      setOpen(true);
+    }, children: hasCheck ? "Edit check" : "Set check" }),
     error ? jsx("p", { className: "dy-rm-modal-error", role: "alert", children: error }) : null
   ] });
 }

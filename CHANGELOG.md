@@ -30,6 +30,8 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   result in the header search, a project you have just added or restored, and
   another view of the same project after changing its settings dropped them
   without a word.
+- A goal's check form keeps what you typed when the saved check arrives late,
+  and after Cancel it opens with the saved check again.
 
 ## [0.5.9] - 2026-12-25
 
