@@ -66,8 +66,10 @@ def _row_to_item(row) -> WorkItem:
 
 
 # Up to 0.5.8 a report was saved with the project's webhook secret and folder on
-# this one line. Reports are handed around, so the whole line goes on the way out.
-_OLD_POLICY_LINE = re.compile(r"^- Verification policy: .*\b(?:Webhook secret|Repo path): .*$", re.M)
+# this one line: in words since 0.4, as JSON before that. Reports are handed
+# around, so the whole line goes on the way out.
+_OLD_POLICY_LINE = re.compile(
+    r'^- Verification policy: .*(?:\b(?:Webhook secret|Repo path): |"(?:webhook_secret|repo_path)":).*$', re.M)
 _POLICY_NOT_SHOWN = "- Verification policy: not shown (this report was saved with private settings on this line)"
 
 
