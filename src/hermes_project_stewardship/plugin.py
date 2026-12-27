@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import shlex
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Optional
 
@@ -102,6 +103,10 @@ def tool_steward_run_cycle(project_id: str, idempotency_key: Optional[str] = Non
     return PluginState.engine().run_cycle(project_id, idempotency_key=idempotency_key)
 
 
+# How long an assessment is good enough to base a proposal on.
+_HEALTH_COUNTS_FOR = timedelta(hours=48)
+
+
 def tool_steward_propose_initiative(
     project_id: str,
     title: str,
@@ -115,12 +120,11 @@ def tool_steward_propose_initiative(
     This is an agent entry point into the same table the cycle writes, so it
     answers to the same contract: the project's autonomy level must grant
     ``create_initiative``, and the project must have a measured health
-    snapshot that is neither UNKNOWN nor CRITICAL. The snapshot is not
-    age-checked: a cycle needs a fresh verdict of its own, this tool only needs
-    one to have been recorded. Phase is enforced in the service for every
-    caller. Without these checks a model could propose work on a project whose
-    health was never measured, or on one deliberately held at observe-only
-    autonomy.
+    snapshot that is neither UNKNOWN nor CRITICAL, and not older than 48 hours:
+    what was true of a project weeks ago is no ground for work today. Phase is
+    enforced in the service for every caller. Without these checks a model
+    could propose work on a project whose health was never measured, or on one
+    deliberately held at observe-only autonomy.
     """
     from .domain.constants import HealthState
     from .domain.policy import DEFAULT_RUNTIME_BASE, AutonomyPolicy
@@ -142,6 +146,12 @@ def tool_steward_propose_initiative(
         raise ServiceError(
             f"fail-closed: health={health.get('status')}: "
             "cannot propose work on unverified or critical state"
+        )
+    age = svc._clock() - datetime.fromisoformat(health["created_at"])
+    if age > _HEALTH_COUNTS_FOR:
+        raise ServiceError(
+            f"the last assessment of this project is {age.days} days old, and a proposal needs one"
+            " from the last 48 hours: run an assessment (steward_run_cycle), then propose again"
         )
     return svc.propose_initiative(
         project_id,

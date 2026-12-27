@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -228,9 +229,13 @@ def tool_project(store, svc):
     plugin.PluginState.reset()
 
 
-def _healthy(svc, pid, status="healthy"):
-    svc.record_health_snapshot(pid, status=status, score=0.9, evidence=[],
-                               contradictions=[])
+def _healthy(svc, pid, status="healthy", hours_ago=0):
+    """An assessment by the clock the tool reads, which is not the test's own."""
+    snapshot = svc.record_health_snapshot(pid, status=status, score=0.9, evidence=[],
+                                          contradictions=[])
+    at = plugin.PluginState.services()._clock() - timedelta(hours=hours_ago)
+    with svc.store.tx() as cx:
+        cx.execute("UPDATE project_health_snapshots SET created_at=? WHERE id=?", (at.isoformat(), snapshot))
 
 
 def test_model_tool_refuses_a_frozen_project(tool_project, svc):
@@ -282,6 +287,23 @@ def test_model_tool_still_proposes_on_a_verified_active_project(tool_project, sv
     out = plugin.tool_steward_propose_initiative(
         tool_project, title="T", rationale="R")
 
+    assert out["status"] == "pending_approval"
+
+
+def test_model_tool_needs_an_assessment_from_the_last_two_days(tool_project, svc):
+    """It used to take one of any age, so a bot could propose work on what a
+    project was like months ago."""
+    _healthy(svc, tool_project, hours_ago=49)
+
+    with pytest.raises(ServiceError) as excinfo:
+        plugin.tool_steward_propose_initiative(tool_project, title="T", rationale="R")
+
+    assert "2 days old" in str(excinfo.value)
+    assert "run an assessment (steward_run_cycle)" in str(excinfo.value)
+    assert svc.initiatives(tool_project) == []
+
+    _healthy(svc, tool_project, hours_ago=47)
+    out = plugin.tool_steward_propose_initiative(tool_project, title="T", rationale="R")
     assert out["status"] == "pending_approval"
 
 

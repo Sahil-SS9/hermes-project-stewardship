@@ -58,10 +58,11 @@ def verified(svc, pid, status="healthy"):
     """Give a project the health snapshot the proposal tool now requires.
 
     The model tool proposes work only on measured ground, so every proposal
-    test has to say what was measured.
+    test has to say what was measured. It counts for two days by the tool's own
+    clock, so it is recorded through the tool's own service.
     """
-    svc.record_health_snapshot(pid, status=status, score=0.9, evidence=[],
-                               contradictions=[])
+    plugin.PluginState.services().record_health_snapshot(
+        pid, status=status, score=0.9, evidence=[], contradictions=[])
 
 
 def test_plugin_tools_roundtrip(store, svc, enabled):

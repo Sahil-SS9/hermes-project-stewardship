@@ -12,6 +12,8 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   line and what a bot reads. It used to look the same as a project whose checks
   had all passed. The API has the text as `note` (`health_note` in the
   dashboard).
+- A bot can only propose work on an assessment from the last 48 hours. It used to
+  take one of any age. The refusal says how old it is and to run a new one.
 - Project settings show only what something acts on. Six fields were saved but
   never read: human gate from risk, auto-start low-risk work, require test
   evidence, require rollback plan, soak period and notification cadence. They
