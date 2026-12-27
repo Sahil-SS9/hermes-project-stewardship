@@ -9,6 +9,7 @@ import { Button } from '../lib/ui.js'
 import { useDialogFocusManager } from '../lib/ui.js'
 import { EmptyState } from '../lib/ui.js'
 import { healthDetails } from '../lib/ui.js'
+import { healthText } from '../lib/ui.js'
 import { Icon } from '../lib/ui.js'
 import { number } from '../lib/ui.js'
 import { PlanningCanvasPanel } from '../project/canvas.js'
@@ -105,7 +106,7 @@ export function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDi
     ]})
   }
   if (!project) return jsx(EmptyState, { title: 'No project selected', description: 'Connect a project before opening the project dashboard.', icon: 'project' })
-  const [healthTone, healthLabel] = healthDetails(project.health)
+  const [healthTone] = healthDetails(project.health)
   const views = [
     ['overview', 'Overview'], ['plan', 'Vision'], ['board', 'Kanban'], ['planning', 'Planning'], ['workflows', 'Workflows'], ['content', 'Content'], ['memory', 'Memory'], ['activity', 'Activity'], ['reports', 'Reports'], ['settings', 'Settings'],
   ]
@@ -164,7 +165,7 @@ export function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDi
     panel = jsxs(Fragment, { children: [
       jsxs('div', { className: 'dockyard-project-grid', 'data-project-visual': true, children: [
         jsxs('section', { className: 'dockyard-feature-card dockyard-project-hero', children: [
-          jsx(StatusTag, { tone: healthTone, label: healthLabel }),
+          jsx(StatusTag, { tone: healthTone, label: healthText(project.health, project.health_note) }),
           jsx('h2', { children: view.settings?.mission || project.id }),
           jsx('p', { children: 'Work distribution and current delivery state from the canonical Project Stewardship backend.' }),
           jsx(WorkBar, { work: project.work ?? {}, label: `${project.id} delivery state` }),

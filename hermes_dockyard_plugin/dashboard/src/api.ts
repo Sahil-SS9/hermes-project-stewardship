@@ -62,6 +62,8 @@ export interface DashboardView {
     // false: Hermes has no project for it (its work items cannot be read).
     linked?: boolean;
     health?: string | null;
+    // What has to stand next to it, e.g. that nothing was checked.
+    health_note?: string | null;
     work?: { backlog?: number; active?: number; done?: number; blocked?: number };
     unacked_notifications?: number;
   }>;
@@ -380,6 +382,7 @@ export function createApi(sdk: HermesPluginSDK) {
           objective_results: Array<Record<string, unknown>>;
           initiatives_created: number;
         };
+        health_snapshot?: { note?: string | null } | null;
         schedules_enabled: boolean;
         next: string;
       }>(`/projects/${encodeURIComponent(projectId)}/first-assessment`, {}),

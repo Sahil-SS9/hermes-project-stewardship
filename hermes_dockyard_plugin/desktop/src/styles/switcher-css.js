@@ -84,6 +84,7 @@ export const SWITCHER_CSS = `
   border: 1px solid var(--dy-border); border-radius: 12px; background: var(--dy-surface); color: var(--dy-text);
   cursor: pointer; text-align: left; box-shadow: var(--dy-shadow);
 }
+.dockyard-root .dy-chooser-item .dy-sw-health { flex: 0 1 auto; white-space: normal; }
 .dockyard-root .dy-chooser-item:hover { border-color: var(--dy-accent-border); }
 .dockyard-root .dy-chooser-go { display: inline-grid; color: var(--dy-text-3); }
 .dockyard-root .dy-chooser-go svg { width: 16px; height: 16px; }

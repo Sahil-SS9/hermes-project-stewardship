@@ -21,7 +21,7 @@ from ..domain.constants import (
     ProjectPhase,
     TriggerType,
 )
-from ..domain.health import DEFAULT_HEALTH_MACHINE
+from ..domain.health import DEFAULT_HEALTH_MACHINE, health_note
 from ..domain.models import Contradiction
 from ..domain.policy import DEFAULT_RUNTIME_BASE, AutonomyPolicy
 from ..events.bus import (
@@ -381,6 +381,7 @@ class CycleEngine:
                             f"->{state.value}",
                     payload={"from": previous_state.value if previous_state else None,
                              "to": state.value, "score": score,
+                             "note": health_note(state.value, len(objective_results)),
                              "snapshot_id": snapshot_id},
                 )
             if state == HealthState.CRITICAL:
@@ -494,6 +495,7 @@ class CycleEngine:
         return {
             "project_id": project_id,
             "health": {"state": state.value if isinstance(state, _HS) else state,
+                       "note": health_note(state.value, len(objective_results)),
                        "score": score, "notify": notify,
                        "snapshot_id": snapshot_id},
             "verification_ok": verdict.ok,

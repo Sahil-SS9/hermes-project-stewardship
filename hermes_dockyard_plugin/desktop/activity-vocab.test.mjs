@@ -116,6 +116,8 @@ test('health: the same words as the rest of the app, and the direction of the ch
   assert.deepEqual(describeEvent(event('project.health.changed', { payload: { from: 'degraded', to: 'healthy' } })).effect, { label: 'Health better', tone: 'success' })
   const first = describeEvent(event('project.health.changed', { payload: { from: null, to: 'healthy', score: 88 } }))
   assert.deepEqual([first.title, first.note, first.effect], ['Healthy', 'Score 88', { label: 'First reading', tone: 'neutral' }])
+  const unchecked = describeEvent(event('project.health.changed', { payload: { from: null, to: 'healthy', score: 1, note: '0 checks configured, health not verified' } }))
+  assert.deepEqual([unchecked.title, unchecked.note], ['Healthy', '0 checks configured, health not verified'], 'no full score where nothing was checked')
   // The first read-only assessment of a new project sends this exact payload.
   const unverified = describeEvent(event('project.health.changed', { subject: 'none->unknown', payload: { from: null, score: 0.0, snapshot_id: 1, to: 'unknown' } }))
   assert.deepEqual([unverified.title, unverified.note], ['Not verified', ''], 'no "Score 0" for a project nobody could verify')

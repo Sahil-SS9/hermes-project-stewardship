@@ -2498,6 +2498,7 @@ var SWITCHER_CSS = `
   border: 1px solid var(--dy-border); border-radius: 12px; background: var(--dy-surface); color: var(--dy-text);
   cursor: pointer; text-align: left; box-shadow: var(--dy-shadow);
 }
+.dockyard-root .dy-chooser-item .dy-sw-health { flex: 0 1 auto; white-space: normal; }
 .dockyard-root .dy-chooser-item:hover { border-color: var(--dy-accent-border); }
 .dockyard-root .dy-chooser-go { display: inline-grid; color: var(--dy-text-3); }
 .dockyard-root .dy-chooser-go svg { width: 16px; height: 16px; }
@@ -6253,7 +6254,10 @@ var HEALTH = Object.freeze({
   watch: ["warning", "Watch"],
   healthy: ["success", "Healthy"]
 });
-var healthOf = (project) => HEALTH[project?.health] ?? [null, ""];
+var healthOf = (project) => {
+  const [tone, label] = HEALTH[project?.health] ?? [null, ""];
+  return [tone, project?.health_note ? `${label} \xB7 ${project.health_note}` : label];
+};
 var projectName = (project) => project?.name || project?.id || "";
 var initials = (label) => String(label).split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
 var plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -6780,6 +6784,10 @@ function healthDetails(value) {
     unknown: ["neutral", "Not verified"]
   };
   return map[value] ?? ["neutral", "Not verified"];
+}
+function healthText(value, note) {
+  const label = healthDetails(value)[1];
+  return note ? `${label} \xB7 ${note}` : label;
 }
 function riskDetails(value) {
   const risk = String(value || "medium").toLowerCase();
@@ -13920,7 +13928,7 @@ function CheckNowCard({ projectId, onChecked }) {
       jsx("dt", { children: "Verification" }),
       jsx("dd", { children: result.verification_ok ? "Passed" : "Not passed" }),
       jsx("dt", { children: "Health" }),
-      jsx("dd", { children: healthDetails(result.health?.state)[1] }),
+      jsx("dd", { children: healthText(result.health?.state, result.health?.note) }),
       reasons.length ? jsx("dt", { children: "Why" }) : null,
       reasons.length ? jsxs("dd", { children: [
         ...reasons.slice(0, 5).map((reason, index) => jsx("div", { children: reason }, index)),
@@ -23122,7 +23130,8 @@ function ProjectHeaderStrip({ project, view, onRefresh, onOpenRoadmap, onOpenIte
   const recent = timeAgo(lastActivity({ portfolioRow, events: view.events ?? [] }));
   const lead = view.settings?.owner?.lead_profile;
   const mission = String(view.settings?.mission ?? "").trim();
-  const [healthTone, healthLabel] = healthDetails(project.health);
+  const [healthTone] = healthDetails(project.health);
+  const sayHealth = project.health !== "healthy" || project.health_note;
   const legend = SEGMENTS.filter(([key]) => delivery[key] > 0);
   const legendText = legend.map(([key, word]) => `${number(delivery[key])} ${word}`).join(", ");
   const openDrawer = () => setOpen(true);
@@ -23160,8 +23169,8 @@ function ProjectHeaderStrip({ project, view, onRefresh, onOpenRoadmap, onOpenIte
           jsx("span", { className: "dy-ov-proj", "data-strip-project": true, children: project.id }),
           lead ? sep("lead-sep") : null,
           lead ? jsx("span", { children: `Lead ${lead}` }, "lead") : null,
-          project.health !== "healthy" ? sep("evidence-sep") : null,
-          project.health !== "healthy" ? jsxs("span", { className: "dy-ov-evidence", "data-tone": healthTone, "data-strip-evidence": project.health ?? "unknown", children: [jsx("i", { "aria-hidden": true }), `Evidence: ${healthLabel}`] }, "evidence") : null
+          sayHealth ? sep("evidence-sep") : null,
+          sayHealth ? jsxs("span", { className: "dy-ov-evidence", "data-tone": project.health_note ? "neutral" : healthTone, "data-strip-evidence": project.health ?? "unknown", children: [jsx("i", { "aria-hidden": true }), `Evidence: ${healthText(project.health, project.health_note)}`] }, "evidence") : null
         ] }),
         jsxs("div", { className: "dy-ov-meta", children: [
           jsx("span", { "data-strip-updated": true, children: recent ? `Updated ${recent}` : "No activity yet" }),
@@ -23285,8 +23294,9 @@ function describeHealth(payload) {
     label: "Health changed",
     title: !to ? "" : from ? `${healthWord(from)} \u2192 ${healthWord(to)}` : healthWord(to),
     // An unverified project carries score 0 in the payload; that is not a
-    // measurement, so no score is shown for it (unavailable is not zero).
-    note: Number.isFinite(score) && to && to !== "unknown" ? `Score ${score}` : "",
+    // measurement, so no score is shown for it (unavailable is not zero). The
+    // same goes for a healthy one without checks: the server's note says that.
+    note: text(payload.note) ? text(payload.note) : Number.isFinite(score) && to && to !== "unknown" ? `Score ${score}` : "",
     effect: change
   };
 }
@@ -23653,7 +23663,7 @@ function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pe
     ] });
   }
   if (!project) return jsx(EmptyState, { title: "No project selected", description: "Connect a project before opening the project dashboard.", icon: "project" });
-  const [healthTone, healthLabel] = healthDetails(project.health);
+  const [healthTone] = healthDetails(project.health);
   const views = [
     ["overview", "Overview"],
     ["plan", "Vision"],
@@ -23718,7 +23728,7 @@ function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pe
     panel = jsxs(Fragment, { children: [
       jsxs("div", { className: "dockyard-project-grid", "data-project-visual": true, children: [
         jsxs("section", { className: "dockyard-feature-card dockyard-project-hero", children: [
-          jsx(StatusTag, { tone: healthTone, label: healthLabel }),
+          jsx(StatusTag, { tone: healthTone, label: healthText(project.health, project.health_note) }),
           jsx("h2", { children: view.settings?.mission || project.id }),
           jsx("p", { children: "Work distribution and current delivery state from the canonical Project Stewardship backend." }),
           jsx(WorkBar, { work: project.work ?? {}, label: `${project.id} delivery state` }),

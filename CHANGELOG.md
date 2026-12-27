@@ -7,6 +7,11 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Changed
+- A healthy project without objectives now says "0 checks configured, health not
+  verified" next to "Healthy": in the app, the activity feed, chat, the command
+  line and what a bot reads. It used to look the same as a project whose checks
+  had all passed. The API has the text as `note` (`health_note` in the
+  dashboard).
 - Project settings show only what something acts on. Six fields were saved but
   never read: human gate from risk, auto-start low-risk work, require test
   evidence, require rollback plan, soak period and notification cadence. They

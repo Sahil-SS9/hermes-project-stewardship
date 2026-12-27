@@ -9,6 +9,7 @@ from typing import Any, Optional
 
 from .bot_context import project_memory_hook
 from .cycles.engine import CycleEngine, CycleRefused
+from .domain.health import health_words
 from .persistence.service import ServiceError, StewardshipService
 from .persistence.store import Store
 from .runtime import bot_db_path, mark_hermes_host, open_store
@@ -234,7 +235,7 @@ def _slash_routes() -> dict[str, Any]:
             return "usage: /project-status <project-id>"
         settings = svc().settings(project_id)
         health = svc().latest_health(project_id)
-        state = health["status"] if health else "never-verified"
+        state = health_words(health["status"], health["note"]) if health else "never-verified"
         return f"{project_id}: {state} | phase={settings['phase']} | L{settings['autonomy_level']}"
 
     def initiatives(raw_args: str):

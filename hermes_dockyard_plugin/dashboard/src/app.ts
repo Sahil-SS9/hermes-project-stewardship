@@ -1592,7 +1592,7 @@ function renderOnboard(main: HTMLElement, s: AppState): void {
       // returned next step as inert text — not a raw JSON dump.
       const lines = [
         `Verification ok: ${out.assessment.verification_ok ?? 'unknown'}`,
-        `Health state: ${out.assessment.health_state ?? 'unknown'}`,
+        `Health state: ${healthWords(out.assessment.health_state, out.health_snapshot?.note)}`,
         `Initiatives created: ${out.assessment.initiatives_created}`,
         `Schedules enabled: ${out.schedules_enabled === false ? 'no (automation off)' : String(out.schedules_enabled)}`,
         `Next: ${out.next ?? 'n/a'}`,
@@ -1675,6 +1675,11 @@ function renderOnboard(main: HTMLElement, s: AppState): void {
 
 // ---- helpers ----
 // textEl builds an element and sets its textContent (inert by construction).
+/** A health state, with what the server says has to stand next to it. */
+function healthWords(state?: string | null, note?: string | null): string {
+  return note ? `${state} (${note})` : state ?? 'unknown';
+}
+
 function textEl(
   tag: string,
   className: string,
@@ -1720,7 +1725,7 @@ async function renderWorkflow(
     const opt = textEl(
       'option',
       '',
-      `${p.id} · ${p.health ?? 'unknown'}`,
+      `${p.id} · ${healthWords(p.health, p.health_note)}`,
       p.id,
     ) as HTMLOptionElement;
     projectSel.appendChild(opt);

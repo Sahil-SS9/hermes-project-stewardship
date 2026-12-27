@@ -90,8 +90,9 @@ function describeHealth(payload) {
     kind: 'health', icon: 'activity', label: 'Health changed',
     title: !to ? '' : from ? `${healthWord(from)} → ${healthWord(to)}` : healthWord(to),
     // An unverified project carries score 0 in the payload; that is not a
-    // measurement, so no score is shown for it (unavailable is not zero).
-    note: Number.isFinite(score) && to && to !== 'unknown' ? `Score ${score}` : '',
+    // measurement, so no score is shown for it (unavailable is not zero). The
+    // same goes for a healthy one without checks: the server's note says that.
+    note: text(payload.note) ? text(payload.note) : Number.isFinite(score) && to && to !== 'unknown' ? `Score ${score}` : '',
     effect: change,
   }
 }

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from ..cycles.engine import CycleEngine, CycleRefused
+from ..domain.health import health_words
 from ..gateway.errors import CommandError
 from ..persistence.backup import BackupError, export_store, restore_store
 from ..persistence.service import ServiceError, StewardshipService
@@ -723,7 +724,7 @@ def _dispatch(args, svc: StewardshipService, engine: CycleEngine, store: Store) 
             print(json.dumps(h))
         else:
             print(f"{state_glyph(h['status'])} {h['project_id']}: "
-                  f"{h['status']} score={h.get('score')} at {h['created_at']}")
+                  f"{health_words(h['status'], h['note'])} score={h.get('score')} at {h['created_at']}")
             for c in h.get("contradictions", []) or []:
                 sev_colour = {"high": "red", "medium": "yellow"}.get(
                     c.get("severity"), "grey")
@@ -767,7 +768,7 @@ def _dispatch(args, svc: StewardshipService, engine: CycleEngine, store: Store) 
         else:
             h = result["health"]
             print(f"cycle {result['cycle_id']}: {state_glyph(h['state'])} "
-                  f"health={h['state']} score={h['score']}")
+                  f"health={health_words(h['state'], h['note'])} score={h['score']}")
             for i in result["initiatives"]:
                 if i.get("refused"):
                     print(paint(f"  ~ {i['reason']}", "grey"))

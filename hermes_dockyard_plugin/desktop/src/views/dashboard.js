@@ -11,6 +11,7 @@ import { Button } from '../lib/ui.js'
 import { riskDetails } from '../lib/ui.js'
 import { StatusTag } from '../lib/ui.js'
 import { healthDetails } from '../lib/ui.js'
+import { healthText } from '../lib/ui.js'
 import { initials } from '../data/loaders.js'
 import { severityTone } from '../lib/ui.js'
 import { formatWhen } from '../lib/ui.js'
@@ -618,7 +619,7 @@ export function CheckNowCard({ projectId, onChecked }) {
     error ? jsx('p', { className: 'dockyard-inline-error', role: 'alert', children: error }) : null,
     result ? jsxs('dl', { className: 'dockyard-onboarding-review', 'data-check-result': true, children: [
       jsx('dt', { children: 'Verification' }), jsx('dd', { children: result.verification_ok ? 'Passed' : 'Not passed' }),
-      jsx('dt', { children: 'Health' }), jsx('dd', { children: healthDetails(result.health?.state)[1] }),
+      jsx('dt', { children: 'Health' }), jsx('dd', { children: healthText(result.health?.state, result.health?.note) }),
       reasons.length ? jsx('dt', { children: 'Why' }) : null,
       reasons.length ? jsxs('dd', { children: [
         ...reasons.slice(0, 5).map((reason, index) => jsx('div', { children: reason }, index)),

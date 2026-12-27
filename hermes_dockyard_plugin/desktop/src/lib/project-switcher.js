@@ -28,7 +28,10 @@ const HEALTH = Object.freeze({
   healthy: ['success', 'Healthy'],
 })
 // Unknown health shows nothing: an empty grey dot reads as a status it is not.
-export const healthOf = (project) => HEALTH[project?.health] ?? [null, '']
+export const healthOf = (project) => {
+  const [tone, label] = HEALTH[project?.health] ?? [null, '']
+  return [tone, project?.health_note ? `${label} · ${project.health_note}` : label]
+}
 export const projectName = (project) => project?.name || project?.id || ''
 const initials = (label) => String(label).split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0, 2)
   .map((part) => part[0]).join('').toUpperCase() || '?'

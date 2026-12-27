@@ -65,6 +65,13 @@ export function healthDetails(value) {
   return map[value] ?? ['neutral', 'Not verified']
 }
 
+// The label with what has to stand next to it: a project that came out healthy
+// without a single check says so ("note" and "health_note" from the server).
+export function healthText(value, note) {
+  const label = healthDetails(value)[1]
+  return note ? `${label} · ${note}` : label
+}
+
 export function riskDetails(value) {
   const risk = String(value || 'medium').toLowerCase()
   if (risk === 'low') return ['success', 'Low risk']

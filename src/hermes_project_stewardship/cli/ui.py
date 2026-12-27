@@ -14,6 +14,8 @@ import os
 import sys
 from typing import Any, Dict, List, Optional, Sequence
 
+from ..domain.health import health_words
+
 __version__ = "0.5.9"
 
 # --------------------------------------------------------------------- #
@@ -78,7 +80,7 @@ def health_line(project_id: str, health: Optional[Dict[str, Any]],
     score = (health or {}).get("score")
     bits = [
         f"{state_glyph(state)} {paint(project_id, 'bold')}",
-        f"{state}" + (f" (score {score})" if score is not None else ""),
+        health_words(state, (health or {}).get("note")) + (f" (score {score})" if score is not None else ""),
         f"phase={settings['phase']}",
         f"autonomy L{settings['autonomy_level']}",
     ]

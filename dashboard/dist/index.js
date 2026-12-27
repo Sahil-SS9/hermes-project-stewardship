@@ -3584,7 +3584,7 @@
         const out = await s.api.firstAssessment(body.project_id);
         const lines = [
           `Verification ok: ${out.assessment.verification_ok ?? "unknown"}`,
-          `Health state: ${out.assessment.health_state ?? "unknown"}`,
+          `Health state: ${healthWords(out.assessment.health_state, out.health_snapshot?.note)}`,
           `Initiatives created: ${out.assessment.initiatives_created}`,
           `Schedules enabled: ${out.schedules_enabled === false ? "no (automation off)" : String(out.schedules_enabled)}`,
           `Next: ${out.next ?? "n/a"}`
@@ -3670,6 +3670,9 @@
       }
     })();
   }
+  function healthWords(state, note) {
+    return note ? `${state} (${note})` : state ?? "unknown";
+  }
   function textEl(tag, className, text, value) {
     const el = document.createElement(tag);
     if (className) el.className = className;
@@ -3701,7 +3704,7 @@
       const opt = textEl(
         "option",
         "",
-        `${p.id} \xB7 ${p.health ?? "unknown"}`,
+        `${p.id} \xB7 ${healthWords(p.health, p.health_note)}`,
         p.id
       );
       projectSel.appendChild(opt);

@@ -30,6 +30,7 @@ from ..domain.constants import (
     InitiativeStatus,
     ProjectPhase,
 )
+from ..domain.health import checks_in, health_note
 from ..domain.models import Objective
 from .anchored import AnchoredDirectory, is_link, open_anchored
 from .file_identity import sqlite_file_identity
@@ -2777,12 +2778,14 @@ class StewardshipService:
         ).fetchone()
         if row is None:
             return None
+        evidence = self.store._uj(row["evidence_json"], [])
         return {
             "id": row["id"],
             "project_id": row["project_id"],
             "status": row["status"],
+            "note": health_note(row["status"], checks_in(evidence)),
             "score": row["score"],
-            "evidence": self.store._uj(row["evidence_json"], []),
+            "evidence": evidence,
             "contradictions": self.store._uj(row["contradictions_json"], []),
             "created_at": row["created_at"],
         }

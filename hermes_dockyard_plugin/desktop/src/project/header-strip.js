@@ -30,6 +30,7 @@ import { emitToast } from '../runtime/context.js'
 import { Button } from '../lib/ui.js'
 import { Icon } from '../lib/ui.js'
 import { healthDetails } from '../lib/ui.js'
+import { healthText } from '../lib/ui.js'
 import { number } from '../lib/ui.js'
 import { useDialogFocusManager } from '../lib/ui.js'
 import { Menu } from './plan/plan-ui.js'
@@ -156,7 +157,9 @@ export function ProjectHeaderStrip({ project, view, onRefresh, onOpenRoadmap, on
   const recent = timeAgo(lastActivity({ portfolioRow, events: view.events ?? [] }))
   const lead = view.settings?.owner?.lead_profile
   const mission = String(view.settings?.mission ?? '').trim()
-  const [healthTone, healthLabel] = healthDetails(project.health)
+  const [healthTone] = healthDetails(project.health)
+  // "Healthy" needs no words here, unless nothing was checked.
+  const sayHealth = project.health !== 'healthy' || project.health_note
   const legend = SEGMENTS.filter(([key]) => delivery[key] > 0)
   const legendText = legend.map(([key, word]) => `${number(delivery[key])} ${word}`).join(', ')
   const openDrawer = () => setOpen(true)
@@ -184,9 +187,9 @@ export function ProjectHeaderStrip({ project, view, onRefresh, onOpenRoadmap, on
         jsx('span', { className: 'dy-ov-proj', 'data-strip-project': true, children: project.id }),
         lead ? sep('lead-sep') : null,
         lead ? jsx('span', { children: `Lead ${lead}` }, 'lead') : null,
-        project.health !== 'healthy' ? sep('evidence-sep') : null,
-        project.health !== 'healthy'
-          ? jsxs('span', { className: 'dy-ov-evidence', 'data-tone': healthTone, 'data-strip-evidence': project.health ?? 'unknown', children: [jsx('i', { 'aria-hidden': true }), `Evidence: ${healthLabel}`] }, 'evidence')
+        sayHealth ? sep('evidence-sep') : null,
+        sayHealth
+          ? jsxs('span', { className: 'dy-ov-evidence', 'data-tone': project.health_note ? 'neutral' : healthTone, 'data-strip-evidence': project.health ?? 'unknown', children: [jsx('i', { 'aria-hidden': true }), `Evidence: ${healthText(project.health, project.health_note)}`] }, 'evidence')
           : null,
       ]}),
       jsxs('div', { className: 'dy-ov-meta', children: [

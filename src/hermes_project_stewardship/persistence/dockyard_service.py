@@ -27,6 +27,7 @@ from ..dockyard import (
     make_ref,
 )
 from ..dockyard.bots import Bot
+from ..domain.health import checks_in, health_note
 from ..kanban.host_adapter import MISSING_LINK_CODES, KanbanAdapterError
 from .dockyard_store import DockyardStore
 from .planning import forecast_milestone
@@ -1218,7 +1219,7 @@ class DockyardService:
                 by = {r["status"]: r["n"] for r in counts}
             active = by.get("in_progress", 0) + by.get("in_review", 0)
             health_row = self.store._conn.execute(
-                "SELECT status FROM project_health_snapshots"
+                "SELECT status, evidence_json FROM project_health_snapshots"
                 " WHERE project_id=? ORDER BY id DESC LIMIT 1",
                 (pid,)).fetchone()
             unacked = self.store._conn.execute(
@@ -1232,6 +1233,9 @@ class DockyardService:
                 "linked": linked,
                 "health": health_row["status"] if health_row
                 else "unknown",
+                "health_note": health_note(
+                    health_row["status"], checks_in(self.store._uj(health_row["evidence_json"], [])),
+                ) if health_row else None,
                 "work": {"backlog": by.get("backlog", 0),
                          "active": active, "done": by.get("done", 0),
                          "blocked": by.get("blocked", 0)},

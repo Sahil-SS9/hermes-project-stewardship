@@ -18,6 +18,8 @@ import json
 from dataclasses import dataclass
 from typing import Optional
 
+from ..domain.health import health_words
+
 MAX_BODY_BYTES = 256 * 1024
 
 
@@ -98,5 +100,5 @@ class WebhookReceiver:
             project_id=project_id,
             trigger_key=trigger_key,
             event=event,
-            detail=f"cycle {result['cycle_id']}: {h['state']}",
+            detail=f"cycle {result['cycle_id']}: {health_words(h['state'], h['note'])}",
         )

@@ -14,6 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict
 
+from ..domain.health import health_words
 from ..persistence.service import ServiceError, StewardshipService
 from .errors import CommandError
 
@@ -91,7 +92,7 @@ class GatewayCommandHandler:
         if cmd in ("status", "health"):
             health = self.svc.latest_health(req.project_id)
             settings = self.svc.settings(req.project_id)
-            state = health["status"] if health else "unknown"
+            state = health_words(health["status"], health["note"]) if health else "unknown"
             return CommandResponse(
                 True,
                 f"{req.project_id}: {state} (phase={settings['phase']}, "
@@ -162,6 +163,6 @@ class GatewayCommandHandler:
         h = result["health"]
         return CommandResponse(
             True,
-            f"cycle done: {h['state']} ({len(result['initiatives'])} initiatives)",
+            f"cycle done: {health_words(h['state'], h['note'])} ({len(result['initiatives'])} initiatives)",
             data=result,
         )

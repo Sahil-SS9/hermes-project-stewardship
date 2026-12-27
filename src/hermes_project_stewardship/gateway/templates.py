@@ -64,6 +64,12 @@ class MessageCard:
         return f"{head}\n{body}\n({self.footer})"
 
 
+def _note(health: Optional[Dict[str, Any]]) -> List[str]:
+    """What has to stand under a health state, as a line of its own."""
+    note = (health or {}).get("note")
+    return [note] if note else []
+
+
 def status_card(project_id: str, health: Dict[str, Any], settings: Dict[str, Any]) -> MessageCard:
     state = (health or {}).get("status", "never-verified")
     sev = {"healthy": "low", "watch": "medium", "degraded": "high",
@@ -71,6 +77,7 @@ def status_card(project_id: str, health: Dict[str, Any], settings: Dict[str, Any
     score = (health or {}).get("score")
     lines = [
         f"Health: **{state}**" + (f" (score {score})" if score is not None else ""),
+        *_note(health),
         f"Phase: {settings['phase']} · Autonomy L{settings['autonomy_level']}",
         f"Lead: {settings['owner']['lead_profile'] or '(unset)'}",
     ]
@@ -123,7 +130,7 @@ def cycle_summary_card(project_id: str, result: Dict[str, Any]) -> MessageCard:
     created = [i for i in inis if not i.get("refused")]
     refused = [i for i in inis if i.get("refused")]
     lines = [f"Cycle {result.get('cycle_id', '?')} complete.",
-             f"Health: **{h.get('state')}** (score {h.get('score')})"]
+             f"Health: **{h.get('state')}** (score {h.get('score')})", *_note(h)]
     if created:
         lines.append("Proposed: " + ", ".join(i["ref"] for i in created))
     elif refused:

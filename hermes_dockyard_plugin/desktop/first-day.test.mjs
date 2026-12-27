@@ -188,8 +188,11 @@ test('first day: onboard a project, land on it, and check it as often as needed'
       assert.equal(calls.filter((call) => call === 'POST /projects/shop/cycle').length, before + 1, 'each press runs one check')
     }
     await checkNow(/Verification ?Passed/)
-    assert.match(text('[data-check-result]'), /Health ?Healthy/)
+    // Nobody has set an objective yet, so "healthy" says how little that is.
+    const unchecked = /Healthy · 0 checks configured, health not verified/
+    assert.match(text('[data-check-result]'), unchecked)
     assert.doesNotMatch(text('[data-check-result]'), /Why/, 'a passed check needs no reason')
+    await until('the header to say the same', () => unchecked.test(text('[data-strip-evidence]')))
 
     // 4. The same button again is a new check, not a replay: an attack line
     //    added to the README since then is found, explained and shown.
