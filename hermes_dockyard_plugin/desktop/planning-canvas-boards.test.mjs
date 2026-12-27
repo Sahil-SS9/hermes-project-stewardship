@@ -217,7 +217,7 @@ function startHost(bundleCode) {
           payload = { project_id: state.lastProject ?? null };
         } else if (path === '/dashboard') payload = { projects: [{ id: PROJECT, name: 'P1', health: 'healthy', work: {} }], owed_decisions: 0, totals: {} };
         else if (path === '/onboard/discover') payload = { profiles: [] };
-        else if (path === '/search') payload = { results: [{ kind: 'work', ref: 'P1-7', title: 'Fix the import', project: PROJECT, deep_link: 's5:teams' }] };
+        else if (path === '/search') payload = { results: state.found ?? [{ kind: 'work', ref: 'P1-7', title: 'Fix the import', project: PROJECT, deep_link: 's5:teams' }] };
         else if (path.endsWith('/content')) payload = { content: [] };
         else if (req.method === 'GET' && !path.includes('/canvas') && !path.includes('/plans')) payload = {};
         else {
@@ -747,6 +747,30 @@ test('Planning boards: Cancel while "Save and continue" is saving keeps you on t
       }
     }
     assert.deepEqual(onServer(host), ['Alpha claim', 'Alpha evidence', 'Alpha question', 'First idea', 'Second idea', 'Typed after Cancel']);
+  });
+});
+
+// Review of #52: the page already was on this project, so nothing changed after
+// Discard. The board stayed open with its edits, and stopped asking about them.
+test('Planning boards: Discard on the way to this very project drops the edits, and later ones are asked about again', { timeout: 120000 }, async () => {
+  await withPage(1440, 900, async (page, host) => {
+    host.state.found = [{ kind: 'project', ref: PROJECT, title: 'This project', project: PROJECT, deep_link: `s1:project/${PROJECT}` }];
+    const leave = page.locator('[data-project-switch-confirm]');
+    await addIdea(page, 'To be dropped');
+    await page.getByRole('searchbox', { name: /Search projects/ }).fill('this project');
+    await page.locator('#dockyard-search-results button').first().click();
+    await leave.waitFor();
+    await page.click('[data-action="nav-discard"]');
+    await page.waitForSelector('[data-project-view="overview"].active');
+    await page.click('[data-project-view="planning"]');
+    await page.waitForSelector('[data-planning-canvas][data-canvas-dirty="false"]');
+    await settle(page);
+    assert.ok(!(await root(page).innerText()).includes('To be dropped'));
+    await addIdea(page, 'A later idea');
+    await page.click('[data-tab="dashboard"]');
+    await leave.waitFor();
+    await page.click('[data-action="nav-cancel"]');
+    assert.ok((await root(page).innerText()).includes('A later idea'));
   });
 });
 
@@ -1802,8 +1826,8 @@ for (const [label, width, height] of [['desktop', 1440, 900], ['phone', 390, 844
       // Tooltip shows on keyboard focus (desktop only; phone hides tooltips).
       if (width > 700) {
         await canvas.locator('[data-action="pc-tidy"]').focus();
-        await page.waitForTimeout(250);
-        assert.equal(await canvas.locator('[data-action="pc-tidy"] + .dy-pc-tip').evaluate((el) => getComputedStyle(el).opacity), '1', 'tooltip shows on focus');
+        // It fades in, which takes longer than any fixed wait on a busy machine.
+        await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-action="pc-tidy"] + .dy-pc-tip')).opacity === '1', null, { timeout: 8000 });
       }
       // Every enabled button is clickable and does its job without errors.
       const zoom = () => canvas.locator('[data-canvas-zoom-readout]').getAttribute('data-canvas-zoom-readout');

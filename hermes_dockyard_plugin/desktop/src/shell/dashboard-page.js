@@ -143,6 +143,9 @@ export function DashboardPage({ inboxCss = '' } = {}) {
   // onboarded or restored (27/12/2026: the last four left without asking).
   // { target, go }: where to, and how to get there.
   const [pendingNav, setPendingNav] = useState(null)
+  // Once you agree to leave, the project view starts afresh. A link into the
+  // project already on screen would otherwise leave the edits standing there.
+  const [visit, setVisit] = useState(0)
   const leaving = (target, go) => { if (dirtyProject) setPendingNav({ target, go }); else go() }
   // A one-off filter for the Backlog, set by a deep link (the Dashboard's unassigned-work alert).
   const [backlogPreset, setBacklogPreset] = useState(null)
@@ -329,6 +332,7 @@ export function DashboardPage({ inboxCss = '' } = {}) {
     const nav = pendingNav
     setPendingNav(null)
     setDirtyProject(null); dirtySaver.current = null
+    setVisit((count) => count + 1)
     nav?.go()
   }
   const saveThenNavigate = async () => {
@@ -440,7 +444,7 @@ export function DashboardPage({ inboxCss = '' } = {}) {
       notice: deepLinkNotice,
       onArchived: projectArchived,
       onCanvasSaved: canvasSaved,
-    }, `project:${payload.project?.id ?? payload.missingProject ?? 'none'}`)
+    }, `project:${payload.project?.id ?? payload.missingProject ?? 'none'}:${visit}`)
   } else if (tab === 'settings') {
     // Sahil 04/10 (demo feedback e): App settings. Project settings stay in the project.
     content = jsx(AppSettingsView, {

@@ -26243,6 +26243,7 @@ function DashboardPage({ inboxCss = "" } = {}) {
   const loadSerial = useRef(0);
   const [dirtyProject, setDirtyProject] = useState(null);
   const [pendingNav, setPendingNav] = useState(null);
+  const [visit, setVisit] = useState(0);
   const leaving = (target, go) => {
     if (dirtyProject) setPendingNav({ target, go });
     else go();
@@ -26405,6 +26406,7 @@ function DashboardPage({ inboxCss = "" } = {}) {
     setPendingNav(null);
     setDirtyProject(null);
     dirtySaver.current = null;
+    setVisit((count) => count + 1);
     nav?.go();
   };
   const saveThenNavigate = async () => {
@@ -26497,7 +26499,7 @@ function DashboardPage({ inboxCss = "" } = {}) {
       notice: deepLinkNotice,
       onArchived: projectArchived,
       onCanvasSaved: canvasSaved
-    }, `project:${payload.project?.id ?? payload.missingProject ?? "none"}`);
+    }, `project:${payload.project?.id ?? payload.missingProject ?? "none"}:${visit}`);
   } else if (tab === "settings") {
     content = jsx(AppSettingsView, {
       view: payload,
