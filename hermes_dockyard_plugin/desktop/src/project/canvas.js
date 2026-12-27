@@ -217,6 +217,8 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
   const [connectPointer, setConnectPointer] = useState(null)
   // Unsaved-changes prompt: { label, action } while waiting for Save / Discard / Cancel.
   const [pendingLeave, setPendingLeave] = useState(null)
+  const pendingLeaveRef = useRef(null)
+  pendingLeaveRef.current = pendingLeave
   // Status dropdown picks are confirmed before anything is sent.
   const [pendingStatus, setPendingStatus] = useState(null)
   const [panning, setPanning] = useState(false)
@@ -356,6 +358,8 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
     const pending = pendingLeave
     if (!pending) return
     const ok = await save()
+    // Cancelled while it was saving: it is saved, and you stay.
+    if (pendingLeaveRef.current !== pending) return
     // A board that needs a look first ('look') is behind this prompt: close it.
     if (ok !== true) { if (ok === 'look') setPendingLeave(null); return }
     setPendingLeave(null)
@@ -691,9 +695,9 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
     } catch (failure) { if (boardRef.current === at) setNotice({ tone: 'danger', text: `Reload failed: ${failureText(failure)}` }) }
     setBusy(false)
   }
-  // Save what is on the board. Answers true when it is saved, false when it is
-  // not, and 'look' when somebody else changed the same cards: then their
-  // changes and yours are on screen, unsaved, for you to look at.
+  // Save what is on the board. Answers true when all of it is saved, false when
+  // it is not, and 'look' when something on screen still waits for you: what
+  // you changed while it was saving, or cards somebody else changed as well.
   const save = async () => {
     if (readOnly) { setNotice({ tone: 'danger', text: `This board is ${CANVAS_BOARD_STATUS_LABELS[boardStatus]} and read-only — move it back to Plan made to edit.` }); return false }
     const at = boardRef.current
@@ -710,11 +714,19 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
           if (boardRef.current !== at) return false
           // What you added while this was on its way is not in it.
           const now = savable(nowRef.current)
-          if (sameBoard(now, mine)) { dirtyRef.current = false; adoptBoard(saved) } else adoptMerged(saved, mergeBoards(mine, now, savable(saved), nextObjectId))
+          const newer = sameBoard(now, mine) ? null : mergeBoards(mine, now, savable(saved), nextObjectId)
+          if (newer) adoptMerged(saved, newer)
+          else {
+            dirtyRef.current = false
+            adoptBoard(saved)
+            // The steps before this were boards without their changes: going
+            // back to one, and saving it, would take those out again.
+            if (theirs) { setHistory([]); setFuture([]) }
+          }
           refreshBoards()
-          setNotice({ tone: 'ok', text: `Canvas saved — revision ${saved.revision} with ${(saved.objects ?? []).length} object(s) and ${(saved.connectors ?? []).length} connector(s).${theirs ? ' Somebody else had changed this board too: it now has their changes and yours.' : ''}` })
+          setNotice({ tone: 'ok', text: `Canvas saved — revision ${saved.revision} with ${(saved.objects ?? []).length} object(s) and ${(saved.connectors ?? []).length} connector(s).${theirs ? ' Somebody else had changed this board too: it now has their changes and yours.' : ''}${newer ? ' What you changed while it was saving is not saved yet.' : ''}` })
           onRefresh?.()
-          return true
+          return newer ? 'look' : true
         } catch (refused) { failure = refused }
         if (boardRef.current !== at) return false
         const message = failureText(failure)

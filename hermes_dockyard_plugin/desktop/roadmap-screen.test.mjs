@@ -561,6 +561,8 @@ test('Roadmap: the goal check form keeps what you type while the saved check is 
   }
   const goal = await send('/projects/payments-relaunch/goals', 'POST', { title: 'Slow check goal', objective_ids: [] })
   await send(`/projects/payments-relaunch/goals/${goal.goal_id}/check`, 'PUT', { evaluator_type: 'manual', target: '>=1' })
+  const other = await send('/projects/payments-relaunch/goals', 'POST', { title: 'Another goal with a check', objective_ids: [] })
+  await send(`/projects/payments-relaunch/goals/${other.goal_id}/check`, 'PUT', { evaluator_type: 'manual', target: '>=3' })
   const browser = await chromium.launch({ headless: true })
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(12000)
@@ -589,6 +591,12 @@ test('Roadmap: the goal check form keeps what you type while the saved check is 
     await editor.locator('[data-action="roadmap-check-edit"]').click()
     assert.equal(await target.inputValue(), '>=1')
     assert.equal(await editor.locator('[data-rm-check-evaluator]').inputValue(), 'manual')
+    // What you typed for one goal never ends up in the form of another.
+    await target.fill('>=9')
+    await page.locator(`[data-rm-node="not-placed-goals:payments-relaunch:${other.goal_id}"]`).click()
+    await page.waitForFunction(() => />=3/.test(document.querySelector('[data-rm-check-state]')?.textContent ?? ''))
+    if (!(await target.count())) await editor.locator('[data-action="roadmap-check-edit"]').click()
+    assert.equal(await target.inputValue(), '>=3')
   } finally {
     await browser.close()
   }

@@ -11419,6 +11419,8 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
   const [fullscreen, setFullscreen] = useState(false);
   const [connectPointer, setConnectPointer] = useState(null);
   const [pendingLeave, setPendingLeave] = useState(null);
+  const pendingLeaveRef = useRef(null);
+  pendingLeaveRef.current = pendingLeave;
   const [pendingStatus, setPendingStatus] = useState(null);
   const [panning, setPanning] = useState(false);
   const [fitTick, setFitTick] = useState(0);
@@ -11587,6 +11589,7 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     const pending = pendingLeave;
     if (!pending) return;
     const ok = await save2();
+    if (pendingLeaveRef.current !== pending) return;
     if (ok !== true) {
       if (ok === "look") setPendingLeave(null);
       return;
@@ -11984,14 +11987,20 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
           const saved = await api(canvasRoute, { method: "PUT", body: { expected_revision: Number(from?.revision ?? 0), objects: next.objects, connectors: next.connectors } });
           if (boardRef.current !== at) return false;
           const now = savable(nowRef.current);
-          if (sameBoard(now, mine)) {
+          const newer = sameBoard(now, mine) ? null : mergeBoards(mine, now, savable(saved), nextObjectId);
+          if (newer) adoptMerged(saved, newer);
+          else {
             dirtyRef.current = false;
             adoptBoard(saved);
-          } else adoptMerged(saved, mergeBoards(mine, now, savable(saved), nextObjectId));
+            if (theirs) {
+              setHistory([]);
+              setFuture([]);
+            }
+          }
           refreshBoards();
-          setNotice({ tone: "ok", text: `Canvas saved \u2014 revision ${saved.revision} with ${(saved.objects ?? []).length} object(s) and ${(saved.connectors ?? []).length} connector(s).${theirs ? " Somebody else had changed this board too: it now has their changes and yours." : ""}` });
+          setNotice({ tone: "ok", text: `Canvas saved \u2014 revision ${saved.revision} with ${(saved.objects ?? []).length} object(s) and ${(saved.connectors ?? []).length} connector(s).${theirs ? " Somebody else had changed this board too: it now has their changes and yours." : ""}${newer ? " What you changed while it was saving is not saved yet." : ""}` });
           onRefresh?.();
-          return true;
+          return newer ? "look" : true;
         } catch (refused) {
           failure = refused;
         }
@@ -25535,7 +25544,8 @@ function drawerBody(sel, project, contract, onOpen, onChanged) {
         ...contractFacts(entry, goal.title)
       ],
       // R2 fix 2: a person sets or clears the check here.
-      extra: jsx(GoalCheckEditor, { projectId: project.id, goal, onChanged })
+      // One editor for each goal: what is typed for one never shows for another.
+      extra: jsx(GoalCheckEditor, { projectId: project.id, goal, onChanged }, `${project.id}:${goal.id}`)
     };
   }
   return null;
@@ -26445,9 +26455,7 @@ function DashboardPage({ inboxCss = "" } = {}) {
       if (target.backlogPreset) setBacklogPreset({ ...target.backlogPreset, at: Date.now() });
       setTab(target.tab);
     };
-    const stays = target.tab === tab && [void 0, selectedProject].includes(target.project) && [void 0, projectEntryView].includes(target.entryView);
-    if (stays) go();
-    else leaving(target.tab === "project" ? `project:${target.project}` : `tab:${target.tab}`, go);
+    leaving(target.tab === "project" ? `project:${target.project}` : `tab:${target.tab}`, go);
   };
   const payload = data?.tab === tab && data.projectId === selectedProject ? data.payload : null;
   const scoped = useMemo(() => {

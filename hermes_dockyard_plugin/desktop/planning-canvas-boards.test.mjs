@@ -697,6 +697,59 @@ test('Planning boards: what you add while a save is on its way stays on the boar
   });
 });
 
+test('Planning boards: Undo cannot take back what somebody else added', { timeout: 120000 }, async () => {
+  await withPage(1440, 900, async (page, host) => {
+    const canvas = root(page);
+    await addIdea(page, 'My idea');
+    savedElsewhere(host, (objects) => objects.push(card('x-1', 'note', 'Their idea', 760, 320)));
+    await canvas.locator('[data-action="pc-save"]').click();
+    await page.waitForSelector('[data-planning-canvas][data-canvas-dirty="false"]');
+    // The steps before this save were boards without their card.
+    assert.ok(await canvas.locator('[data-action="pc-undo"]').isDisabled());
+    await page.keyboard.press('Control+z');
+    await settle(page);
+    assert.ok((await canvas.innerText()).includes('Their idea'));
+    assert.equal(await canvas.getAttribute('data-canvas-dirty'), 'false');
+    // A save nobody else touched keeps the steps, as before.
+    await addIdea(page, 'One more');
+    await canvas.locator('[data-action="pc-save"]').click();
+    await page.waitForSelector('[data-planning-canvas][data-canvas-dirty="false"]');
+    assert.ok(!await canvas.locator('[data-action="pc-undo"]').isDisabled());
+  });
+});
+
+test('Planning boards: Cancel while "Save and continue" is saving keeps you on the board, with what you add next', { timeout: 120000 }, async () => {
+  await withPage(1440, 900, async (page, host) => {
+    const canvas = root(page);
+    const ask = page.locator('[data-canvas-unsaved-prompt]');
+    const reads = () => host.calls.filter((c) => c.method === 'GET' && c.path.endsWith('/canvases/board-a')).length;
+    for (const [text, next] of [['First idea', 'Typed after Cancel'], ['Second idea', null]]) {
+      await addIdea(page, text);
+      let arrive;
+      host.state.holdPut = new Promise((resolve) => { arrive = resolve; });
+      await canvas.locator('[data-action="pc-reload"]').click();
+      await ask.locator('[data-action="pc-leave-save"]').click();
+      await ask.locator('[data-action="pc-leave-cancel"]').click();
+      await ask.waitFor({ state: 'detached' });
+      if (next) await addIdea(page, next);
+      const before = reads();
+      const saved = page.waitForResponse((r) => r.request().method() === 'PUT');
+      arrive(); host.state.holdPut = null;
+      await (await saved).finished();
+      await settle(page);
+      assert.equal(reads(), before, 'cancelled: it does not reload after all');
+      assert.equal(await canvas.getAttribute('data-canvas-dirty'), next ? 'true' : 'false');
+      if (next) {
+        assert.ok((await canvas.innerText()).includes(next));
+        assert.match(await notice(page), /not saved yet/i);
+        await canvas.locator('[data-action="pc-save"]').click();
+        await page.waitForSelector('[data-planning-canvas][data-canvas-dirty="false"]');
+      }
+    }
+    assert.deepEqual(onServer(host), ['Alpha claim', 'Alpha evidence', 'Alpha question', 'First idea', 'Second idea', 'Typed after Cancel']);
+  });
+});
+
 test('Planning boards: Reload and the header search ask before they drop unsaved edits', { timeout: 120000 }, async () => {
   await withPage(1440, 900, async (page, host) => {
     const canvas = root(page);

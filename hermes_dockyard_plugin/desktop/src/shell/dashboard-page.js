@@ -396,10 +396,7 @@ export function DashboardPage({ inboxCss = '' } = {}) {
       if (target.backlogPreset) setBacklogPreset({ ...target.backlogPreset, at: Date.now() })
       setTab(target.tab)
     }
-    // A link into what is on screen opens on top of it: nothing is left.
-    const stays = target.tab === tab && [undefined, selectedProject].includes(target.project) && [undefined, projectEntryView].includes(target.entryView)
-    if (stays) go()
-    else leaving(target.tab === 'project' ? `project:${target.project}` : `tab:${target.tab}`, go)
+    leaving(target.tab === 'project' ? `project:${target.project}` : `tab:${target.tab}`, go)
   }
 
   const payload = data?.tab === tab && data.projectId === selectedProject ? data.payload : null

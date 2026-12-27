@@ -81,3 +81,31 @@ test('Kanban drag reads back, keyboard alternative and errors never claim succes
  await page.locator('[data-board-column="blocked"] [data-work-card="HDY-13"]').waitFor();
  assert.deepEqual(errors,[]);
 }));
+
+// Review of #52: the page kept "Overview" in mind after Settings was opened by
+// its own tab, so a work item of the same project opened without asking.
+test('A work item of this very project, opened from the header search, asks about unsaved settings too', async()=>fixtureBrowser(async(page)=>{
+ // The answer the server's search gives for one of this project's items.
+ const item={kind:'work',ref:'HDY-12',title:'Fix double-charge on retry path',project:'payments-relaunch',deep_link:'s2:work/HDY-12'};
+ await page.route('**/search?**',(route)=>route.fulfill({json:{results:[item]}}));
+ await pickProject(page,'payments-relaunch');
+ await page.locator('[data-tab="project"]').click();
+ await page.locator('[data-project-view="settings"]').click();
+ await page.getByRole('button',{name:/Edit configuration/}).click();
+ const mission=page.locator('[data-setting-field="mission"]');
+ await mission.fill('Half a thought');
+ const open=async()=>{await page.getByRole('searchbox',{name:/Search projects/}).fill('double-charge'); await page.locator('#dockyard-search-results button',{hasText:item.title}).click();};
+ const prompt=page.locator('[data-project-switch-confirm]');
+ await open();
+ await prompt.waitFor();
+ await prompt.getByRole('button',{name:'Cancel',exact:true}).click();
+ assert.equal(await mission.inputValue(),'Half a thought');
+ await open();
+ await prompt.getByRole('button',{name:'Discard',exact:true}).click();
+ await page.locator('[data-project-view="board"].active').waitFor();
+ // Nothing asks again about the edit that is gone.
+ await page.keyboard.press('Escape');
+ await page.locator('[data-project-view="activity"]').click();
+ await page.locator('[data-project-view="activity"].active').waitFor();
+ assert.equal(await page.locator('[data-view-switch-confirm]').count(),0);
+}));

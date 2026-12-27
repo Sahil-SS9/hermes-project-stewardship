@@ -343,7 +343,8 @@ function drawerBody(sel, project, contract, onOpen, onChanged) {
         ...contractFacts(entry, goal.title),
       ],
       // R2 fix 2: a person sets or clears the check here.
-      extra: jsx(GoalCheckEditor, { projectId: project.id, goal, onChanged }),
+      // One editor for each goal: what is typed for one never shows for another.
+      extra: jsx(GoalCheckEditor, { projectId: project.id, goal, onChanged }, `${project.id}:${goal.id}`),
     }
   }
   return null
