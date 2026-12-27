@@ -245,6 +245,12 @@ class StewardshipService:
             ).fetchone()
             if operation is None:
                 raise ServiceError("onboarding operation binding is missing")
+            if cx.execute(
+                "SELECT 1 FROM onboarding_operations"
+                " WHERE project_id=? AND state='completed' AND idempotency_key<>?",
+                (project_id, idempotency_key),
+            ).fetchone():
+                raise ServiceError("project is already set up")
             revision_row = cx.execute(
                 "SELECT revision FROM membership_revisions WHERE project_id=?",
                 (project_id,),

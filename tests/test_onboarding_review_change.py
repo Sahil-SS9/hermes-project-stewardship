@@ -16,6 +16,7 @@ pin both halves of that contract.
 from __future__ import annotations
 
 import os
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -25,6 +26,7 @@ from fastapi.testclient import TestClient
 from hermes_project_stewardship.api.server import create_app
 from hermes_project_stewardship.kanban.bridge import BoardCard, KanbanAdapter
 from hermes_project_stewardship.kanban.host_adapter import KanbanAdapterError, create_project_kanban_adapter
+from hermes_project_stewardship.persistence.service import ServiceError
 from hermes_project_stewardship.persistence.store import Store
 
 ONBOARD = "/stewardship/v1/onboard"
@@ -265,6 +267,52 @@ def test_a_new_request_with_its_own_key_does_not_take_over_a_finished_setup(harn
     late = client.post(ONBOARD, json=_payload(repo, "Ship the accountability app", key="dockyard-onboard:accountability-app"))
     assert late.status_code == 409 and "already set up" in late.json()["error"]["message"]
     assert _mission(store) == "Accountability group plus async video"
+
+
+def test_of_two_requests_at_the_same_moment_one_sets_the_project_up(harness):
+    """The team's revision decides: the other one is refused, whoever is first."""
+    client, store, adapter, repo = harness
+    bodies = {mission: _without_a_key(repo, client, mission) for mission in ("First of two", "Second of two")}
+    answers = {}
+
+    def send(mission):
+        answers[mission] = client.post(ONBOARD, json=bodies[mission])
+
+    second = threading.Thread(target=send, args=("Second of two",))
+    provision = adapter.provision_project
+
+    def meanwhile(**payload):
+        if payload["description"] == "First of two":
+            second.start()
+            second.join(timeout=20)
+        return provision(**payload)
+
+    adapter.provision_project = meanwhile
+    send("First of two")
+    second.join(timeout=20)
+
+    [winner] = [mission for mission, answer in answers.items() if answer.status_code == 200]
+    assert sorted(answer.status_code for answer in answers.values()) == [200, 409]
+    assert _mission(store) == winner
+
+
+def test_the_write_itself_refuses_a_setup_that_another_request_just_finished(harness):
+    """Reviewed and sent while the other one was finishing, a request has the
+    right revision and has passed the first check (review of #53)."""
+    client, store, _adapter, repo = harness
+    assert client.post(ONBOARD, json=_without_a_key(repo, client, "Accountability group")).status_code == 200
+    svc = client.app.state.svc
+    late = store._conn.execute(
+        "SELECT * FROM onboarding_operations WHERE state='incomplete'").fetchone()  # the first, failed attempt
+    with store.tx() as cx:
+        cx.execute("UPDATE onboarding_operations SET local_applied_revision=NULL WHERE idempotency_key=?",
+                   (late["idempotency_key"],))
+    with pytest.raises(ServiceError, match="already set up"):
+        svc.accept_onboarding_membership(
+            "accountability-app", idempotency_key=late["idempotency_key"],
+            expected_revision=store._conn.execute("SELECT revision FROM membership_revisions").fetchone()["revision"],
+            mission="Something else", lead_profile="octacon", member_profiles=["crew"], autonomy_level=2)
+    assert _mission(store) == "Accountability group"
 
 
 @pytest.fixture()

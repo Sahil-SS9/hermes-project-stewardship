@@ -3273,6 +3273,15 @@ def create_app(
             (project_key, fingerprint)).fetchone()
         return project_key if before else f"{project_key}:{fingerprint}"
 
+    def _already_set_up() -> HTTPException:
+        """For any request but the one that set the project up. Doing it again
+        would overwrite its team and mission, and start it if it was paused."""
+        return HTTPException(
+            409,
+            {"code": "idempotency_conflict",
+             "message": "This project is already set up. Change it in its settings instead."},
+        )
+
     def _preflight_token(body: OnboardingRequest, revision: int) -> str:
         return hashlib.sha256(
             f"{_onboarding_fingerprint(body)}:{revision}".encode()
@@ -3544,13 +3553,7 @@ def create_app(
         if store._conn.execute(
             "SELECT 1 FROM onboarding_operations WHERE project_id=? AND state='completed'", (body.project_id,),
         ).fetchone():
-            # Another request set it up. Doing that again would overwrite its
-            # team and mission, and start it again if somebody paused it.
-            raise HTTPException(
-                409,
-                {"code": "idempotency_conflict",
-                 "message": "This project is already set up. Change it in its settings instead."},
-            )
+            raise _already_set_up()
 
         review = onboard_preflight(body)
         reviewed = review["preflight"]
@@ -3637,6 +3640,8 @@ def create_app(
                     autonomy_level=autonomy,
                 )
             except ServiceError as exc:
+                if "already set up" in str(exc):  # by another request, just now
+                    raise _already_set_up() from None
                 if "membership changed" in str(exc):
                     raise HTTPException(
                         409,
