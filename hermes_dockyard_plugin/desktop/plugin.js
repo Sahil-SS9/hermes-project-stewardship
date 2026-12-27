@@ -28,14 +28,14 @@ var MISSING_LINK = /canonical (project|board) was not found/i;
 function isUnlinkedError(error) {
   return error?.unlinked === true || MISSING_LINK.test(String(error?.message ?? error ?? ""));
 }
-async function hermesRead(link, read, empty) {
-  if (link.unlinked) return empty;
+async function hermesRead(link, read, empty2) {
+  if (link.unlinked) return empty2;
   try {
     return await read();
   } catch (error) {
     if (!isUnlinkedError(error)) throw error;
     link.unlinked = true;
-    return empty;
+    return empty2;
   }
 }
 function unavailableWords(reason) {
@@ -6288,7 +6288,7 @@ function useSwitcherList(projects, scope) {
     const ids = [ALL_PROJECTS, ...projects.map((project) => project.id)];
     setActive(Math.max(0, ids.indexOf(scope)));
   };
-  const onKeyDown = (event, pick, close) => {
+  const onKeyDown = (event, pick2, close) => {
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
@@ -6297,7 +6297,7 @@ function useSwitcherList(projects, scope) {
     }
     if (event.key === "Enter") {
       event.preventDefault();
-      if (entries[active]) pick(entries[active].id);
+      if (entries[active]) pick2(entries[active].id);
       return;
     }
     if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
@@ -6400,7 +6400,7 @@ function ProjectSwitcher({ projects, scope, onChange, onNewProject, onOnboardExi
     setOpen(false);
     if (refocus) trigger.current?.focus();
   };
-  const pick = (id) => {
+  const pick2 = (id) => {
     onChange(id);
     close();
   };
@@ -6426,8 +6426,8 @@ function ProjectSwitcher({ projects, scope, onChange, onNewProject, onOnboardExi
         children: [...TriggerLabel({ projects, scope }), jsx("span", { className: "dy-sw-caret", children: jsx(Icon, { name: "arrow-up-down" }) }, "caret")]
       }),
       open ? jsxs("div", { className: "dy-sw-popover", role: "dialog", "aria-label": "Switch project", children: [
-        jsx(SwitcherSearch, { idPrefix: "dy-sw", list, onPick: pick, onClose: () => close() }),
-        jsx(SwitcherOptions, { idPrefix: "dy-sw", list, scope, projects, onPick: pick }),
+        jsx(SwitcherSearch, { idPrefix: "dy-sw", list, onPick: pick2, onClose: () => close() }),
+        jsx(SwitcherOptions, { idPrefix: "dy-sw", list, scope, projects, onPick: pick2 }),
         jsx(SwitcherFoot, { onNewProject, onOnboardExisting, onOpenArchived, archivedCount, close })
       ] }) : null
     ]
@@ -10153,10 +10153,10 @@ var anchors = (from, to) => {
   return { axis: "v", x1: fcx, y1: downward ? from.y + from.height : from.y, x2: tcx, y2: downward ? to.y : to.y + to.height };
 };
 var layoutConnectors = (objects, connectors, labelFor = (m) => m, world = { width: 2e3, height: 1400 }) => {
-  const byId = new Map(objects.map((item) => [item.id, item]));
+  const byId2 = new Map(objects.map((item) => [item.id, item]));
   const cards = objects.map((item) => inflate(rectOf(item), CARD_CLEARANCE));
   const pairs = /* @__PURE__ */ new Map();
-  const valid = connectors.filter((edge) => byId.has(edge.source) && byId.has(edge.target) && edge.source !== edge.target);
+  const valid = connectors.filter((edge) => byId2.has(edge.source) && byId2.has(edge.target) && edge.source !== edge.target);
   valid.forEach((edge) => {
     const key = [edge.source, edge.target].sort().join("\0");
     pairs.set(key, [...pairs.get(key) ?? [], edge]);
@@ -10168,7 +10168,7 @@ var layoutConnectors = (objects, connectors, labelFor = (m) => m, world = { widt
     const siblings = pairs.get(key);
     const index = siblings.indexOf(edge);
     const offset = (index - (siblings.length - 1) / 2) * PARALLEL_GAP;
-    const a = anchors(rectOf(byId.get(edge.source)), rectOf(byId.get(edge.target)));
+    const a = anchors(rectOf(byId2.get(edge.source)), rectOf(byId2.get(edge.target)));
     const line = a.axis === "h" ? { x1: a.x1, y1: a.y1 + offset, x2: a.x2, y2: a.y2 + offset } : { x1: a.x1 + offset, y1: a.y1, x2: a.x2 + offset, y2: a.y2 };
     const text2 = labelFor(edge.meaning);
     const size = labelSize(text2);
@@ -10191,8 +10191,8 @@ var layoutConnectors = (objects, connectors, labelFor = (m) => m, world = { widt
     }
     candidates.sort((l, r) => l.cost - r.cost);
     const free = (box) => box.x >= 0 && box.y >= 0 && box.x + box.width <= world.width && box.y + box.height <= world.height && !cards.some((card) => overlaps(box, card)) && !placed.some((other) => overlaps(box, inflate(other, 2)));
-    const pick = candidates.find((c) => free(c.box)) ?? candidates[0];
-    placed.push(pick.box);
+    const pick2 = candidates.find((c) => free(c.box)) ?? candidates[0];
+    placed.push(pick2.box);
     out.push({
       id: edge.id,
       meaning: edge.meaning,
@@ -10200,11 +10200,11 @@ var layoutConnectors = (objects, connectors, labelFor = (m) => m, world = { widt
       target: edge.target,
       ...line,
       label: text2,
-      labelBox: pick.box,
-      anchor: { x: pick.ax, y: pick.ay },
+      labelBox: pick2.box,
+      anchor: { x: pick2.ax, y: pick2.ay },
       // A label pushed away from its line gets a short leader so it is still
       // unmistakably attached to the right connector.
-      leader: pick.perp > 14
+      leader: pick2.perp > 14
     });
   });
   return out;
@@ -10773,9 +10773,9 @@ function clearFormatting(host3) {
   reselect(texts);
 }
 function stateAt(host3) {
-  const empty = { style: "p", size: "normal", align: "left", list: null, bold: false, italic: false, underline: false, strike: false };
+  const empty2 = { style: "p", size: "normal", align: "left", list: null, bold: false, italic: false, underline: false, strike: false };
   const sel = typeof window !== "undefined" ? window.getSelection() : null;
-  if (!host3 || !sel || !sel.rangeCount || !host3.contains(sel.anchorNode)) return empty;
+  if (!host3 || !sel || !sel.rangeCount || !host3.contains(sel.anchorNode)) return empty2;
   const node = sel.anchorNode;
   const heading = closestIn(host3, node, (el2) => /^H[1-3]$/.test(el2.tagName));
   const sized = closestIn(host3, node, (el2) => el2.hasAttribute("data-size"));
@@ -11134,6 +11134,103 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
   ] });
 }
 
+// hermes_dockyard_plugin/desktop/src/project/canvas-merge.js
+var PLACE = ["x", "y", "width", "height"];
+var SAID = ["kind", "content", "tags", "evidence_ref", "work_ref", "colour"];
+var LINK = ["source", "target", "meaning"];
+var empty = (value) => value === null || value === void 0 || value === "" || Array.isArray(value) && !value.length;
+var plain = (value) => {
+  if (Array.isArray(value)) return value.map(plain);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.keys(value).sort().filter((key) => !empty(value[key])).map((key) => [key, plain(value[key])]));
+};
+var pick = (row, keys) => Object.fromEntries(keys.map((key) => [key, row[key]]));
+var same = (a, b, keys) => JSON.stringify(plain(pick(a, keys))) === JSON.stringify(plain(pick(b, keys)));
+var byId = (rows) => new Map((rows ?? []).map((row) => [row.id, row]));
+var covers = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+function beside(card, others) {
+  for (let ring = 1; ring <= 8; ring += 1) {
+    for (const [right, down] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      const spot = { ...card, x: card.x + right * ring * (card.width + 24), y: card.y + down * ring * (card.height + 24) };
+      if (spot.x >= 0 && spot.y >= 0 && !others.some((other) => covers(spot, other))) return spot;
+    }
+  }
+  return { ...card, x: card.x + 28, y: card.y + 28 };
+}
+function sameBoard(a, b) {
+  const rows = (one, two, keys) => {
+    const other = byId(two);
+    return (one ?? []).length === (two ?? []).length && (one ?? []).every((row) => other.has(row.id) && same(row, other.get(row.id), keys));
+  };
+  return rows(a.objects, b.objects, [...PLACE, ...SAID]) && rows(a.connectors, b.connectors, LINK);
+}
+function mergeBoards(base, mine, theirs, newId) {
+  const was = byId(base.objects);
+  const have = byId(mine.objects);
+  const now = byId(theirs.objects);
+  const wasLink = byId(base.connectors);
+  const haveLink = byId(mine.connectors);
+  const nowLink = byId(theirs.connectors);
+  const newEnds = (links2) => new Set((links2 ?? []).filter((link) => !wasLink.has(link.id)).flatMap((link) => [link.source, link.target]));
+  const linkedByMe = newEnds(mine.connectors);
+  const linkedByThem = newEnds(theirs.connectors);
+  const clash = { twice: [], kept: [] };
+  const objects = [];
+  const second = [];
+  for (const their of theirs.objects ?? []) {
+    const before = was.get(their.id);
+    const my = have.get(their.id);
+    if (!my) {
+      if (before) {
+        if (same(their, before, SAID) && !linkedByThem.has(their.id)) continue;
+        clash.kept.push(their.id);
+      }
+      objects.push(their);
+      continue;
+    }
+    const place = pick(before && same(my, before, PLACE) ? their : my, PLACE);
+    const mineSaid = !before || !same(my, before, SAID);
+    const theySaid = !before || !same(their, before, SAID);
+    if (mineSaid && theySaid && !same(my, their, SAID)) {
+      objects.push({ ...their, ...place });
+      second.push({ ...my, ...place, id: newId(my.id) });
+      clash.twice.push(their.id);
+    } else objects.push({ ...mineSaid ? my : their, ...place });
+  }
+  for (const my of mine.objects ?? []) {
+    if (now.has(my.id)) continue;
+    const before = was.get(my.id);
+    if (before) {
+      if (same(my, before, SAID) && !linkedByMe.has(my.id)) continue;
+      clash.kept.push(my.id);
+    }
+    objects.push(my);
+  }
+  for (const card of second) objects.push(beside(card, objects));
+  const links = [];
+  for (const their of theirs.connectors ?? []) {
+    const before = wasLink.get(their.id);
+    const my = haveLink.get(their.id);
+    if (before && !my && have.has(their.source) && have.has(their.target) && same(their, before, LINK)) continue;
+    links.push(my && before && !same(my, before, LINK) ? my : their);
+  }
+  for (const my of mine.connectors ?? []) {
+    if (nowLink.has(my.id)) continue;
+    const before = wasLink.get(my.id);
+    if (before && now.has(my.source) && now.has(my.target) && same(my, before, LINK)) continue;
+    links.push(my);
+  }
+  const ids = new Set(objects.map((row) => row.id));
+  const seen = /* @__PURE__ */ new Set();
+  const connectors = links.filter((link) => {
+    const key = JSON.stringify(LINK.map((name) => link[name]));
+    if (seen.has(key) || !ids.has(link.source) || !ids.has(link.target)) return false;
+    seen.add(key);
+    return true;
+  });
+  return { objects, connectors, clash };
+}
+
 // hermes_dockyard_plugin/desktop/src/project/canvas.js
 var CANVAS_OBJECT_KINDS = Object.freeze(["evidence", "claim", "question", "decision", "plan_block", "risk", "assumption", "note", "link", "media"]);
 var CANVAS_CONNECTOR_MEANINGS = Object.freeze(["supports", "contradicts", "derived_from", "clarifies", "depends_on", "implements", "raises_question"]);
@@ -11357,6 +11454,8 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
   useDialogFocusManager(pendingLeave ? "[data-canvas-unsaved-prompt] .dy-pc-overlay-card" : pendingStatus ? "[data-canvas-status-confirm] .dy-pc-overlay-card" : expanded ? "[data-canvas-expanded] .dy-pc-overlay-card" : null);
   dirtyRef.current = dirty;
   boardsApiRef.current = boardsApi;
+  const nowRef = useRef({ objects, connectors });
+  nowRef.current = { objects, connectors };
   useEffect(() => {
     if (!pendingConnect) setConnectPointer(null);
   }, [pendingConnect]);
@@ -11488,8 +11587,8 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     const pending = pendingLeave;
     if (!pending) return;
     const ok = await save2();
-    if (!ok) {
-      if (!dirtyRef.current) setPendingLeave(null);
+    if (ok !== true) {
+      if (ok === "look") setPendingLeave(null);
       return;
     }
     setPendingLeave(null);
@@ -11794,7 +11893,7 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     setDirty(true);
     setNotice({ tone: "ok", text: `Duplicated ${ids.length} object(s) \u2014 Save canvas to persist the copies.` });
   };
-  const persistableObjects = () => objects.map((item) => ({
+  const persistableObjects = (rows) => (rows ?? []).map((item) => ({
     id: item.id,
     kind: item.kind,
     content: item.content ?? { text: canvasText(item) },
@@ -11807,9 +11906,17 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     work_ref: item.work_ref ?? null,
     colour: CANVAS_STICKER_COLOURS.includes(item.colour) ? item.colour : null
   }));
-  const persistableConnectors = (rows) => {
+  const persistableConnectors = (rows, edges) => {
     const ids = new Set(rows.map((item) => item.id));
-    return connectors.filter((edge) => ids.has(edge.source) && ids.has(edge.target)).map((edge) => ({ id: edge.id, source: edge.source, target: edge.target, meaning: edge.meaning }));
+    return (edges ?? []).filter((edge) => ids.has(edge.source) && ids.has(edge.target)).map((edge) => ({ id: edge.id, source: edge.source, target: edge.target, meaning: edge.meaning }));
+  };
+  const savable = (board) => {
+    const rows = persistableObjects(board?.objects);
+    return { objects: rows, connectors: persistableConnectors(rows, board?.connectors) };
+  };
+  const nextObjectId = () => {
+    canvasObjectSeq += 1;
+    return `canvas-obj-${Date.now()}-${canvasObjectSeq}`;
   };
   const adoptBoard = (board) => {
     setCanvas(board);
@@ -11818,19 +11925,42 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     setDirty(false);
     onSaved?.(project.id, board);
   };
+  const adoptMerged = (board, merged) => {
+    adoptBoard(board);
+    setObjects(merged.objects);
+    setConnectors(merged.connectors);
+    setDirty(true);
+    setTheme(board.theme ?? null);
+    setHistory([]);
+    setFuture([]);
+    setSelectedId(null);
+    setSelectedIds([]);
+  };
+  const clashText = (merged) => {
+    const names = (ids) => {
+      const texts = ids.map((id) => canvasText(merged.objects.find((row) => row.id === id))).map((text2) => `\u201C${text2.length > 40 ? `${text2.slice(0, 39)}\u2026` : text2}\u201D`);
+      return texts.length > 3 ? `${texts.slice(0, 3).join(", ")} and ${texts.length - 3} more` : texts.join(", ");
+    };
+    const { twice, kept } = merged.clash;
+    return [
+      "Not saved yet: somebody else changed this board while you were editing. Their changes and yours are all here.",
+      twice.length ? `Changed by both of you, so here twice, side by side: ${names(twice)}.` : null,
+      kept.length ? `Removed by one of you and used by the other, so still here: ${names(kept)}.` : null,
+      "Keep what you want, then press Save canvas."
+    ].filter(Boolean).join(" ");
+  };
   const reload = async () => {
     setBusy(true);
     const at = boardRef.current;
     try {
       const fresh = await api(canvasRoute);
       if (boardRef.current !== at) return;
-      const discarded = dirty;
       adoptBoard(fresh);
       setSelectedId(null);
       setHistory([]);
       setFuture([]);
       setSelectedIds([]);
-      setNotice(discarded ? { tone: "danger", text: `Canvas reloaded at revision ${fresh.revision} \u2014 unsaved edits were discarded, not applied.` } : { tone: "ok", text: `Canvas reloaded at revision ${fresh.revision}.` });
+      setNotice({ tone: "ok", text: `Canvas reloaded at revision ${fresh.revision}.` });
     } catch (failure) {
       if (boardRef.current === at) setNotice({ tone: "danger", text: `Reload failed: ${failureText2(failure)}` });
     }
@@ -11843,40 +11973,53 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     }
     const at = boardRef.current;
     setBusy(true);
+    let mine = savable({ objects, connectors });
+    let from = canvas;
+    let next = mine;
+    let theirs = false;
     try {
-      const rows = persistableObjects();
-      const edges = persistableConnectors(rows);
-      const saved = await api(canvasRoute, { method: "PUT", body: { expected_revision: revision, objects: rows, connectors: edges } });
-      if (boardRef.current !== at) return false;
-      dirtyRef.current = false;
-      adoptBoard(saved);
-      refreshBoards();
-      setNotice({ tone: "ok", text: `Canvas saved \u2014 revision ${saved.revision} with ${(saved.objects ?? []).length} object(s) and ${(saved.connectors ?? []).length} connector(s).` });
-      onRefresh?.();
-      return true;
-    } catch (failure) {
-      if (boardRef.current !== at) return false;
-      const message = failureText2(failure);
-      if (/\b409\b|conflict|board_locked|read-only/i.test(message)) {
+      for (let attempt = 1; ; attempt += 1) {
+        let failure;
         try {
-          const fresh = await api(canvasRoute);
+          const saved = await api(canvasRoute, { method: "PUT", body: { expected_revision: Number(from?.revision ?? 0), objects: next.objects, connectors: next.connectors } });
           if (boardRef.current !== at) return false;
-          if (CANVAS_READ_ONLY.includes(fresh.status ?? "draft") || /board_locked|read-only/i.test(message)) {
-            mergeMeta(fresh);
-            refreshBoards();
-            setNotice({ tone: "danger", text: `Not saved \u2014 this board is now ${CANVAS_BOARD_STATUS_LABELS[fresh.status] ?? fresh.status} and read-only. Your edits are still here: move the board back to Plan made (or restore it), then Save.` });
-          } else {
+          const now = savable(nowRef.current);
+          if (sameBoard(now, mine)) {
             dirtyRef.current = false;
-            adoptBoard(fresh);
-            setNotice({ tone: "danger", text: `Revision conflict \u2014 this canvas changed elsewhere and was reloaded at revision ${fresh.revision}. Your unsaved edit was not applied.` });
-          }
-        } catch (reloadFailure) {
-          setNotice({ tone: "danger", text: `Canvas save failed: ${message}` });
+            adoptBoard(saved);
+          } else adoptMerged(saved, mergeBoards(mine, now, savable(saved), nextObjectId));
+          refreshBoards();
+          setNotice({ tone: "ok", text: `Canvas saved \u2014 revision ${saved.revision} with ${(saved.objects ?? []).length} object(s) and ${(saved.connectors ?? []).length} connector(s).${theirs ? " Somebody else had changed this board too: it now has their changes and yours." : ""}` });
+          onRefresh?.();
+          return true;
+        } catch (refused) {
+          failure = refused;
         }
-      } else {
-        setNotice({ tone: "danger", text: `Canvas save failed: ${message}` });
+        if (boardRef.current !== at) return false;
+        const message = failureText2(failure);
+        const fresh = /\b409\b|conflict|board_locked|read-only/i.test(message) ? await api(canvasRoute).catch(() => null) : null;
+        if (boardRef.current !== at) return false;
+        if (!fresh) {
+          setNotice({ tone: "danger", text: `Canvas save failed: ${message}` });
+          return false;
+        }
+        if (CANVAS_READ_ONLY.includes(fresh.status ?? "draft") || /board_locked|read-only/i.test(message)) {
+          mergeMeta(fresh);
+          refreshBoards();
+          setNotice({ tone: "danger", text: `Not saved \u2014 this board is now ${CANVAS_BOARD_STATUS_LABELS[fresh.status] ?? fresh.status} and read-only. Your edits are still here: move the board back to Plan made (or restore it), then Save.` });
+          return false;
+        }
+        mine = savable(nowRef.current);
+        const merged = mergeBoards(savable(canvas), mine, savable(fresh), nextObjectId);
+        if (merged.clash.twice.length || merged.clash.kept.length || attempt === 3) {
+          adoptMerged(fresh, merged);
+          setNotice({ tone: "danger", text: clashText(merged) });
+          return "look";
+        }
+        from = fresh;
+        next = merged;
+        theirs = true;
       }
-      return false;
     } finally {
       if (boardRef.current === at) setBusy(false);
     }
@@ -11887,9 +12030,8 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     if (!body || readOnly) return null;
     const before = snapshot(objects, connectors);
     const position = canvasPlaced(objects);
-    canvasObjectSeq += 1;
     const item = {
-      id: `canvas-obj-${Date.now()}-${canvasObjectSeq}`,
+      id: nextObjectId(),
       kind: objectKind,
       content: { text: body },
       ...objectKind === "media" ? { height: 230 } : {},
@@ -11993,11 +12135,14 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
       return;
     }
     const at = boardRef.current;
+    const mine = savable({ objects, connectors });
     setBusy(true);
     try {
       const saved = await api(`${canvasRoute}/objects/${encodeURIComponent(selected.id)}?expected_revision=${revision}`, { method: "DELETE" });
       if (boardRef.current !== at) return;
-      adoptBoard(saved);
+      const now = savable(nowRef.current);
+      if (sameBoard(now, mine)) adoptBoard(saved);
+      else adoptMerged(saved, mergeBoards(mine, now, savable(saved), nextObjectId));
       setSelectedId(null);
       setNotice({ tone: "ok", text: `Object removed \u2014 revision ${saved.revision} with ${(saved.objects ?? []).length} object(s).` });
       onRefresh?.();
@@ -12512,7 +12657,7 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     };
   }, [backlogConfirm?.length, encoded]);
   const renderConnectors = () => {
-    const byId = new Map(objects.map((item) => [item.id, item]));
+    const byId2 = new Map(objects.map((item) => [item.id, item]));
     const laid = layoutConnectors(objects.map((item) => ({ ...item, ...canvasRect(item) })), connectors, (meaning) => CANVAS_MEANING_LABELS[meaning] ?? meaning, CANVAS_WORLD);
     const lines = [
       jsx("defs", { children: jsx("marker", { id: "dy-pc-arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse", children: jsx("path", { className: "dy-pc-arrowhead", d: "M0,0 L10,5 L0,10 z" }) }) }, "defs")
@@ -12525,7 +12670,7 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
       lines.push(jsx("text", { className: "dy-pc-edge-label", "data-canvas-edge-label": edge.id, x: box.x + box.width / 2, y: box.y + box.height / 2, textAnchor: "middle", dominantBaseline: "central", children: edge.label }, `${edge.id}:label`));
     });
     if (pendingConnect) {
-      const pending = byId.get(pendingConnect);
+      const pending = byId2.get(pendingConnect);
       if (pending) {
         const rect = canvasRect(pending);
         if (connectPointer) lines.push(jsx("line", { "data-pc-pending": "true", "data-canvas-connect-preview": pendingConnect, x1: rect.x + rect.width / 2, y1: rect.y + rect.height / 2, x2: connectPointer.x, y2: connectPointer.y }, "pending-line"));
@@ -12539,9 +12684,9 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     const f = drawerFields;
     const off = readOnly;
     const out = [];
-    out.push(jsx(RichTextEditor, { value: f.description_doc, fallbackText: f.description, readOnly: off, onChange: (doc, plain) => {
-      setField("description_doc", plain ? doc : void 0);
-      setField("description", plain || void 0);
+    out.push(jsx(RichTextEditor, { value: f.description_doc, fallbackText: f.description, readOnly: off, onChange: (doc, plain2) => {
+      setField("description_doc", plain2 ? doc : void 0);
+      setField("description", plain2 || void 0);
     }, onProblem: setRichProblem, rest: { ...f, text: drawerText } }, `rt-${selected?.id}`));
     const links = f.links ?? [];
     out.push(jsxs("fieldset", { className: "dy-pc-fieldset", "data-canvas-links": true, children: [
@@ -12874,7 +13019,7 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
           ]),
           jsx("div", { className: "dy-pc-ribbon-fill", "aria-hidden": true }, "fill"),
           group("Save", [
-            tool({ action: "pc-reload", icon: "refresh-cw", name: "Reload", tip: "Re-read the saved board; discards unsaved edits.", disabled: busy, onClick: reload }),
+            tool({ action: "pc-reload", icon: "refresh-cw", name: "Reload", tip: "Re-read the saved board. Asks first when you have unsaved edits.", disabled: busy, onClick: () => guardUnsaved("reload it", reload) }),
             tool({ action: "pc-save", icon: "save", name: "Save canvas", tip: "Save this board as a new revision.", variant: "primary", label: busy ? "Working..." : "Save", disabled: busy || readOnly, onClick: save2 })
           ])
         ] }),
@@ -13438,7 +13583,7 @@ function DashboardView({ view, onInbox, onRefresh, onOpen, resetView }) {
       ]
     }, project.project_id);
   };
-  const empty = projects.length === 0;
+  const empty2 = projects.length === 0;
   if (subview === "projects") {
     const match = directoryQuery.trim().toLowerCase();
     const filtered = projects.filter((project) => !match || [project.project_id, project.owner, project.status].some((field) => String(field || "").toLowerCase().includes(match)));
@@ -13526,7 +13671,7 @@ function DashboardView({ view, onInbox, onRefresh, onOpen, resetView }) {
         waiting > 0 ? jsx(Button, { variant: "primary", onClick: onInbox, children: `Review ${number(waiting)} ${plural2(waiting, "decision")}` }) : null
       ] })
     ] }),
-    empty ? jsx(EmptyState, { title: "No projects under watch", description: "Use New project or Onboard existing project above to bring in your first project.", icon: "project" }) : jsxs(Fragment, { children: [
+    empty2 ? jsx(EmptyState, { title: "No projects under watch", description: "Use New project or Onboard existing project above to bring in your first project.", icon: "project" }) : jsxs(Fragment, { children: [
       jsxs("section", { className: "dockyard-command-metrics", "aria-label": "Fleet summary", children: [
         metric("PROJECTS", number(projects.length), `${number(projects.filter((p) => p.status === "at_risk").length)} at risk`, "folders", "info", () => setSubview("projects")),
         metric("NEEDS YOUR REVIEW", number(waiting), `${number(interventions.length)} other ${plural2(interventions.length, "intervention")}`, "triangle-alert", "warning", () => setSubview("issues")),
@@ -13805,10 +13950,10 @@ function buildActivityThread(items, opts = {}) {
     rows.push(row);
   });
   if (list.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "dy-dim";
-    empty.textContent = "No recent activity.";
-    wrap.appendChild(empty);
+    const empty2 = document.createElement("p");
+    empty2.className = "dy-dim";
+    empty2.textContent = "No recent activity.";
+    wrap.appendChild(empty2);
   }
   if (opts.decay && rows.length) {
     const t0 = Date.now();
@@ -13829,10 +13974,10 @@ function buildTaskListMini(tasks, onOpen) {
   const wrap = document.createElement("div");
   wrap.className = "dy-tasklist";
   if (tasks.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "dy-dim";
-    empty.textContent = "No sub-tasks.";
-    wrap.appendChild(empty);
+    const empty2 = document.createElement("p");
+    empty2.className = "dy-dim";
+    empty2.textContent = "No sub-tasks.";
+    wrap.appendChild(empty2);
     return wrap;
   }
   const ul = document.createElement("ul");
@@ -13941,10 +14086,10 @@ function isAwaitingDecision(n) {
 }
 function turnHasCome(n, run) {
   if (!run) return false;
-  const byId = new Map(run.nodes.map((m) => [m.node_id, m]));
+  const byId2 = new Map(run.nodes.map((m) => [m.node_id, m]));
   return n.depends_on.every((dep) => {
     if (n.when?.status === "blocked" && n.when.node === dep) return true;
-    const before = byId.get(dep);
+    const before = byId2.get(dep);
     return Boolean(before) && (before.state === "skipped" || statusToken(before.status) === "done");
   });
 }
@@ -14079,11 +14224,11 @@ function isExceptionNode(n) {
   return purpose === "branch" || purpose === "loop" || n.status === "blocked";
 }
 function buildLayout(nodes, opts) {
-  const byId = new Map(nodes.map((n) => [n.node_id, n]));
+  const byId2 = new Map(nodes.map((n) => [n.node_id, n]));
   const depthCache = /* @__PURE__ */ new Map();
   const computeDepth = (id) => {
     if (depthCache.has(id)) return depthCache.get(id);
-    const n = byId.get(id);
+    const n = byId2.get(id);
     if (!n) return 0;
     let d = 0;
     for (const dep of n.depends_on) d = Math.max(d, computeDepth(dep) + 1);
@@ -15040,9 +15185,9 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
   const nodeEl = (id) => [...viewport.querySelectorAll(".dy-wf-node")].find((g) => g.getAttribute("data-node-id") === id) ?? null;
   const highlightRoute = (id) => {
     const related = /* @__PURE__ */ new Set([id]);
-    const byId = new Map(currentNodes.map((node) => [node.node_id, node]));
+    const byId2 = new Map(currentNodes.map((node) => [node.node_id, node]));
     const walkUp = (nid) => {
-      for (const dep of byId.get(nid)?.depends_on ?? []) if (!related.has(dep)) {
+      for (const dep of byId2.get(nid)?.depends_on ?? []) if (!related.has(dep)) {
         related.add(dep);
         walkUp(dep);
       }
@@ -16023,18 +16168,18 @@ function panelExtras({ node, stored, members, settingsKey, onEditFrame }) {
     return { el: root, apply: (next) => next };
   }
   const who = section("Who does it");
-  const pick = el("select", "dy-wfx-select");
-  pick.setAttribute("data-wfx-who", "");
-  pick.setAttribute("aria-label", "Who does it");
+  const pick2 = el("select", "dy-wfx-select");
+  pick2.setAttribute("data-wfx-who", "");
+  pick2.setAttribute("aria-label", "Who does it");
   const choices = ["", ...members];
   if (stored?.phase_team && !members.includes(stored.phase_team)) choices.push(stored.phase_team);
   for (const value of choices) {
     const o = el("option", "", value || "Whoever the project picks");
     o.value = value;
-    pick.appendChild(o);
+    pick2.appendChild(o);
   }
-  pick.value = stored?.phase_team ?? node.phase_team ?? "";
-  who.appendChild(pick);
+  pick2.value = stored?.phase_team ?? node.phase_team ?? "";
+  who.appendChild(pick2);
   const what = section("What to do");
   const body = el("textarea", "dy-wfx-textarea");
   body.rows = 3;
@@ -16104,7 +16249,7 @@ function panelExtras({ node, stored, members, settingsKey, onEditFrame }) {
     });
     const patch = { body: body.value.trim() || null, ask_first: askBox.checked };
     if (repeatBox) patch.loop = repeatBox.checked ? { max_iterations: 3, until: { status: "done" } } : null;
-    return { ...next, phase_team: pick.value || null, design_patch: patch };
+    return { ...next, phase_team: pick2.value || null, design_patch: patch };
   };
   return { el: root, apply };
 }
@@ -16146,14 +16291,14 @@ var PracticeAiNote = () => jsxs("p", { className: "dy-wfd-ai-note", "data-wfd-pr
   " Canned answers for this review; no model is called."
 ] });
 function runOrder(nodes) {
-  const byId = new Map(nodes.map((n) => [n.id ?? n.node_id, n]));
+  const byId2 = new Map(nodes.map((n) => [n.id ?? n.node_id, n]));
   const seen = /* @__PURE__ */ new Set();
   const out = [];
   const visit = (id) => {
-    if (seen.has(id) || !byId.has(id)) return;
+    if (seen.has(id) || !byId2.has(id)) return;
     seen.add(id);
-    for (const dep of byId.get(id).depends_on ?? []) visit(dep);
-    out.push(byId.get(id));
+    for (const dep of byId2.get(id).depends_on ?? []) visit(dep);
+    out.push(byId2.get(id));
   };
   for (const n of nodes) visit(n.id ?? n.node_id);
   return out;
@@ -18408,9 +18553,9 @@ function builtinNodes(template, whoWorks, whoChecks) {
     return who ? { ...n, phase_team: who } : { ...n };
   });
 }
-function TemplateDetail({ pick, members, whoWorks, whoChecks, onWorks, onChecks }) {
-  const t = pick.item;
-  if (pick.source === "library") return jsxs("div", { className: "dy-wfd-tpl-detail", "data-wfd-template-detail": t.name, children: [
+function TemplateDetail({ pick: pick2, members, whoWorks, whoChecks, onWorks, onChecks }) {
+  const t = pick2.item;
+  if (pick2.source === "library") return jsxs("div", { className: "dy-wfd-tpl-detail", "data-wfd-template-detail": t.name, children: [
     jsx("strong", { children: t.name }),
     jsx(StepsPreview, { nodes: t.definition?.nodes ?? [] })
   ] });
@@ -18420,7 +18565,7 @@ function TemplateDetail({ pick, members, whoWorks, whoChecks, onWorks, onChecks 
     jsx("span", { children: label }),
     jsx("select", { value, [attr]: true, onChange: (e) => onChange(e.target.value), children: [jsx("option", { value: "", children: "Decide later" }, ""), ...members.map((m) => jsx("option", { value: m, children: m }, m))] })
   ] });
-  const same = Boolean(whoWorks) && whoWorks === whoChecks && checks.size > 0;
+  const same2 = Boolean(whoWorks) && whoWorks === whoChecks && checks.size > 0;
   return jsxs("div", { className: "dy-wfd-tpl-detail", "data-wfd-template-detail": t.name, children: [
     jsxs("div", { className: "dy-wfd-tpl-detail-head", children: [jsx("strong", { children: t.title }), jsx("span", { children: t.summary })] }),
     jsx(StepsPreview, { nodes: t.nodes, roleOf }),
@@ -18429,7 +18574,7 @@ function TemplateDetail({ pick, members, whoWorks, whoChecks, onWorks, onChecks 
       choose("Who does the work?", whoWorks, onWorks, "data-wfd-who-works"),
       checks.size ? choose("Who checks it?", whoChecks, onChecks, "data-wfd-who-checks") : null
     ] }),
-    same ? jsx("span", { className: "dy-wfd-warning", role: "status", "data-wfd-same-bot": true, children: `${whoWorks} checks its own work here. A different checker catches more, so pick another bot if you can.` }) : null
+    same2 ? jsx("span", { className: "dy-wfd-warning", role: "status", "data-wfd-same-bot": true, children: `${whoWorks} checks its own work here. A different checker catches more, so pick another bot if you can.` }) : null
   ] });
 }
 function ScopeLine({ scope, project, disabled, onChange }) {
@@ -18512,9 +18657,9 @@ function NewWorkflowDialog({ project, taken, templates, members, onCreate, onClo
       setBusy(false);
     }
   };
-  const pickTemplate = (pick) => {
-    setTemplate(pick);
-    setName(uniqueName(pick.item.name, takenNames));
+  const pickTemplate = (pick2) => {
+    setTemplate(pick2);
+    setName(uniqueName(pick2.item.name, takenNames));
     setNameError(null);
     setWayError(null);
     setBrowsing(false);
@@ -18711,7 +18856,7 @@ function AiSidebar({ members, nodes, workflowTitle, thread, onThread, pinned, on
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
-  const empty = !nodes.length;
+  const empty2 = !nodes.length;
   const live = [...thread].reverse().find((e) => e.suggestion?.status === "pending" && sameSteps(e.suggestion.base, nodes)) ?? null;
   const send = (message = text2) => {
     const clean = message.trim();
@@ -18779,10 +18924,10 @@ function AiSidebar({ members, nodes, workflowTitle, thread, onThread, pinned, on
     ] }),
     jsx(PracticeAiNote, {}),
     jsxs("div", { className: "dy-wfd-ai-thread", ref: listRef, "aria-live": "polite", children: [
-      thread.length ? null : jsx("p", { className: "dockyard-meta", children: empty ? "Say what the workflow should do. I suggest the steps here first; nothing goes on the canvas until you press Apply." : `Ask about "${workflowTitle}" or ask for a change. I suggest each change here first; nothing changes until you press Apply.` }),
+      thread.length ? null : jsx("p", { className: "dockyard-meta", children: empty2 ? "Say what the workflow should do. I suggest the steps here first; nothing goes on the canvas until you press Apply." : `Ask about "${workflowTitle}" or ask for a change. I suggest each change here first; nothing changes until you press Apply.` }),
       ...thread.map((entry) => entry.role === "user" ? jsx("p", { className: "dy-wfd-ai-user", "data-wfd-ai-user": true, children: entry.text }, entry.id) : renderAi(entry))
     ] }),
-    empty && !thread.length ? jsx("div", { className: "dy-wfd-chips", role: "group", "aria-label": "Examples", children: AI_EXAMPLES.map((example) => jsx("button", { type: "button", "data-wfd-ai-example": example, onClick: () => send(example), children: example }, example)) }) : null,
+    empty2 && !thread.length ? jsx("div", { className: "dy-wfd-chips", role: "group", "aria-label": "Examples", children: AI_EXAMPLES.map((example) => jsx("button", { type: "button", "data-wfd-ai-example": example, onClick: () => send(example), children: example }, example)) }) : null,
     // The AI's changes can be kept or dropped from here too: floating, the
     // sidebar covers the right end of the toolbar.
     unsaved ? jsxs("div", { className: "dy-wfd-ai-unsaved", role: "group", "aria-label": "Unsaved changes", "data-wfd-ai-unsaved": true, children: [
@@ -18792,7 +18937,7 @@ function AiSidebar({ members, nodes, workflowTitle, thread, onThread, pinned, on
       saveError ? jsx("p", { className: "dy-wfd-error", role: "alert", children: saveError }) : null
     ] }) : null,
     jsxs("div", { className: "dy-wfd-ai-compose", children: [
-      jsx("textarea", { ref: inputRef, rows: 2, value: text2, "data-wfd-ai-input": true, "aria-label": "Message to the AI", "aria-invalid": error ? "true" : "false", placeholder: empty ? "e.g. Fix a bug until the tests pass" : "e.g. what does this do? or: repeat up to 3 times", onChange: (e) => setText(e.target.value), onKeyDown: (e) => {
+      jsx("textarea", { ref: inputRef, rows: 2, value: text2, "data-wfd-ai-input": true, "aria-label": "Message to the AI", "aria-invalid": error ? "true" : "false", placeholder: empty2 ? "e.g. Fix a bug until the tests pass" : "e.g. what does this do? or: repeat up to 3 times", onChange: (e) => setText(e.target.value), onKeyDown: (e) => {
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
           send();
@@ -21099,7 +21244,7 @@ function KanbanScreen({ project, view, onRefresh, setWorkNotice, onOpenItem, onN
     ] }, "unplaced") : null
   ];
   const noMatch = allItems.length > 0 && liveCount === 0 && filtersActive(filters);
-  const empty = noMatch ? jsxs("p", { className: "dy-kb-empty", "data-kanban-empty": "filters", children: ["No work matches these filters. ", jsx("button", { type: "button", className: "dockyard-button small", onClick: () => setFilters(emptyFilters()), children: "Clear filters" })] }, "empty") : allItems.length === 0 ? jsx("p", { className: "dy-kb-empty", "data-kanban-empty": "none", children: "This project has no work items yet. Add work from the Backlog tab." }, "empty") : null;
+  const empty2 = noMatch ? jsxs("p", { className: "dy-kb-empty", "data-kanban-empty": "filters", children: ["No work matches these filters. ", jsx("button", { type: "button", className: "dockyard-button small", onClick: () => setFilters(emptyFilters()), children: "Clear filters" })] }, "empty") : allItems.length === 0 ? jsx("p", { className: "dy-kb-empty", "data-kanban-empty": "none", children: "This project has no work items yet. Add work from the Backlog tab." }, "empty") : null;
   const openRef = (ref) => {
     const target = allItems.find((item) => item.ref === ref);
     if (target) onOpenItem(target);
@@ -21206,7 +21351,7 @@ function KanbanScreen({ project, view, onRefresh, setWorkNotice, onOpenItem, onN
     groups: STAGES.map((stage) => ({ key: stage.key, label: stage.label, items: grouped[stage.key] })).filter((group) => group.items.length > 0),
     emptyText: "No work items to list."
   }) }, "list");
-  const body = [jsxs("div", { className: "dy-kb-controls", children: [toolbar, editedStrip, help] }, "controls"), ...notes, empty, working.layout === "list" ? list : board];
+  const body = [jsxs("div", { className: "dy-kb-controls", children: [toolbar, editedStrip, help] }, "controls"), ...notes, empty2, working.layout === "list" ? list : board];
   return jsxs("div", { className: "dockyard-board-wrap", "data-kanban-screen": true, "data-view": currentName ?? ALL_WORK, "data-panel-open": panel ? "true" : void 0, children: [
     viewsBar,
     ...body,
@@ -21949,8 +22094,8 @@ function Section2({ title, action, children, readOnly }) {
     children
   ] });
 }
-function Links({ rows, empty }) {
-  return jsx("ul", { className: "dy-plan-links", children: rows.length ? rows : jsx("li", { className: "empty", children: empty }) });
+function Links({ rows, empty: empty2 }) {
+  return jsx("ul", { className: "dy-plan-links", children: rows.length ? rows : jsx("li", { className: "empty", children: empty2 }) });
 }
 function LinkRow({ kind, title, meta, onOpen, onUnlink, unlinkLabel }) {
   return jsxs("li", { className: "dy-plan-link-row", children: [
@@ -26118,11 +26263,11 @@ function DashboardPage({ inboxCss = "" } = {}) {
     if (!options.length) return;
     rememberedProject().then((saved) => {
       if (!mounted.current) return;
-      const pick = saved === ALL_PROJECTS || saved && options.some((option) => option.id === saved) ? saved : ALL_PROJECTS;
+      const pick2 = saved === ALL_PROJECTS || saved && options.some((option) => option.id === saved) ? saved : ALL_PROJECTS;
       setSelectedProject((chosen) => {
         if (chosen) return chosen;
-        lastProject.current.auto = pick;
-        return pick;
+        lastProject.current.auto = pick2;
+        return pick2;
       });
     });
   };

@@ -21,6 +21,11 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 - A workflow you open just after the Workflows screen appears no longer stays
   empty. A late answer about the workflow you had just left wiped its steps.
+- Two people can edit one planning board. If somebody else saved it while you
+  were editing, your save was refused and your changes were gone. Now their
+  changes and yours end up on one board. Only a card you both rewrote needs you:
+  it is there twice, side by side, and nothing is saved until you press Save.
+- A card you add while a board is still saving stays on the board.
 - Every way out of unsaved changes asks first. Reload on a planning board, a
   result in the header search, a project you have just added or restored, and
   another view of the same project after changing its settings dropped them

@@ -110,6 +110,7 @@ function startHost(bundleCode) {
           if (!board) fail(404, 'not_found', 'unknown canvas board');
           else if (req.method === 'GET') payload = view(board);
           else if (req.method === 'PUT') {
+            if (state.holdPut) await state.holdPut;
             if (locked(board)) lockedFail(board);
             else if (Number(body?.expected_revision) !== board.revision) fail(409, 'conflict', `canvas revision conflict: expected ${body?.expected_revision}, current ${board.revision}`);
             else { board.revision += 1; board.objects = body.objects; board.connectors = body.connectors; touch(board); payload = view(board); }
@@ -216,6 +217,7 @@ function startHost(bundleCode) {
           payload = { project_id: state.lastProject ?? null };
         } else if (path === '/dashboard') payload = { projects: [{ id: PROJECT, name: 'P1', health: 'healthy', work: {} }], owed_decisions: 0, totals: {} };
         else if (path === '/onboard/discover') payload = { profiles: [] };
+        else if (path === '/search') payload = { results: [{ kind: 'work', ref: 'P1-7', title: 'Fix the import', project: PROJECT, deep_link: 's5:teams' }] };
         else if (path.endsWith('/content')) payload = { content: [] };
         else if (req.method === 'GET' && !path.includes('/canvas') && !path.includes('/plans')) payload = {};
         else {
@@ -598,6 +600,131 @@ test('Planning boards: straight back after Save and continue, the board is as sa
     const shown = await canvas.innerText();
     assert.ok(shown.includes('First idea') && shown.includes('Second idea'), 'both ideas stay on the board');
     assert.doesNotMatch(shown, /Revision conflict/);
+  });
+});
+
+/** Add a card to the open board, unsaved. */
+async function addIdea(page, text) {
+  const canvas = root(page);
+  await canvas.locator('[data-canvas-draft]').fill(text);
+  await canvas.locator('[data-action="add-canvas-object"]').click();
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-planning-canvas][data-canvas-dirty="true"]');
+}
+/** Reword a card in its details panel, unsaved. */
+async function reword(page, id, text) {
+  const canvas = root(page);
+  await canvas.locator(`[data-canvas-object="${id}"]`).click();
+  const drawer = canvas.locator('.dy-pc-drawer.open');
+  await drawer.waitFor();
+  await drawer.locator('[data-canvas-object-title]').fill(text);
+  await drawer.locator('[data-action="apply-canvas-object"]').click();
+  await drawer.locator('[data-action="pc-close-drawer"]').click();
+  await page.waitForSelector('.dy-pc-drawer.open', { state: 'detached' });
+}
+/** Somebody else saves board Alpha: another window, or a bot. */
+function savedElsewhere(host, change) {
+  const board = host.find('board-a');
+  change(board.objects, board);
+  board.revision += 1;
+}
+const onServer = (host) => host.find('board-a').objects.map((o) => o.content.text).sort();
+const notice = (page) => root(page).locator('[data-canvas-notice]').innerText();
+
+test('Planning boards: somebody else saves while you edit; one press of Save keeps their changes and yours', { timeout: 120000 }, async () => {
+  await withPage(1440, 900, async (page, host) => {
+    await addIdea(page, 'My idea');
+    savedElsewhere(host, (objects) => { objects.push(card('x-1', 'note', 'Their idea', 760, 320)); objects[0].content.text = 'Alpha evidence, reworded by them'; });
+    await root(page).locator('[data-action="pc-save"]').click();
+    await page.waitForSelector('[data-planning-canvas][data-canvas-dirty="false"]');
+    assert.deepEqual(onServer(host), ['Alpha claim', 'Alpha evidence, reworded by them', 'Alpha question', 'My idea', 'Their idea']);
+    const shown = await root(page).innerText();
+    for (const text of ['My idea', 'Their idea', 'reworded by them']) assert.ok(shown.includes(text), `${text} is on screen`);
+    assert.match(await notice(page), /somebody else had changed this board too: it now has their changes and yours/i);
+  });
+});
+
+test('Planning boards: a card you both rewrote is kept twice, and nothing is saved until you have looked', { timeout: 120000 }, async () => {
+  await withPage(1440, 900, async (page, host) => {
+    const canvas = root(page);
+    await reword(page, 'a-cl', 'Claim in my words');
+    await addIdea(page, 'My idea');
+    savedElsewhere(host, (objects) => { objects.find((o) => o.id === 'a-cl').content.text = 'Claim in their words'; });
+    // From the prompt that offers to save: it closes, so the board can be seen.
+    await page.click('[data-project-view="overview"]');
+    await page.click('[data-action="view-switch-save"]');
+    await page.waitForSelector('[data-view-switch-confirm]', { state: 'detached' });
+    assert.equal(await page.locator('[data-project-view="planning"].active').count(), 1, 'you are still on the board');
+    assert.equal(await canvas.getAttribute('data-canvas-dirty'), 'true');
+    assert.deepEqual(onServer(host), ['Alpha evidence', 'Alpha question', 'Claim in their words'], 'nothing is saved yet');
+    const shown = await canvas.innerText();
+    for (const text of ['Claim in my words', 'Claim in their words', 'My idea']) assert.ok(shown.includes(text), `${text} is on screen`);
+    assert.match(await notice(page), /not saved yet/i);
+    assert.match(await notice(page), /both of you[^.]*“Claim in their words”/i);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settle(page);
+      const box = await canvas.locator('[data-canvas-notice]').evaluate((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: innerWidth - r.right, cut: el.scrollWidth - el.clientWidth + el.scrollHeight - el.clientHeight }; });
+      assert.ok(box.left >= 0 && box.right >= 0 && box.cut <= 2, `the whole message can be read at ${width}: ${JSON.stringify(box)}`);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // One more press keeps everything; their version still has its links.
+    await canvas.locator('[data-action="pc-save"]').click();
+    await page.waitForSelector('[data-planning-canvas][data-canvas-dirty="false"]');
+    assert.deepEqual(onServer(host), ['Alpha evidence', 'Alpha question', 'Claim in my words', 'Claim in their words', 'My idea']);
+    assert.equal(host.find('board-a').connectors.length, 3);
+  });
+});
+
+test('Planning boards: what you add while a save is on its way stays on the board, unsaved', { timeout: 120000 }, async () => {
+  await withPage(1440, 900, async (page, host) => {
+    await addIdea(page, 'First idea');
+    let arrive;
+    host.state.holdPut = new Promise((resolve) => { arrive = resolve; });
+    await root(page).locator('[data-action="pc-save"]').click();
+    await root(page).locator('[data-canvas-draft]').fill('Typed meanwhile');
+    await root(page).locator('[data-action="add-canvas-object"]').click();
+    await page.keyboard.press('Escape');
+    const saved = page.waitForResponse((r) => r.request().method() === 'PUT');
+    arrive(); host.state.holdPut = null;
+    await (await saved).finished();
+    await settle(page);
+    assert.ok((await root(page).innerText()).includes('Typed meanwhile'), 'it is still on the board');
+    assert.equal(await root(page).getAttribute('data-canvas-dirty'), 'true', 'and still to be saved');
+    await root(page).locator('[data-action="pc-save"]').click();
+    await page.waitForSelector('[data-planning-canvas][data-canvas-dirty="false"]');
+    assert.deepEqual(onServer(host), ['Alpha claim', 'Alpha evidence', 'Alpha question', 'First idea', 'Typed meanwhile']);
+  });
+});
+
+test('Planning boards: Reload and the header search ask before they drop unsaved edits', { timeout: 120000 }, async () => {
+  await withPage(1440, 900, async (page, host) => {
+    const canvas = root(page);
+    const puts = () => host.calls.filter((c) => c.method === 'PUT' && c.path.includes('/canvases/')).length;
+    await addIdea(page, 'Not saved yet');
+    await canvas.locator('[data-action="pc-reload"]').click();
+    const ask = page.locator('[data-canvas-unsaved-prompt]');
+    await ask.waitFor();
+    await page.keyboard.press('Escape');
+    assert.ok((await canvas.innerText()).includes('Not saved yet'), 'Cancel keeps the edit');
+    // The search in the header opens something else.
+    await page.getByRole('searchbox', { name: /Search projects/ }).fill('import');
+    await page.locator('#dockyard-search-results button').first().click();
+    const leave = page.locator('[data-project-switch-confirm]');
+    await leave.waitFor();
+    assert.equal(await leave.getAttribute('data-nav-target'), 'tab:teams');
+    await page.click('[data-action="nav-cancel"]');
+    assert.equal(await canvas.getAttribute('data-canvas-dirty'), 'true', 'you are still on the board, with your edit');
+    // Reload, then Discard: the saved board, and nothing was sent.
+    await canvas.locator('[data-action="pc-reload"]').click();
+    await ask.locator('[data-action="pc-leave-discard"]').click();
+    await page.waitForSelector('[data-planning-canvas][data-canvas-dirty="false"]');
+    assert.ok(!(await canvas.innerText()).includes('Not saved yet'));
+    assert.equal(puts(), 0);
+    // With nothing unsaved it reloads without a question.
+    await canvas.locator('[data-action="pc-reload"]').click();
+    await settle(page);
+    assert.equal(await ask.count(), 0);
   });
 });
 

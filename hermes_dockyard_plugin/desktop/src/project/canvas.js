@@ -15,6 +15,8 @@ import { Button, Icon } from '../lib/ui.js'
 import { fileAsBase64 } from '../lib/ui.js'
 import { RichTextEditor } from './rich-text.js'
 import { useDialogFocusManager } from '../lib/ui.js'
+import { mergeBoards } from './canvas-merge.js'
+import { sameBoard } from './canvas-merge.js'
 export const CANVAS_OBJECT_KINDS = Object.freeze(['evidence', 'claim', 'question', 'decision', 'plan_block', 'risk', 'assumption', 'note', 'link', 'media'])
 export const CANVAS_CONNECTOR_MEANINGS = Object.freeze(['supports', 'contradicts', 'derived_from', 'clarifies', 'depends_on', 'implements', 'raises_question'])
 export const CANVAS_KIND_LABELS = Object.freeze({ evidence: 'Evidence', claim: 'Claim', question: 'Question', decision: 'Decision', plan_block: 'Plan block', risk: 'Risk', assumption: 'Assumption', note: 'Note', link: 'Link', media: 'Media' })
@@ -252,6 +254,9 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
   useDialogFocusManager(pendingLeave ? '[data-canvas-unsaved-prompt] .dy-pc-overlay-card' : pendingStatus ? '[data-canvas-status-confirm] .dy-pc-overlay-card' : (expanded ? '[data-canvas-expanded] .dy-pc-overlay-card' : null))
   dirtyRef.current = dirty
   boardsApiRef.current = boardsApi
+  // What is on the board now, for a save that ends after you went on editing.
+  const nowRef = useRef({ objects, connectors })
+  nowRef.current = { objects, connectors }
   useEffect(() => { if (!pendingConnect) setConnectPointer(null) }, [pendingConnect])
   zoomRef.current = zoom
   panRef.current = pan
@@ -351,8 +356,8 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
     const pending = pendingLeave
     if (!pending) return
     const ok = await save()
-    // F-4: a conflict reload leaves nothing unsaved; close the prompt then.
-    if (!ok) { if (!dirtyRef.current) setPendingLeave(null); return }
+    // A board that needs a look first ('look') is behind this prompt: close it.
+    if (ok !== true) { if (ok === 'look') setPendingLeave(null); return }
     setPendingLeave(null)
     await pending.action()
   }
@@ -625,7 +630,7 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
     setDirty(true)
     setNotice({ tone: 'ok', text: `Duplicated ${ids.length} object(s) — Save canvas to persist the copies.` })
   }
-  const persistableObjects = () => objects.map((item) => ({
+  const persistableObjects = (rows) => (rows ?? []).map((item) => ({
     id: item.id, kind: item.kind, content: item.content ?? { text: canvasText(item) },
     x: canvasNumber(item.x), y: canvasNumber(item.y),
     width: canvasNumber(item.width) || CANVAS_CARD.width, height: canvasNumber(item.height) || CANVAS_CARD.height,
@@ -633,12 +638,18 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
     evidence_ref: item.evidence_ref ?? null, work_ref: item.work_ref ?? null,
     colour: CANVAS_STICKER_COLOURS.includes(item.colour) ? item.colour : null,
   }))
-  const persistableConnectors = (rows) => {
+  const persistableConnectors = (rows, edges) => {
     const ids = new Set(rows.map((item) => item.id))
-    return connectors
+    return (edges ?? [])
       .filter((edge) => ids.has(edge.source) && ids.has(edge.target))
       .map((edge) => ({ id: edge.id, source: edge.source, target: edge.target, meaning: edge.meaning }))
   }
+  // A board as the server takes it.
+  const savable = (board) => {
+    const rows = persistableObjects(board?.objects)
+    return { objects: rows, connectors: persistableConnectors(rows, board?.connectors) }
+  }
+  const nextObjectId = () => { canvasObjectSeq += 1; return `canvas-obj-${Date.now()}-${canvasObjectSeq}` }
   // The server's copy of the open board replaces the local one. The page keeps
   // it too: leaving Planning and coming straight back reopens from the page's
   // copy, and the refresh that follows a save may still be on its way.
@@ -646,61 +657,90 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
     setCanvas(board); setObjects(board.objects ?? []); setConnectors(board.connectors ?? []); setDirty(false)
     onSaved?.(project.id, board)
   }
+  // The newest saved board with your unsaved changes on top of it.
+  const adoptMerged = (board, merged) => {
+    adoptBoard(board)
+    setObjects(merged.objects); setConnectors(merged.connectors); setDirty(true)
+    setTheme(board.theme ?? null)
+    // Undo steps back to boards without the other side's changes.
+    setHistory([]); setFuture([]); setSelectedId(null); setSelectedIds([])
+  }
+  // Both of you changed the same cards: name them, so they can be found.
+  const clashText = (merged) => {
+    const names = (ids) => {
+      const texts = ids.map((id) => canvasText(merged.objects.find((row) => row.id === id))).map((text) => `“${text.length > 40 ? `${text.slice(0, 39)}…` : text}”`)
+      return texts.length > 3 ? `${texts.slice(0, 3).join(', ')} and ${texts.length - 3} more` : texts.join(', ')
+    }
+    const { twice, kept } = merged.clash
+    return [
+      'Not saved yet: somebody else changed this board while you were editing. Their changes and yours are all here.',
+      twice.length ? `Changed by both of you, so here twice, side by side: ${names(twice)}.` : null,
+      kept.length ? `Removed by one of you and used by the other, so still here: ${names(kept)}.` : null,
+      'Keep what you want, then press Save canvas.',
+    ].filter(Boolean).join(' ')
+  }
   const reload = async () => {
     setBusy(true)
     const at = boardRef.current
     try {
       const fresh = await api(canvasRoute)
       if (boardRef.current !== at) return
-      const discarded = dirty
       adoptBoard(fresh)
       setSelectedId(null); setHistory([]); setFuture([]); setSelectedIds([])
-      setNotice(discarded
-        ? { tone: 'danger', text: `Canvas reloaded at revision ${fresh.revision} — unsaved edits were discarded, not applied.` }
-        : { tone: 'ok', text: `Canvas reloaded at revision ${fresh.revision}.` })
+      setNotice({ tone: 'ok', text: `Canvas reloaded at revision ${fresh.revision}.` })
     } catch (failure) { if (boardRef.current === at) setNotice({ tone: 'danger', text: `Reload failed: ${failureText(failure)}` }) }
     setBusy(false)
   }
+  // Save what is on the board. Answers true when it is saved, false when it is
+  // not, and 'look' when somebody else changed the same cards: then their
+  // changes and yours are on screen, unsaved, for you to look at.
   const save = async () => {
     if (readOnly) { setNotice({ tone: 'danger', text: `This board is ${CANVAS_BOARD_STATUS_LABELS[boardStatus]} and read-only — move it back to Plan made to edit.` }); return false }
     const at = boardRef.current
     setBusy(true)
+    let mine = savable({ objects, connectors })
+    let from = canvas
+    let next = mine
+    let theirs = false
     try {
-      const rows = persistableObjects()
-      const edges = persistableConnectors(rows)
-      const saved = await api(canvasRoute, { method: 'PUT', body: { expected_revision: revision, objects: rows, connectors: edges } })
-      if (boardRef.current !== at) return false
-      dirtyRef.current = false
-      adoptBoard(saved)
-      refreshBoards()
-      setNotice({ tone: 'ok', text: `Canvas saved — revision ${saved.revision} with ${(saved.objects ?? []).length} object(s) and ${(saved.connectors ?? []).length} connector(s).` })
-      onRefresh?.()
-      return true
-    } catch (failure) {
-      if (boardRef.current !== at) return false
-      const message = failureText(failure)
-      if (/\b409\b|conflict|board_locked|read-only/i.test(message)) {
+      for (let attempt = 1; ; attempt += 1) {
+        let failure
         try {
-          const fresh = await api(canvasRoute)
+          const saved = await api(canvasRoute, { method: 'PUT', body: { expected_revision: Number(from?.revision ?? 0), objects: next.objects, connectors: next.connectors } })
           if (boardRef.current !== at) return false
-          if (CANVAS_READ_ONLY.includes(fresh.status ?? 'draft') || /board_locked|read-only/i.test(message)) {
-            // QA M-1: the board was locked elsewhere. That is not a revision
-            // conflict: keep the edits on screen and say how to save them.
-            mergeMeta(fresh)
-            refreshBoards()
-            setNotice({ tone: 'danger', text: `Not saved — this board is now ${CANVAS_BOARD_STATUS_LABELS[fresh.status] ?? fresh.status} and read-only. Your edits are still here: move the board back to Plan made (or restore it), then Save.` })
-          } else {
-            // Stale revision: never overwrite silently. Re-read the canonical
-            // canvas, state the conflict, and keep the unsaved edit out of it.
-            dirtyRef.current = false
-            adoptBoard(fresh)
-            setNotice({ tone: 'danger', text: `Revision conflict — this canvas changed elsewhere and was reloaded at revision ${fresh.revision}. Your unsaved edit was not applied.` })
-          }
-        } catch (reloadFailure) { setNotice({ tone: 'danger', text: `Canvas save failed: ${message}` }) }
-      } else {
-        setNotice({ tone: 'danger', text: `Canvas save failed: ${message}` })
+          // What you added while this was on its way is not in it.
+          const now = savable(nowRef.current)
+          if (sameBoard(now, mine)) { dirtyRef.current = false; adoptBoard(saved) } else adoptMerged(saved, mergeBoards(mine, now, savable(saved), nextObjectId))
+          refreshBoards()
+          setNotice({ tone: 'ok', text: `Canvas saved — revision ${saved.revision} with ${(saved.objects ?? []).length} object(s) and ${(saved.connectors ?? []).length} connector(s).${theirs ? ' Somebody else had changed this board too: it now has their changes and yours.' : ''}` })
+          onRefresh?.()
+          return true
+        } catch (refused) { failure = refused }
+        if (boardRef.current !== at) return false
+        const message = failureText(failure)
+        const fresh = /\b409\b|conflict|board_locked|read-only/i.test(message) ? await api(canvasRoute).catch(() => null) : null
+        if (boardRef.current !== at) return false
+        if (!fresh) { setNotice({ tone: 'danger', text: `Canvas save failed: ${message}` }); return false }
+        if (CANVAS_READ_ONLY.includes(fresh.status ?? 'draft') || /board_locked|read-only/i.test(message)) {
+          // QA M-1: the board was locked elsewhere. Keep the edits on screen
+          // and say how to save them.
+          mergeMeta(fresh)
+          refreshBoards()
+          setNotice({ tone: 'danger', text: `Not saved — this board is now ${CANVAS_BOARD_STATUS_LABELS[fresh.status] ?? fresh.status} and read-only. Your edits are still here: move the board back to Plan made (or restore it), then Save.` })
+          return false
+        }
+        // Somebody else saved this board meanwhile. Their changes and yours go
+        // on one board (27/12/2026: yours used to be dropped). Without a card
+        // you both changed there is nothing to choose, so that board is saved.
+        mine = savable(nowRef.current)
+        const merged = mergeBoards(savable(canvas), mine, savable(fresh), nextObjectId)
+        if (merged.clash.twice.length || merged.clash.kept.length || attempt === 3) {
+          adoptMerged(fresh, merged)
+          setNotice({ tone: 'danger', text: clashText(merged) })
+          return 'look'
+        }
+        from = fresh; next = merged; theirs = true
       }
-      return false
     } finally {
       if (boardRef.current === at) setBusy(false)
     }
@@ -711,9 +751,8 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
     if (!body || readOnly) return null
     const before = snapshot(objects, connectors)
     const position = canvasPlaced(objects)
-    canvasObjectSeq += 1
     const item = {
-      id: `canvas-obj-${Date.now()}-${canvasObjectSeq}`, kind: objectKind, content: { text: body },
+      id: nextObjectId(), kind: objectKind, content: { text: body },
       ...(objectKind === 'media' ? { height: 230 } : {}),
       x: position.x, y: position.y, width: CANVAS_CARD.width, height: CANVAS_CARD.height,
       tags: [], evidence_ref: null, work_ref: null,
@@ -795,11 +834,15 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
       return
     }
     const at = boardRef.current
+    const mine = savable({ objects, connectors })
     setBusy(true)
     try {
       const saved = await api(`${canvasRoute}/objects/${encodeURIComponent(selected.id)}?expected_revision=${revision}`, { method: 'DELETE' })
       if (boardRef.current !== at) return
-      adoptBoard(saved); setSelectedId(null)
+      const now = savable(nowRef.current)
+      if (sameBoard(now, mine)) adoptBoard(saved)
+      else adoptMerged(saved, mergeBoards(mine, now, savable(saved), nextObjectId))
+      setSelectedId(null)
       setNotice({ tone: 'ok', text: `Object removed — revision ${saved.revision} with ${(saved.objects ?? []).length} object(s).` })
       onRefresh?.()
     } catch (failure) {
@@ -1601,7 +1644,7 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
           ]),
           jsx('div', { className: 'dy-pc-ribbon-fill', 'aria-hidden': true }, 'fill'),
           group('Save', [
-            tool({ action: 'pc-reload', icon: 'refresh-cw', name: 'Reload', tip: 'Re-read the saved board; discards unsaved edits.', disabled: busy, onClick: reload }),
+            tool({ action: 'pc-reload', icon: 'refresh-cw', name: 'Reload', tip: 'Re-read the saved board. Asks first when you have unsaved edits.', disabled: busy, onClick: () => guardUnsaved('reload it', reload) }),
             tool({ action: 'pc-save', icon: 'save', name: 'Save canvas', tip: 'Save this board as a new revision.', variant: 'primary', label: busy ? 'Working...' : 'Save', disabled: busy || readOnly, onClick: save }),
           ]),
         ]}),

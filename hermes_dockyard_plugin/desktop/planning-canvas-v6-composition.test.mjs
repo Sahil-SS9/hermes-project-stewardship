@@ -11,7 +11,7 @@
 //      with the preserved hooks the journey tests depend on.
 //   2. Interactivity is REAL: a drag moves a card, the position reaches the
 //      wire as a PUT with expected_revision, the revision bumps, a stale save
-//      is refused with a conflict notice (never a silent overwrite), a connect
+//      goes on top of the newer board (never a silent overwrite), a connect
 //      gesture and the labelled editor both persist a real meaning, zoom/pan/fit
 //      change the world transform, and remove goes through the real DELETE.
 //   3. Vocabulary: every kind and meaning offered is one the real schema
@@ -351,14 +351,17 @@ test('Planning canvas v6: drag, connect, zoom, remove and save all reach the rea
     assert.equal(Number(host.state.canvas.revision), 5, 'the real contract bumped the revision');
     assert.match(await canvas.locator('[data-canvas-notice]').innerText(), /revision 5/, 'the surface reports the new revision');
 
-    // --- stale revision is refused, never silently overwritten -------------
-    host.state.canvas = { ...host.state.canvas, revision: 41 };
+    // --- a stale save never overwrites: it goes on top of the newer board ---
+    host.state.canvas = { ...host.state.canvas, revision: 41, objects: [...host.state.canvas.objects, { ...SEED_OBJECTS[5], id: 'obj-theirs', content: { text: 'Added in another window' }, x: 1040, y: 500 }] };
+    const earlier = host.calls.length;
     await canvas.locator('[data-action="pc-save"]').click();
     await page.waitForTimeout(300);
-    const conflict = await canvas.locator('[data-canvas-notice]').innerText();
-    assert.match(conflict, /conflict/i, 'a stale save states the conflict');
-    assert.equal(Number(host.state.canvas.revision), 41, 'the stale save did NOT write (revision untouched)');
-    assert.equal(await revisionHooks(page).getAttribute('data-canvas-revision'), '41', 'the surface reloaded the canonical revision');
+    const puts = host.calls.slice(earlier).filter((c) => c.method === 'PUT').map((c) => Number(c.body.expected_revision));
+    assert.deepEqual(puts, [5, 41], 'refused at the old revision, then saved on the newer board');
+    assert.match(await canvas.locator('[data-canvas-notice]').innerText(), /somebody else had changed this board too/i, 'it says so');
+    assert.equal(Number(host.state.canvas.revision), 42);
+    assert.ok(host.state.canvas.objects.some((row) => row.id === 'obj-theirs'), 'their card is still there');
+    assert.equal(await revisionHooks(page).getAttribute('data-canvas-revision'), '42');
 
     // --- connect: the Connect gesture adds a real meaning -------------------
     const edgesBefore = await canvas.locator('[data-canvas-connector]').count();
