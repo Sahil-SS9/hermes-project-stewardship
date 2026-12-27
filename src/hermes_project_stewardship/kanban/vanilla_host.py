@@ -614,7 +614,9 @@ class ProjectKanbanHost:
                 self._work_parents.set(selected, task_id, str(parent_task_id))
             if initial_status in {"review", "done"}:
                 operation = kb.request_review if initial_status == "review" else kb.complete_task
-                if not operation(conn, task_id):
+                # Hermes 1.1 closes no card without a word of evidence, and
+                # the refusal left the new card behind, open.
+                if not operation(conn, task_id, summary=f"created as {initial_status}"):
                     raise HostError("transition_conflict", "canonical task transition was rejected")
             return self._full_record(conn, selected, kb.get_task(conn, task_id))
 

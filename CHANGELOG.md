@@ -51,6 +51,8 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   used an empty one, so they refused cards and initiatives that were there. The
   prompt that an initiative is ready to confirm had the same fault and never
   came. When the board cannot be read, they now say that.
+- Creating a card that is already done works on Hermes 1.1. Hermes refused it for
+  want of evidence, and an open card stayed behind. Nothing in the app does this.
 
 ## [0.5.9] - 2026-12-25
 

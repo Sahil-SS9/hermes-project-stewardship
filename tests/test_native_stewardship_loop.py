@@ -40,6 +40,26 @@ def _observe(host, task_id):
     return NativeEventObserver(store=None, host=host).observe_task(task_id)
 
 
+@pytest.mark.parametrize("status", ["review", "done"])
+def test_a_card_can_be_created_in_review_or_done(tmp_path, monkeypatch, status):
+    """Hermes 1.1 refuses to close a card without a word of evidence. Created
+    as done, the card stayed behind, open, and the caller got an error."""
+    _require_native()
+    monkeypatch.delenv("HERMES_DELEGATED_CHILD_CONTEXT", raising=False)
+    monkeypatch.setenv("HERMES_KANBAN_HOME", str(tmp_path / "native-root"))
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    host = ProjectKanbanHost(hermes_home=tmp_path / "hermes", board="demo")
+    project = host.provision_project(
+        name="Demo", slug="demo", description="mission", repo_path=str(repo),
+        lead_profile="default", idempotency_key="made",
+    )["project"]
+    card = host.create_task(title="Moved here from elsewhere", project_id=project["id"], initial_status=status, board="demo")
+    assert card["status"] == status
+    with host._kanban("demo") as (_kb, conn, _):
+        assert [row["status"] for row in conn.execute("SELECT status FROM tasks")] == [status]
+
+
 def test_real_host_external_transition_visible_to_dockyard(tmp_path, monkeypatch):
     """P3.1: an external native completion is visible to Project Stewardship's observer.
 
