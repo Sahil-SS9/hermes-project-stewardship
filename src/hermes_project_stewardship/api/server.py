@@ -3262,24 +3262,16 @@ def create_app(
         Sent again unchanged, a request then still counts once, and a corrected
         one goes through after an attempt that failed. Up to 0.5.9 the made-up
         key was the project's, so one failed attempt blocked every corrected
-        request for good. A project that is set up is still not set up again
-        with other answers: that would overwrite its team and mission.
+        request for good. An attempt it left unfinished keeps that key.
         """
         given = (body.idempotency_key or "").strip()
         if given:
             return given
         project_key = f"dockyard-onboard:{body.project_id}"
-        attempts = {row["request_fingerprint"]: row for row in store._conn.execute(
-            "SELECT idempotency_key, request_fingerprint, state FROM onboarding_operations"
-            " WHERE project_id=? AND idempotency_key IN (?, ? || ':' || request_fingerprint)",
-            (body.project_id, project_key, project_key))}
-        if fingerprint in attempts:
-            return attempts[fingerprint]["idempotency_key"]
-        if any(row["state"] == "completed" for row in attempts.values()):
-            raise HTTPException(409, {
-                "code": "idempotency_conflict",
-                "message": "This project is already set up. Change it in its settings instead."})
-        return f"{project_key}:{fingerprint}"
+        before = store._conn.execute(
+            "SELECT 1 FROM onboarding_operations WHERE idempotency_key=? AND request_fingerprint=?",
+            (project_key, fingerprint)).fetchone()
+        return project_key if before else f"{project_key}:{fingerprint}"
 
     def _preflight_token(body: OnboardingRequest, revision: int) -> str:
         return hashlib.sha256(
@@ -3549,6 +3541,16 @@ def create_app(
                     {"code": "idempotency_conflict", "message": "Idempotency key is already bound to a different onboarding request"},
                 )
             return detail["result"]
+        if store._conn.execute(
+            "SELECT 1 FROM onboarding_operations WHERE project_id=? AND state='completed'", (body.project_id,),
+        ).fetchone():
+            # Another request set it up. Doing that again would overwrite its
+            # team and mission, and start it again if somebody paused it.
+            raise HTTPException(
+                409,
+                {"code": "idempotency_conflict",
+                 "message": "This project is already set up. Change it in its settings instead."},
+            )
 
         review = onboard_preflight(body)
         reviewed = review["preflight"]

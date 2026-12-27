@@ -243,6 +243,30 @@ def test_without_a_key_a_corrected_request_goes_through_after_failed_ones(harnes
     assert {call["idempotency_key"] for call in adapter.calls} <= set(adapter.calls[-1]["earlier_keys"])
 
 
+def test_a_new_request_with_its_own_key_does_not_take_over_a_finished_setup(harness):
+    client, store, adapter, repo = harness
+    key, contract = _reviewed_key(repo, client, "Accountability group plus async video")
+    body = _payload(repo, "Accountability group plus async video", key=key, contract=contract)
+    done = client.post(ONBOARD, json=body)
+    assert done.status_code == 200, done.text
+    provisioned = len(adapter.calls)
+
+    key, contract = _reviewed_key(repo, client, "Something else entirely")
+    other = client.post(ONBOARD, json=_payload(repo, "Something else entirely", key=key, contract=contract))
+
+    assert other.status_code == 409, other.text
+    assert other.json()["error"]["code"] == "idempotency_conflict"
+    assert "already set up" in other.json()["error"]["message"]
+    assert len(adapter.calls) == provisioned
+    assert _mission(store) == "Accountability group plus async video"
+    again = client.post(ONBOARD, json=body)
+    assert again.status_code == 200 and again.json() == done.json(), "the finished request itself still replays"
+    # Nor does the attempt that failed first, when it is sent once more.
+    late = client.post(ONBOARD, json=_payload(repo, "Ship the accountability app", key="dockyard-onboard:accountability-app"))
+    assert late.status_code == 409 and "already set up" in late.json()["error"]["message"]
+    assert _mission(store) == "Accountability group plus async video"
+
+
 @pytest.fixture()
 def on_real_hermes(tmp_path, monkeypatch):
     """The API on a disposable real Hermes: (client, store, repo)."""
@@ -287,6 +311,7 @@ def test_a_corrected_request_finishes_on_a_real_hermes(on_real_hermes, monkeypat
             assert send(mission).status_code == 500
     corrected = send("Accountability group plus async video")
     assert corrected.status_code == 200, corrected.text
+    assert send("Something else entirely").status_code == 409, "a finished setup is not taken over"
     assert _mission(store) == "Accountability group plus async video"
 
 

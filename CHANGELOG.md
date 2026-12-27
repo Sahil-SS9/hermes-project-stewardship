@@ -21,6 +21,8 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   still not overwritten.
 - A corrected request also goes through when the failed attempt had already made
   the project in Hermes. Hermes refused it, in the app as well.
+- A project that is set up cannot be set up again by another request, with or
+  without Hermes. The answer points to its settings.
 - Project settings show only what something acts on. Six fields were saved but
   never read: human gate from risk, auto-start low-risk work, require test
   evidence, require rollback plan, soak period and notification cadence. They
