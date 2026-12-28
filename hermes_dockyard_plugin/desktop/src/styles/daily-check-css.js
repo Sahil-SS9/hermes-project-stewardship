@@ -92,4 +92,11 @@ export const DAILY_CHECK_CSS = `
 .dockyard-root .dy-dc a.dy-dc-textlink { display: inline-block; box-sizing: border-box; line-height: 24px; }
 .dockyard-root .dy-dc .dy-dc-page summary { line-height: 26px; }
 @container dy-dc (max-width: 700px) { .dockyard-root .dy-dc a.dy-dc-textlink, .dockyard-root .dy-dc .dy-dc-page summary { line-height: 40px; } }
+.dockyard-root .dy-dc-dialog label { display: grid; gap: 6px; margin-top: 16px; font-size: 14px; font-weight: 600; }
+.dockyard-root .dy-dc-dialog textarea { resize: vertical; line-height: 1.45; overflow-wrap: anywhere; box-sizing: border-box; width: 100%; min-height: 40px; padding: 6px 11px; border: 1px solid var(--dy-control-border); border-radius: 9px; background: var(--dy-surface); color: var(--dy-text); font: inherit; font-weight: 400; }
+.dockyard-root .dy-dc-dialog textarea:focus-visible { outline: 2px solid var(--dy-focus); outline-offset: 2px; }
+.dockyard-root .dy-dc-dialog .dy-dc-alert { margin-top: 14px; font-weight: 600; }
+.dockyard-root .dy-dc-dialog .dy-dc-warn { margin-top: 10px; color: var(--dy-text); font-weight: 600; }
+.dockyard-root .dy-dc .dy-dc-soft .dy-dc-textlink { color: var(--dc-quiet); font-weight: 400; }
+.dockyard-root .dy-dc code { overflow-wrap: anywhere; }
 `

@@ -53,6 +53,13 @@ class TaskBoard:
         """The bots that Hermes starts tasks for."""
         return self._ask(lambda host: [str(profile["name"]) for profile in host.list_dispatchable_profiles()])
 
+    def folders(self) -> List[str]:
+        """The project folders Hermes knows on this computer; none when it does not answer."""
+        try:
+            return [str(project["repo_path"]) for project in self._ask(lambda host: host.list_existing_projects())["projects"]]
+        except DailyCheckError:
+            return []
+
     def make(self, *, title: str, body: str, key: str, by: str) -> str:
         """A parked task; the same ``key`` gives the same task until it is dropped."""
 

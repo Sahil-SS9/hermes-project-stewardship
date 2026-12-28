@@ -7,8 +7,8 @@ import { useEffect } from '../runtime/react.js'
 import { useRef } from '../runtime/react.js'
 import { useState } from '../runtime/react.js'
 import { api } from '../runtime/context.js'
-import { Button, ErrorState, LoadingState } from '../lib/ui.js'
-import { Back, c, change, count, el, icon, Mini, newsOf, often, Out, Switch, TextLink } from './daily-check-bits.js'
+import { Button, ErrorState, LoadingState, useDialogFocusManager } from '../lib/ui.js'
+import { Back, c, change, count, el, icon, Mini, newsOf, often, Out, reason, Switch, TextLink } from './daily-check-bits.js'
 
 const FIRST = 8
 const quiet = { fontSize: 14, color: 'var(--dc-quiet)' }
@@ -105,28 +105,66 @@ export function Projects({ onBack, go }) {
       : el('p', { style: quiet }, 'No project has that name.'))
 }
 
-export function Project({ repo, onBack, onProblem }) {
+/** Allow one command for one project. The words say what it means, because this is the one thing here that runs something. */
+export function OwnDialog({ project, time, onClose, onAdded }) {
+  const [owner, name] = project.repo.split('/').map(encodeURIComponent)
+  const [folder, setFolder] = useState(project.own.folder)
+  const [command, setCommand] = useState(project.own.command)
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  useDialogFocusManager('[data-daily-own]')
+  const sent = useRef(false) // Enter can come twice before the button is switched off, and every request runs the command
+  const add = async (event) => {
+    event.preventDefault()
+    if (sent.current) return
+    sent.current = true
+    setBusy(true); setError(null)
+    try { await api(`/daily-check/projects/${owner}/${name}/own`, { method: 'PUT', body: { folder, command }, quiet: true }); onAdded() } catch (failure) { sent.current = false; setError(reason(failure)); setBusy(false) }
+  }
+  // Two lines each: whoever allows this has to see the whole folder and the whole command.
+  const field = (label, value, set, more) => el('label', null, label, el('textarea', { rows: 2, value, spellCheck: false, autoComplete: 'off', onChange: (event) => set(event.target.value.replace(/\n/g, '')),
+    onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.form.requestSubmit() } }, ...more }))
+  return el('section', { className: 'dockyard-modal-layer', 'data-daily-own': true, onKeyDown: (event) => { if (event.key === 'Escape' && !busy) { event.stopPropagation(); onClose() } } },
+    el('form', { className: `dockyard-modal ${c('dialog')}`, role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'dy-dc-own-title', onSubmit: add },
+      el('h2', { id: 'dy-dc-own-title' }, `Run the tests of ${project.name} ${often(time)}`),
+      el('p', null, 'This command runs on your computer, in the project’s own folder, for 10 minutes at most.'),
+      el('p', { className: c('warn') }, 'Only allow it for projects you trust. Tests can do whatever your account can.'),
+      field('Folder on this computer', folder, setFolder, { placeholder: 'The full path of your copy' }), field('Command', command, setCommand, { placeholder: 'For example: npm test' }),
+      error ? el('p', { role: 'alert', className: c('alert') }, error) : null,
+      el('div', { className: 'dockyard-modal-actions' }, el(Button, { action: 'daily-own-cancel', disabled: busy, onClick: onClose, children: 'Cancel' }),
+        el('button', { type: 'submit', className: 'dockyard-button primary', 'data-action': 'daily-own-allow', disabled: busy || !folder.trim() || !command.trim() }, busy ? 'Adding…' : 'Allow and add'))))
+}
+
+export function Project({ repo, time, onBack, onProblem, onAddOwn }) {
   const path = `/projects/${repo.split('/').map(encodeURIComponent).join('/')}`
-  const [project, error, reload] = useAnswer(path)
+  const [project, error, reload] = useAnswer(path, (got) => got.own.running)
   if (error) return el(ErrorState, { error, onRetry: reload })
   if (!project) return el(LoadingState, {})
   const set = async (body, done) => { if (await change(path, 'PUT', body, done)) reload() }
   const checked = (name, key, text) => {
     const off = project.off[key], here = project.skip.includes(key)
     return el('li', { key }, el('strong', null, name), el('p', null, `${off ?? text} `,
-      project.watched && (here || !off) ? el(TextLink, { action: `daily-${here ? 'check' : 'skip'}-${key}`, disabled: !project.can_write, onClick: () => set({ [key]: here }) }, here ? 'Check them again' : 'Stop checking them') : null))
+      project.watched && (here || !off) ? el('span', { className: c('soft') }, el(TextLink, { action: `daily-${here ? 'check' : 'skip'}-${key}`, disabled: !project.can_write, onClick: () => set({ [key]: here }) }, here ? 'Check them again' : 'Stop checking them')) : null))
   }
+  const own = project.own, may = project.can_write && project.watched
+  const run = async () => { if (await change(`${path}/own/run`, 'POST')) reload() }
+  const remove = async () => { if (await change(`${path}/own`, 'DELETE', undefined, 'It doesn’t run any more.')) reload() }
+  const ownCheck = el('li', { key: 'own' }, el('strong', null, 'Your own check'), own.set
+    ? el(Fragment, null, el('p', null, own.off ? `${own.off} ` : 'Runs ', el('code', null, own.command), own.off ? ' only runs when you start it here. ' : ` ${often(time)} in ${own.folder}. `, el('span', { role: 'status' }, own.running ? 'It is running now…' : own.text)),
+      el('div', { className: c('acts'), style: { marginTop: 8, gap: '4px 22px' } }, el(TextLink, { action: 'daily-own-run', disabled: !may || own.running, onClick: run }, 'Run it now'), project.skip.includes('own') ? el(TextLink, { action: 'daily-check-own', disabled: !may, onClick: () => set({ own: true }) }, 'Switch it on again') : null, el(TextLink, { action: 'daily-own-remove', disabled: !may, onClick: remove }, 'Remove it')))
+    : el(Fragment, null, el('p', null, `None yet. You can have its tests run ${often(time)}, on this computer.`),
+      el('div', { className: c('acts'), style: { marginTop: 10 } }, el(Button, { action: 'daily-own-add', disabled: !may, onClick: () => onAddOwn({ project, done: reload }), children: 'Add a check' }))))
   return el(Fragment, null, el(Back, { onBack }),
     el('header', { className: c('head') }, el('div', null, el('h1', null, project.name), el('p', null, project.about ?? 'No description on GitHub.')), el('div', { className: c('acts') }, el(Out, { href: project.url, button: true }, 'Open on GitHub'))),
     el('section', { className: c('page') },
       el('h3', { style: { marginTop: 0 } }, project.problems.length ? 'What is wrong' : project.state.title),
       project.problems.length ? el('ul', { className: c('list') }, project.problems.map((problem) => el('li', { key: problem.id }, el('button', { type: 'button', className: c('row'), 'data-problem': problem.id, onClick: () => onProblem(String(problem.id)) },
-        icon(problem.kind === 'reply' ? 'message-circle' : 'hammer'), el('strong', null, problem.title), el('span', { className: c('age') }, problem.since), el('span', { className: c('is') }, problem.facts)))))
+        icon({ reply: 'message-circle', own: 'square-check-big' }[problem.kind] ?? 'hammer'), el('strong', null, problem.title), el('span', { className: c('age') }, problem.since), el('span', { className: c('is') }, problem.facts)))))
         : el('p', null, project.state.text),
       el('h3', null, 'What gets checked'),
       el('ul', { className: c('each') },
         checked('Builds', 'builds', project.builds_named.length ? `${count(project.builds_named.length, 'build')}: ${project.builds_named.join(', ')}.` : project.has_builds ? 'No build has run lately.' : 'This project has no builds on GitHub.'),
-        checked('Replies', 'replies', `${project.waiting}.`)),
+        checked('Replies', 'replies', `${project.waiting}.`), ownCheck),
       el('h3', null, 'The last 60 days'), el(Mini, { days: project.strip }),
       el('p', { style: { ...quiet, marginTop: 8, fontSize: 13.5 } }, el('span', { className: c('key', 'wrong') }, 'something was wrong'), ' ', el('span', { className: c('key', 'ok') }, 'nothing found')),
       el('div', { className: c('do') }, el(TextLink, { action: 'daily-watch', disabled: !project.can_write, onClick: () => set({ watched: !project.watched }, project.watched ? `${project.name} is not checked any more.` : `${project.name} is checked from the next daily check on.`) },
@@ -176,6 +214,7 @@ export function Settings({ page, reload, onBack, go, onOpenSettings }) {
         item('Replies', el(Fragment, null, 'Nobody has waited longer than ', el('input', { ref: waitDays, type: 'number', min: 1, max: 60, defaultValue: settings.wait_days, 'aria-label': 'Days', disabled: !can, style: { width: 66, minHeight: 32 },
           onChange: (event) => { const days = Number(event.target.value); if (Number.isInteger(days) && days >= 1 && days <= 60) save({ wait_days: days }) },
           onBlur: (event) => { event.target.value = settings.wait_days } }), ' days for your answer.'), flip('Replies', settings.checks.replies, (replies) => ({ checks: { replies } }))),
+        item('Your own checks', 'Tests you set for a project. You add them on that project’s page.', flip('Your own checks', settings.checks.own, (own) => ({ checks: { own } }))),
         item('New projects', 'A new project of yours joins by itself. Copies of other people’s projects don’t.', flip('New projects', settings.follow_new, (follow) => ({ follow_new: follow })))),
       el('h3', null, 'When'), el('ul', { className: c('set') },
         item(often(settings.time) === 'every morning' ? 'Every morning' : 'Every day', 'If this computer is off then, it checks as soon as it is on again.', el('input', { type: 'time', value: settings.time, 'aria-label': 'Time', disabled: !can, onChange: (event) => { if (event.target.value) save({ time: event.target.value }) } }))),

@@ -2485,6 +2485,21 @@ async def daily_change_project(owner: str, name: str, body: daily_routes.Project
     return await _proxy("PUT", _daily_repo(owner, name), body.model_dump(exclude_unset=True))
 
 
+@plugin_api.put("/daily-check/projects/{owner}/{name}/own")
+async def daily_add_own(owner: str, name: str, body: daily_routes.OwnRequest) -> dict:
+    return await _proxy("PUT", _daily_repo(owner, name) + "/own", body.model_dump())
+
+
+@plugin_api.post("/daily-check/projects/{owner}/{name}/own/run")
+async def daily_run_own(owner: str, name: str) -> dict:
+    return await _proxy("POST", _daily_repo(owner, name) + "/own/run")
+
+
+@plugin_api.delete("/daily-check/projects/{owner}/{name}/own")
+async def daily_remove_own(owner: str, name: str) -> dict:
+    return await _proxy("DELETE", _daily_repo(owner, name) + "/own")
+
+
 @plugin_api.put("/daily-check/problems/{problem_id}/aside")
 async def daily_aside(problem_id: int, body: daily_routes.AsideRequest) -> dict:
     return await _proxy("PUT", _daily(f"/problems/{problem_id}/aside"), body.model_dump())

@@ -180,7 +180,7 @@ class FakeBoard:
     """Hermes's board as the daily check sees it. The real one is under test in ``test_daily_check_tasks.py``."""
 
     def __init__(self, clock: Clock) -> None:
-        self.clock, self.tasks, self.down = clock, {}, False
+        self.clock, self.tasks, self.down, self.places = clock, {}, False, []
 
     def _up(self) -> None:
         if self.down:
@@ -189,6 +189,9 @@ class FakeBoard:
     def bots(self) -> List[str]:
         self._up()
         return ["default", "octacon", "quan"]
+
+    def folders(self) -> List[str]:
+        return [str(place) for place in self.places]
 
     def make(self, *, title: str, body: str, key: str, by: str) -> str:
         self._up()

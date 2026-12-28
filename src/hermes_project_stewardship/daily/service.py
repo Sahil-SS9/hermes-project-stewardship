@@ -22,7 +22,7 @@ from ..bot_context import owner_home
 from ..events.notifications import DAILY_CHECK_KIND, GITHUB_PROJECT, NotificationEngine, _machine_zone
 from ..persistence.service import StewardshipService
 from ..persistence.store import Store, iso
-from . import rules, words
+from . import own, rules, words
 from .errors import DailyCheckError, NotThere
 from .github import GitHub, GitHubError
 from .store import CHECK_OF, DailyStore
@@ -41,7 +41,7 @@ CHANGE_SECONDS = 15  # how long a change to a task waits for another one; stoppi
 STOPS_EVERYTHING = frozenset({"missing", "signed_out", "limit"})
 NEEDS_A_PERSON = frozenset({"missing", "signed_out"})  # waiting doesn't help
 ITSELF = "itself"  # what an alert is about when the daily check doesn't work
-DEFAULTS: Dict[str, Any] = {"on": False, "time": "07:00", "wait_days": 3, "follow_new": True, "checks": {"builds": True, "replies": True},
+DEFAULTS: Dict[str, Any] = {"on": False, "time": "07:00", "wait_days": 3, "follow_new": True, "checks": {"builds": True, "replies": True, "own": True},
                             "tell": {"popup": True, "discord": True}}  # besides the app itself, which always shows it
 _HHMM = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 ASIDE_WORDS = {"quiet": "You put this aside. You hear about it again if it gets fixed and then breaks.", "week": "You put this aside for a week."}
@@ -101,6 +101,7 @@ class DailyCheck:
         self.zone = ZoneInfo(zone or _machine_zone())
         self._search: Dict[str, Any] = {"state": "idle"}
         self._search_lock = threading.Lock()
+        self._own_waiting: set[str] = set()  # the versions of own checks that somebody asked for
 
     def now(self) -> datetime:
         return self.store._clock()
@@ -341,6 +342,95 @@ class DailyCheck:
             raise DailyCheckError("this problem is over")
         return problem
 
+    # ---- a project's own check ----------------------------------------------- #
+
+    def own_hint(self, repo: str) -> Dict[str, str]:
+        """What to propose for a project without an own check: its folder, if Hermes knows it, and its usual test command."""
+        project = self._project(repo)
+        return {"folder": own.folder_for(repo, self.board.folders()) or "", "command": own.TESTS.get(project.get("language") or "", "")}
+
+    def add_own(self, repo: str, folder: str, command: str, *, actor: str) -> None:
+        """Allow one command for one project, and run it now, so that a mistake in it shows right away."""
+        self._project(repo)
+        check = own.read(repo, folder, command)
+        self.remove_own(repo, actor=actor, quiet=True)
+        self.db.save_own(repo, check, actor=actor)
+        self.store.audit(actor=actor, interface="daily_check", action="daily_check.own_added", subject=repo, detail=check)
+        self.run_own(repo)
+
+    def remove_own(self, repo: str, *, actor: str, quiet: bool = False) -> None:
+        if repo not in self.db.own_checks():
+            return
+        self.db.drop_own(repo)
+        self._follow_settings()
+        self.db.no_fix(f"{repo}|own", self.today().isoformat())
+        if not quiet:
+            self.store.audit(actor=actor, interface="daily_check", action="daily_check.own_removed", subject=repo)
+
+    def run_own(self, repo: str) -> bool:
+        """Run it in the background as soon as it is its turn. False when it is waiting or running already."""
+        check = self.db.own_checks().get(repo)
+        if check is None:
+            raise NotThere("this project has no check of its own")
+        version = check["version"]
+        with self._search_lock:
+            if version in self._own_waiting or self._own_runs(check):
+                return False
+            self._own_waiting.add(version)
+
+        def work() -> None:
+            try:
+                self._run_one_own(version)
+            except Exception:
+                logger.exception("A project's own check stopped")
+            finally:
+                self._own_waiting.discard(version)
+                self.store.close_thread()
+
+        threading.Thread(target=work, name="daily-check-own", daemon=True).start()
+        return True
+
+    def _run_one_own(self, version: str, *, daily: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """Run one own check when it is its turn: one command at a time, whichever process of Hermes starts it.
+
+        ``version`` says which one. When it was removed or replaced meanwhile, it does not run; a new one has its own request.
+        ``daily`` is when the daily round began: that one also wants the check to be switched on, and leaves out what ran
+        since. Returns nothing when nothing was run.
+        """
+        with own.turn(self.store.db_path) as run:
+            check = next((one for one in self.db.own_checks().values() if one["version"] == version), None)
+            project = check and self.db.project(check["repo"])
+            if check is None or project is None:
+                return None
+            settings = self.settings()
+            if daily and ((check["last_at"] or "") >= daily or not (settings["on"] and project["watched"] and self._wants(project, settings, "own"))):
+                return None
+            self.db.own_starts(version, at=_iso(self.now()))
+            return self._own_result(check, run(check))
+
+    def own_busy(self, repo: str) -> bool:
+        """Whether it runs or waits for its turn."""
+        check = self.db.own_checks().get(repo)
+        return check is not None and (check["version"] in self._own_waiting or self._own_runs(check))
+
+    def _own_runs(self, check: Dict[str, Any]) -> bool:
+        """Whether it runs right now, in whichever process of Hermes. The mark alone may be from one that died."""
+        return bool(check["started_at"]) and own.busy(self.store.db_path)
+
+    def _own_result(self, check: Dict[str, Any], result: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Keep how a run went. ``new`` is the problem's key when it fails and that is new. Only a pass closes the problem."""
+        day, at = self.today().isoformat(), _iso(self.now())
+        repo = self.db.own_ran(check["version"], result, at=at)
+        if repo is None:
+            return None  # removed or replaced while it ran
+        key = f"{repo}|own"
+        known = self.db.problems("key=? AND (closed_day IS NULL OR returns=1)", (key,))
+        before = next((one for one in known if one["facts"]["version"] == check["version"]), None)  # another command is another problem
+        if result["ok"] and before:
+            self._close(before, day, "passed")
+        new = result["ok"] is False and self.db.save_problem(key, rules.own_problem(repo, check, result["lines"], at, before)[key], day=day)
+        return {**result, "repo": repo, "command": check["command"], "new": key if new else None}
+
     # ---- the check ---------------------------------------------------------- #
 
     def begin(self) -> bool:
@@ -411,6 +501,7 @@ class DailyCheck:
         progress(0, "")
         untested = (self._look_back if first else self._look_now)(day, projects, settings, progress, lease)
         looked = self._cover(projects, settings)
+        untested += self._run_own_checks(day.isoformat(), lambda label: progress(len(projects), label), tell=not first)
         lease.confirm()
         self.db.finish_day(day.isoformat(), projects=looked, untested=untested)
         self.alerts.resolve_about(DAILY_CHECK_KIND, ITSELF, note="It works again.")
@@ -450,6 +541,23 @@ class DailyCheck:
     def wanted(self, project: Dict[str, Any], settings: Dict[str, Any]) -> List[str]:
         """The checks that have something to look at in this project."""
         return [check for check in settings["checks"] if self._wants(project, settings, check)]
+
+    def _run_own_checks(self, day: str, step: Callable[[str], None], *, tell: bool) -> List[Dict[str, Any]]:
+        """Every project's own check, one after another. Returns those that could not run."""
+        begun, stuck, news = _iso(self.now()), [], []
+        for repo, check in self.db.own_checks().items():
+            step(words.project_name(repo))
+            ran = self._run_one_own(check["version"], daily=begun)
+            if ran and ran["new"]:
+                news.append(ran["new"])
+            if ran and ran["ok"] is None:
+                stuck.append({"repo": ran["repo"], "why": "own", "workflow": own.shown(ran["command"]), "newest": _iso(self.now()), "runs": 0, "url": None, "trouble": ran["trouble"]})
+        news += [problem["key"] for problem in self.db.wake(day, own=True)]
+        if tell:
+            still = self.db.open_now()
+            self._tell(still[key] for key in news if key in still)
+            self._look_at_tasks([problem for key, problem in still.items() if problem["kind"] == "own" and key not in news], day)
+        return stuck
 
     @staticmethod
     def _wants(project: Dict[str, Any], settings: Dict[str, Any], check: str) -> bool:
@@ -492,7 +600,7 @@ class DailyCheck:
         today = day.isoformat()
         for key, problem in before.items():
             repo, parts, why = problem["repo"], problem["facts"].get("parts") or [], "passed"
-            if key in found or repo in unread or problem["aside"] == "never":
+            if key in found or repo in unread or problem["aside"] == "never" or problem["kind"] == "own":
                 continue
             if problem["kind"] == "account":
                 if private & unread:
@@ -505,11 +613,11 @@ class DailyCheck:
             self._close(problem, today, why)
         new = [key for key, problem in found.items() if self.db.save_problem(key, problem, day=today)]
         self.db.keep_builds({repo: reading["names"] for repo, reading in readings.items()})
-        news = list(dict.fromkeys(new + [problem["key"] for problem in self.db.wake(today)]))
+        news = list(dict.fromkeys(new + [problem["key"] for problem in self.db.wake(today, own=False)]))
         still = self.db.open_now()
         self._tell(still[key] for key in news if key in still)  # somebody may have switched one off this very second
         # Only what was really looked at today: an answer may be on GitHub already in a project that could not be read.
-        self._look_at_tasks([problem for key, problem in still.items() if key not in news and problem["repo"] not in unread], today)
+        self._look_at_tasks([problem for key, problem in still.items() if key not in news and problem["repo"] not in unread and problem["kind"] != "own"], today)
         return untested
 
     @staticmethod

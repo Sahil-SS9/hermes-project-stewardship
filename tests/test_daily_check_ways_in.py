@@ -21,6 +21,7 @@ from hermes_project_stewardship.kanban import ReferenceKanbanAdapter
 from hermes_project_stewardship.persistence.store import Store
 
 from .daily_fakes import FakeGitHub, ago, daily
+from .test_owner_q2_trusted_decisions import BASE as APP, _load_plugin
 
 BASE = "/stewardship/v1/daily-check"
 
@@ -150,9 +151,9 @@ def test_a_text_from_github_becomes_plain(text, plain):
 
 # ---- the API --------------------------------------------------------------------- #
 
-def client(tmp_path, gh, *, capabilities=frozenset({"project_archive"})):
+def client(tmp_path, gh, *, capabilities=frozenset({"project_archive"}), person=True):
     store = Store(tmp_path / "app.db")
-    app = create_app(store, auth_token="t", auth_principal="owner", capabilities=capabilities, kanban_adapter=ReferenceKanbanAdapter(store))
+    app = create_app(store, auth_token="t", auth_principal="owner", auth_principal_is_human=person, capabilities=capabilities, kanban_adapter=ReferenceKanbanAdapter(store))
     app.state.daily_check.github = GitHub(gh, lambda _: "")
     return TestClient(app, headers={"authorization": "Bearer t"}), app.state.daily_check
 
@@ -186,17 +187,40 @@ def test_from_nothing_to_the_first_page(tmp_path):
     assert api.get(BASE, params={"day": "yesterday"}).status_code == 422 and api.get(BASE, params={"day": "2001-01-01"}).status_code == 404
 
 
-def test_everything_that_changes_something_needs_the_permission(tmp_path):
-    api, _ = client(tmp_path, FakeGitHub(), capabilities=frozenset())
+@pytest.mark.parametrize("who", [{"capabilities": frozenset()}, {"person": False}])
+def test_only_a_person_with_the_permission_changes_something(tmp_path, who):
+    """A bot that may do that elsewhere only reads here: watching a project again or bringing a problem back can start a command too."""
+    api, _ = client(tmp_path, FakeGitHub(), **who)
     assert api.get(BASE).json()["can_write"] is False
     asked = [("post", "/find", None), ("post", "/start", {"projects": ["a/b"]}), ("post", "/run", None), ("patch", "/settings", {"on": False}),
              ("put", "/projects/a/b", {"watched": True}), ("put", "/problems/1/aside", {"how": "quiet"}), ("delete", "/problems/1/aside", None),
+             ("put", "/projects/a/b/own", {"folder": "/x", "command": "make"}), ("post", "/projects/a/b/own/run", None), ("delete", "/projects/a/b/own", None),
              ("post", "/problems/1/task", None), ("put", "/problems/1/task", {"bot": None}), ("post", "/problems/1/task/close", None), ("delete", "/problems/1/task", None)]
     for method, path, body in asked:
         answer = getattr(api, method)(f"{BASE}{path}", **({"json": body} if body is not None else {}))
         assert answer.status_code == 403, path
     writes = [(method, path) for path, methods in api.app.openapi()["paths"].items() if "/daily-check" in path for method in methods if method != "get"]
     assert len(writes) == len(asked), "a new write route belongs in the list above"
+
+
+def test_the_signed_in_user_of_the_app_is_a_person_without_any_setting(tmp_path, monkeypatch):
+    """The backend exactly as Hermes loads it. With a test's own composition this looked fine while the app was locked."""
+    module, _, app = _load_plugin(tmp_path, monkeypatch, env_token=False)
+    gh, base = FakeGitHub(), f"{APP}/daily-check"
+    gh.run(gh.repo("shop", pushed=ago(-3650)), "CI", ago(-1), "failure")
+    check = module._app.state.daily_check
+    check.github = GitHub(gh, lambda _: "")
+    check.find_now()
+    assert app.get(base).json()["can_write"] is True
+    assert app.patch(f"{base}/settings", json={"wait_days": 4}).status_code == 200
+    assert app.put(f"{base}/projects/me/shop/own", json={"folder": str(tmp_path), "command": "make"}).status_code == 422, "it is only the wrong folder"
+    assert app.post(f"{base}/start", json={"projects": ["me/shop"]}).json() == {"started": True}
+    wait_for(check, lambda: app.get(base).json()["looked"] and check.store.mutex_holder("daily-check") is None)
+    assert app.post(f"{base}/run").json() == {"started": True}
+    wait_for(check, lambda: check.store.mutex_holder("daily-check") is None)
+    direct = TestClient(module._app, headers={"authorization": f"Bearer {module._rpc_token}"})
+    refused = direct.post(f"{BASE}/run")
+    assert refused.status_code == 403 and "signed-in person" in refused.text, "the same credential without the app's word for the user"
 
 
 def test_the_app_lets_every_address_of_the_daily_check_through(tmp_path, monkeypatch):
@@ -334,10 +358,11 @@ def test_going_back_a_version_leaves_no_trace(tmp_path):
 
     store = Store(tmp_path / "app.db")
     DailyStore(store).save_settings({"on": True}, actor="owner")
-    newest = max(MIGRATIONS, key=lambda migration: migration.version)
+    ours = [migration for migration in MIGRATIONS if "daily check" in migration.name]
     store.close()
     with sqlite3.connect(tmp_path / "app.db") as conn:
-        conn.executescript(newest.downgrade_sql)
+        for migration in sorted(ours, key=lambda migration: -migration.version):
+            conn.executescript(migration.downgrade_sql)
         left = [row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE name LIKE '%daily%'")]
         assert left == [] and conn.execute("SELECT COUNT(*) FROM dockyard_app_settings").fetchone()[0] == 0
 

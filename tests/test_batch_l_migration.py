@@ -27,7 +27,7 @@ NEW_TABLES = (
     "goal_tasks", "goal_checks", "goal_check_evaluations", "roadmap_unplaced",
     "ladder_waivers",
     # Later lanes; an upgrade from before the ladder brings them too.
-    "daily_projects", "daily_problems", "daily_facts", "daily_told", "daily_runs",
+    "daily_projects", "daily_problems", "daily_facts", "daily_told", "daily_runs", "daily_own_checks",
 )
 NEW_INDEXES = (
     "idx_project_goals_objective",

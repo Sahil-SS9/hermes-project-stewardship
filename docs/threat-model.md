@@ -90,6 +90,37 @@ either: a process that replaces its inherited environment and leaves the
 process group, or on Windows one whose parent has already exited, can
 outlive it.
 
+### A project's own check in the daily check
+
+A person can let one command run every day for a project they watch, for
+example its tests. It goes through the same runner, with these differences:
+
+- only a signed-in person can add or start one, and because almost any other
+  change can lead to one (watching a project again, putting a problem back),
+  only a person can change anything in the daily check. A person is whoever
+  Hermes signed in to the app, vouched for by its backend as for approvals,
+  or a credential the server's configuration calls a person's. An agent's
+  credential can read, and gets a 403 for every write;
+- the folder must be a git copy of that very project (its remote is
+  compared), and the command must start with a tool from the shipped list;
+- it finds the tools the person's own terminal finds: the project's own
+  environment first (`.venv`, `node_modules/.bin`), then the PATH. The fixed
+  trusted PATH stays the rule for every command a project's settings or an
+  agent can choose. The project's code runs either way, which is why the
+  dialog says to allow it only for projects you trust;
+- its environment holds HOME, USER, LANG and CI, and none of the keys in
+  Hermes's own environment. Files under HOME can be read, as in a terminal;
+- ten minutes at most, and one at a time, whichever process of Hermes starts
+  it. A small process of its own has the command and a lock of the operating
+  system, which also lasts while the computer sleeps. When Hermes ends,
+  however suddenly, that process stops the command first (as at the deadline,
+  see above), and only then the next one can start. It has none of Hermes's
+  keys either. What was removed or replaced while it waited does not run, and
+  the folder is compared with the project again before every run. A new name
+  on GitHub does not change what a folder was allowed for;
+- what it prints is shown as text, cut to a few lines, and quoted as
+  information in a task for a bot.
+
 ## 5. Approval integrity
 
 - Gateway approvals check stored per-(project, platform, sender) grants.

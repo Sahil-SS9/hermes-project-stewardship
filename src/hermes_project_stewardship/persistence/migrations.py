@@ -16,7 +16,7 @@ from typing import List
 # with a new version instead. Batch R2 owns v35. Batch E owns v36. Checks
 # round 1: project memory v38, chat links v39, Discord alerts v40. Archive
 # follow-up (11/10): v41. Batch L (delivery ladder): v42; waivers: v43.
-SCHEMA_VERSION = 44
+SCHEMA_VERSION = 45
 
 
 @dataclass(frozen=True)
@@ -2187,4 +2187,33 @@ MIGRATIONS.append(Migration(
         DROP TABLE IF EXISTS daily_projects;
         DELETE FROM dockyard_app_settings WHERE key='daily_check';
         """,
+))
+
+
+# v45 (owner decision 27/12/2026: "Your own checks"). One command a person
+# allowed for one watched project, run in the project's folder on this computer
+# with the daily check. copy_of is what the project was called when the folder
+# was allowed; the copy keeps that name when GitHub gets a new one. started_at
+# marks the one that runs now, last_at and last_good are about its runs, and
+# trouble says why it could not run at all.
+MIGRATIONS.append(Migration(
+    version=45,
+    name="daily check: a project's own check",
+    upgrade_sql="""
+        CREATE TABLE IF NOT EXISTS daily_own_checks (
+            repo         TEXT PRIMARY KEY,
+            folder       TEXT NOT NULL,
+            copy_of      TEXT NOT NULL,
+            command_json TEXT NOT NULL,
+            version      TEXT NOT NULL,
+            added_by     TEXT NOT NULL,
+            added_at     TEXT NOT NULL,
+            started_at   TEXT,
+            last_at      TEXT,
+            last_ok      INTEGER CHECK (last_ok IN (0,1)),
+            last_good    TEXT,
+            trouble      TEXT
+        );
+        """,
+    downgrade_sql="DROP TABLE IF EXISTS daily_own_checks;",
 ))

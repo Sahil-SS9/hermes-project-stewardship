@@ -3817,8 +3817,18 @@ def create_app(
 
     daily_check = DailyCheck(store, zone=notification_engine.zone_name)
     app.state.daily_check = daily_check
+
+    def _signed_in_person(capability: str) -> str:
+        """Bots only read here: almost every change can lead to a project's own check, a command on this computer."""
+        principal = _membership_authority(capability)
+        # Never what the request says about itself: the server's composition knows that this credential is a person's, or
+        # the app's own backend vouches for the user Hermes signed in, as it does for approvals.
+        if not (auth_principal_is_human or acting_actor()):
+            raise HTTPException(403, "only a signed-in person can change the daily check")
+        return principal
+
     _install_daily_routes(
-        router, daily_check, authority=_membership_authority,
+        router, daily_check, authority=_signed_in_person,
         # This process runs as long as the app does, so it may keep the time.
         on_change=lambda: keep_time(daily_check) if daily_check.settings()["on"] else None)
     keep_time_when_on(store.db_path, lambda: daily_check)  # it is on already, or the terminal switches it on later

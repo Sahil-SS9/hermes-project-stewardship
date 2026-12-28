@@ -108,7 +108,7 @@ _daily_fixtures_spec = _il.spec_from_file_location(
     "_daily_fixtures", Path(__file__).resolve().parent / "_daily_fixtures.py")
 _daily_fixtures = _il.module_from_spec(_daily_fixtures_spec)
 _daily_fixtures_spec.loader.exec_module(_daily_fixtures)  # noqa: E402 (file-path load after env setup)
-_daily_github = _daily_fixtures.stand_in(plugin_api._app.state.daily_check)
+_daily_github = _daily_fixtures.stand_in(plugin_api._app.state.daily_check, root)
 plugin_api._client = plugin_api.httpx.AsyncClient(
     transport=plugin_api.httpx.ASGITransport(app=plugin_api._app), base_url="http://dockyard.test")
 app = FastAPI()
@@ -149,10 +149,12 @@ def change_daily_fixture(what: str):
         _daily_github.run("me/weather", "CI", now, "failure")
     elif what == "forgotten":  # nothing of it is left for the test files that come after
         with store.tx() as cx:
-            for table in ("daily_projects", "daily_problems", "daily_facts", "daily_told", "daily_runs"):
+            for table in ("daily_projects", "daily_problems", "daily_facts", "daily_told", "daily_runs", "daily_own_checks"):
                 cx.execute(f"DELETE FROM {table}")
             cx.execute("DELETE FROM notifications WHERE kind='daily_check'")
             cx.execute("DELETE FROM dockyard_app_settings WHERE key='daily_check'")
+    elif what == "shop-tests-pass":
+        (root / "copies" / "shop" / "ok").touch()
     elif what == "weather-fixed":
         _daily_github.run("me/weather", "CI", now)
     elif what == "a-day-later":  # for what is over: it closed the day before

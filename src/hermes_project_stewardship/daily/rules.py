@@ -145,6 +145,12 @@ def problems(repo: str, builds: Optional[Dict[str, Any]], waiting: Optional[List
     return found
 
 
+def own_problem(repo: str, check: Dict[str, Any], lines: List[str], at: str, before: Optional[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    """The project's own check fails: since its first failure in a row."""
+    return {f"{repo}|own": {"kind": "own", "repo": repo, "since": before["since"] if before else at,
+                            "facts": {"command": check["command"], "version": check["version"], "folder": check["folder"], "newest": at, "last_good": check.get("last_good"), "lines": lines}}}
+
+
 def account_problem(account: Optional[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
     if account is None:
         return {}

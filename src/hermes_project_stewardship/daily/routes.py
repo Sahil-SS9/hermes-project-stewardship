@@ -1,7 +1,7 @@
 """The daily check's routes. In their own module, like the Roadmap's, so ``api/server.py`` carries one call.
 
-Reads need no permission, like every other GET. Every write needs the one that archiving a project needs: it changes
-what the app watches and shows, never a project's own work.
+Reads need no permission, like every other GET. Every write needs the one that archiving a project needs, and a person:
+a project's own check runs a command on this computer, and almost every change here can lead to one.
 """
 from __future__ import annotations
 
@@ -39,10 +39,16 @@ class ProjectRequest(_Strict):
     watched: Optional[bool] = None
     builds: Optional[bool] = None
     replies: Optional[bool] = None
+    own: Optional[bool] = None
 
 
 class AsideRequest(_Strict):
     how: Literal["quiet", "week", "never"]
+
+
+class OwnRequest(_Strict):
+    folder: str = Field(min_length=1, max_length=1000)
+    command: str = Field(min_length=1, max_length=500)
 
 
 class TaskRequest(_Strict):
@@ -50,7 +56,11 @@ class TaskRequest(_Strict):
 
 
 def install(router: APIRouter, check: DailyCheck, *, authority: Callable[[str], str], on_change: Callable[[], None] = lambda: None) -> None:
-    """Register the routes. ``on_change`` runs after the check was switched on, so the caller can start its timer."""
+    """Register the routes.
+
+    ``authority`` answers who asks, and refuses who may not change anything here. ``on_change`` runs after the check was
+    switched on, so the caller can start its timer.
+    """
     view = View(check)
 
     def answered(call: Callable[[], Any]) -> Any:
@@ -110,13 +120,30 @@ def install(router: APIRouter, check: DailyCheck, *, authority: Callable[[str], 
     def daily_watch(owner: str, name: str, body: ProjectRequest):
         actor = authority(WRITE_CAPABILITY)
         repo = f"{owner}/{name}"
-        for one in ("builds", "replies"):
+        for one in ("builds", "replies", "own"):
             wanted = getattr(body, one)
             if wanted is not None:
                 answered(lambda one=one, wanted=wanted: check.switch(repo, one, wanted, actor=actor))
         if body.watched is not None:
             answered(lambda: check.watch(repo, bool(body.watched), actor=actor))
         return answered(lambda: view.project(repo))
+
+    @router.put("/daily-check/projects/{owner}/{name}/own")
+    def daily_add_own(owner: str, name: str, body: OwnRequest):
+        actor = authority(WRITE_CAPABILITY)
+        answered(lambda: check.add_own(f"{owner}/{name}", body.folder, body.command, actor=actor))
+        return answered(lambda: view.project(f"{owner}/{name}"))
+
+    @router.post("/daily-check/projects/{owner}/{name}/own/run")
+    def daily_run_own(owner: str, name: str):
+        authority(WRITE_CAPABILITY)
+        return {"started": answered(lambda: check.run_own(f"{owner}/{name}"))}
+
+    @router.delete("/daily-check/projects/{owner}/{name}/own")
+    def daily_remove_own(owner: str, name: str):
+        actor = authority(WRITE_CAPABILITY)
+        check.remove_own(f"{owner}/{name}", actor=actor)
+        return answered(lambda: view.project(f"{owner}/{name}"))
 
     @router.put("/daily-check/problems/{problem_id}/aside")
     def daily_aside(problem_id: int, body: AsideRequest):

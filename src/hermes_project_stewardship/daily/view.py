@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional
 
 from . import rules, words
 from .errors import DailyCheckError, NotThere
+from .own import shown
 from .service import ASIDE_WORDS, LOOK_BACK_DAYS, DailyCheck
 
 
@@ -28,6 +29,10 @@ def _story(problem: Dict[str, Any], calendar: words.Calendar, looked_back: bool)
             steps.append((part["fix"]["at"], f"The same build passed {where}", False))
         if part["newest"] != part["since"] and calendar.day(part["newest"]) <= calendar.today:
             steps.append((part["newest"], "Newest run, failed again", True))
+    elif problem["kind"] == "own":
+        facts = problem["facts"]
+        steps = [(facts["last_good"], "Last run that passed", False)] if facts.get("last_good") else []
+        steps += [(problem["since"], "First run that failed", True)] + ([(facts["newest"], "Newest run, failed again", True)] if facts["newest"] != problem["since"] else [])
     if not steps:
         return []
     rows = [{"at": calendar.day(moment).isoformat(), "when": calendar.short(moment), "text": text, "bad": bad, "order": moment} for moment, text, bad in steps]
@@ -40,6 +45,9 @@ def _story(problem: Dict[str, Any], calendar: words.Calendar, looked_back: bool)
 
 def _details(problem: Dict[str, Any], calendar: words.Calendar) -> List[Dict[str, Any]]:
     """What goes wrong, build by build."""
+    if problem["kind"] == "own":
+        facts = problem["facts"]
+        return [{"name": words.name(shown(facts["command"])), "text": f"It runs in {facts['folder']}.", "lines": facts.get("lines") or [], "url": None}]
     if problem["kind"] != "build":
         return []
     out = []
@@ -73,7 +81,7 @@ class View:
         if fixed:
             return shown
         if now and problem["aside"]:
-            stopped = "checking for replies" if problem["kind"] == "reply" else "checking builds"
+            stopped = {"reply": "checking for replies", "own": "running your own check"}.get(problem["kind"], "checking builds")
             shown["aside_text"] = ASIDE_WORDS.get(problem["aside"], f"You stopped {stopped} in this project.")
         if problem["kind"] == "reply":
             shown["about"] = [{"number": part["number"], "title": words.name(part["title"], 200), "url": words.github_link(part["url"]), "by": words.name(part["by"], 40),
@@ -145,7 +153,7 @@ class View:
         fixed = self.db.closed_on(shown.isoformat())
         failing = {row["repo"] for row in rows if row["kind"] == "build"}
         refused = any(row["kind"] == "account" for row in rows)
-        unsure = [entry for entry in (self._untested(last) if now else record["untested"]) if entry["repo"] not in failing and not (refused and entry["why"] == "billing")]
+        unsure = [entry for entry in (self._untested(last) if now else record["untested"]) if entry["why"] == "own" or entry["repo"] not in failing and not (refused and entry["why"] == "billing")]
 
         def items(some: List[Dict[str, Any]], tag: Optional[str] = None, *, done: bool = False) -> List[Dict[str, Any]]:
             return [self._problem(row, calendar, now=now, looked_back=looked_back, tag=tag, fixed=done) for row in some]
@@ -181,11 +189,14 @@ class View:
         return [{"day": day.isoformat(), "name": "Today" if day == today else words.Calendar.full(day), "state": None, "looked": False, "new": 0, "reminders": 0, "open": 0, **kept.get(day.isoformat(), {})} for day in days]
 
     def _untested(self, last: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """What nobody could check, as far as it still matters, for the projects on today's list."""
+        """What nobody could check, as far as it still matters, for the projects on today's list. A project's own check
+        says so by itself: it may have run again since."""
         settings, projects = self.check.settings(), self.db.projects(watched=True)
         wanted = {project["repo"]: self.check.wanted(project, settings) for project in projects}
-        new = [project["repo"] for project in projects if set(wanted[project["repo"]]) - set(project["looked"])]
-        entries = [entry for entry in (last["untested"] if last else []) if entry["repo"] not in new and ("builds" in wanted.get(entry["repo"], []) or wanted.get(entry["repo"]) and not entry["workflow"])]
+        new = [project["repo"] for project in projects if set(wanted[project["repo"]]) - {"own"} - set(project["looked"])]
+        entries = [entry for entry in (last["untested"] if last else []) if entry["repo"] not in new and entry["why"] != "own" and ("builds" in wanted.get(entry["repo"], []) or wanted.get(entry["repo"]) and not entry["workflow"])]
+        entries += [{"repo": repo, "why": "own", "workflow": shown(one["command"]), "trouble": one["trouble"]} for repo, one in self.db.own_checks().items()
+                    if one["trouble"] and "own" in wanted.get(repo, [])]
         return entries + [{"repo": repo, "why": "new", "workflow": ""} for repo in new]
 
     # ---- projects ---------------------------------------------------------- #
@@ -212,7 +223,7 @@ class View:
             return wrong or ("Not checked yet" if check not in project["looked"] else "Couldn’t check" if whys & unknown else fine)
 
         builds = says("builds", f"{failing} of {words.plural(max(total, failing), 'build')} {'fails' if max(total, failing) == 1 else 'fail'}" if failing else None,
-                      whys - {"new"}, "Its build passes" if total == 1 else f"All {total} builds pass" if total else "No run lately")
+                      whys - {"new", "own"}, "Its build passes" if total == 1 else f"All {total} builds pass" if total else "No run lately")
         replies = says("replies", f"{words.plural(waiting, 'person', 'people')} waiting" if waiting else None, {"unread", "gone"}, "Nobody waiting")
         return {"builds": builds if project.get("has_builds") else "No builds", "builds_bad": bool(failing), "waiting": replies, "waiting_bad": bool(waiting)}
 
@@ -253,6 +264,15 @@ class View:
         rows.sort(key=lambda row: not row["wrong"])
         return {"projects": rows, "search": dict(self.check._search), "settings": self.check.settings()}
 
+    def _own(self, project: Dict[str, Any], calendar: words.Calendar) -> Dict[str, Any]:
+        """The project's own check, or what to propose for one."""
+        repo = project["repo"]
+        own = self.db.own_checks().get(repo)
+        if own is None:
+            return {"set": False, "running": False, **self.check.own_hint(repo)}
+        text = own["trouble"] or ("It hasn’t run yet." if own["last_at"] is None else f"It {'passed' if own['last_ok'] else 'failed'} on {calendar.date(own['last_at'])} at {calendar.clock(own['last_at'])}.")
+        return {"set": True, "folder": own["folder"], "command": words.name(shown(own["command"]), 200), "running": self.check.own_busy(repo), "text": text, "off": self._off(project).get("own")}
+
     def project(self, repo: str) -> Dict[str, Any]:
         project = self.db.project(repo)
         if project is None:
@@ -265,7 +285,7 @@ class View:
         entries = [entry for entry in self._untested(last) if entry["repo"] == repo]
         return {
             "repo": repo, "name": words.project_name(repo), "about": words.name(project.get("about"), 300) or None, "url": words.github_link(f"https://github.com/{repo}"),
-            "watched": project["watched"], "skip": project["skip"], "off": self._off(project), "language": project.get("language"), "has_builds": bool(project.get("has_builds")),
+            "watched": project["watched"], "skip": project["skip"], "off": self._off(project), "own": self._own(project, calendar), "language": project.get("language"), "has_builds": bool(project.get("has_builds")),
             "builds_named": [words.name(build) for build in project.get("builds") or []], "strip": self._bad_days(repo, days),
             "problems": [self._problem(row, calendar, now=True, looked_back=set()) for row in mine], "bots": self._bots(), "state": self._state(project, entries, last, calendar),
             **self._words(project, mine, {entry["why"] for entry in entries})}

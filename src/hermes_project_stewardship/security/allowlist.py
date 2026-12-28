@@ -420,7 +420,14 @@ def run_allowlisted(
     allowlist: FrozenSet[str],
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
     env_extra: Optional[Dict[str, str]] = None,
+    search_path: Optional[str] = None,
 ) -> CommandResult:
+    """Run one command under the rules above.
+
+    ``search_path`` replaces the fixed trusted PATH. Only a check that a person
+    added by hand passes it (daily/own.py): never a value that came from a
+    project's settings, a bot or the network.
+    """
     if not command or not isinstance(command, list):
         raise CommandNotPermitted("command must be a non-empty argv list")
     requested = str(command[0])
@@ -443,7 +450,7 @@ def run_allowlisted(
             f"executable '{exe}' is not on this project's allowlist "
             f"(sorted: {sorted(allowlist)})"
         )
-    env = {"PATH": _trusted_path(cwd), "LC_ALL": "C"}
+    env = {"PATH": search_path or _trusted_path(cwd), "LC_ALL": "C"}
     if _IS_WINDOWS:
         for key in ("SYSTEMROOT", "WINDIR", "TEMP", "TMP", "PATHEXT"):
             value = os.environ.get(key)
@@ -462,10 +469,12 @@ def run_allowlisted(
     # Resolve only from the same restricted PATH passed to the child. This
     # prevents caller-PATH shadowing and keeps the allowlist tied to trusted bins.
     exe_path = shutil.which(exe, path=env["PATH"])
-    argv = [exe_path] + [str(c) for c in command[1:]] if exe_path else [str(c) for c in command]
+    argv = [exe_path or exe, *(str(c) for c in command[1:])]
     started = time.monotonic()
     deadline = started + timeout_seconds
     try:
+        if exe_path is None:  # Windows would go on looking in the steward's own PATH and folder
+            raise FileNotFoundError(exe)
         proc = subprocess.Popen(
             argv,
             cwd=str(cwd),

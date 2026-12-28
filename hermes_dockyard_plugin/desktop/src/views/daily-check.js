@@ -2,6 +2,7 @@
 // node hermes_dockyard_plugin/desktop/build.mjs to regenerate plugin.js.
 //
 // The Daily check tab (approved by Sahil 27/12/2026): which screen is open, and the data it shows.
+import { Fragment } from '../runtime/react.js'
 import { useEffect } from '../runtime/react.js'
 import { useRef } from '../runtime/react.js'
 import { useState } from '../runtime/react.js'
@@ -9,7 +10,7 @@ import { api, emitToast } from '../runtime/context.js'
 import { ErrorState, LoadingState } from '../lib/ui.js'
 import { c, el, reason, TextLink } from './daily-check-bits.js'
 import { Going, Today } from './daily-check-today.js'
-import { Project, Projects, Settings, Start } from './daily-check-setup.js'
+import { OwnDialog, Project, Projects, Settings, Start } from './daily-check-setup.js'
 
 const NARROW = 1000 // the width at which the list and the opened problem become two steps (daily-check-css.js)
 
@@ -24,6 +25,7 @@ export function DailyCheckView({ problem: wanted = null, onOpenSettings, onLeave
 
   const [page, setPage] = useState(null)
   const [error, setError] = useState(null)
+  const [adding, setAdding] = useState(null) // the project that gets a check of its own
   const [version, setVersion] = useState(0)
   const reload = () => setVersion((n) => n + 1)
   // `ask` is a problem somebody came for: the server says what became of it when it is not in the list any more.
@@ -56,12 +58,14 @@ export function DailyCheckView({ problem: wanted = null, onOpenSettings, onLeave
   const begun = () => { setTrail([{ screen: 'today', first: !page.looked }]); setPage({ ...page, on: true, running: page.running ?? { done: 0, total: 0, label: '' } }); reload() }
   const content = !page ? (error ? el(ErrorState, { error, onRetry: reload }) : el(LoadingState, {}))
     : here.screen === 'projects' ? el(Projects, { onBack: back, go })
-      : here.screen === 'project' ? el(Project, { key: here.repo, repo: here.repo, onBack: back, onProblem: (id) => go({ screen: 'today', problem: id, ask: id, opened: true }) })
+      : here.screen === 'project' ? el(Project, { key: here.repo, repo: here.repo, time: page.settings.time, onBack: back, onAddOwn: setAdding, onProblem: (id) => go({ screen: 'today', problem: id, ask: id, opened: true }) })
         : here.screen === 'settings' ? el(Settings, { page, reload, onBack: back, go, onOpenSettings })
           : here.screen === 'start' || (!page.on && !page.looked) ? el(Start, { page, onBack: back, onBegun: begun, onLeave })
             : !page.looked ? el(Going, { page, reload })
               : el(Today, { page, here, adjust, go, reload })
   // What is on screen stays, but nobody should take it for the newest.
   const stale = page && error ? el('p', { className: c('notice'), role: 'alert' }, el('span', null, `This couldn’t be read just now, so it may be out of date. ${reason(error)}`), el(TextLink, { action: 'daily-reload', onClick: reload }, 'Try again')) : null
-  return el('div', { className: 'dy-dc', ref: root, 'data-daily-check': here.screen }, stale, content)
+  // The dialog stands beside the tab: inside, it would be placed against the tab's own box and not the window.
+  return el(Fragment, null, el('div', { className: 'dy-dc', ref: root, 'data-daily-check': here.screen }, stale, content),
+    adding ? el(OwnDialog, { project: adding.project, time: page.settings.time, onClose: () => setAdding(null), onAdded: () => { setAdding(null); adding.done(); reload() } }) : null)
 }

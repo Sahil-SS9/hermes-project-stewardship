@@ -49,6 +49,7 @@ Upgrading from 0.3.0? Export a backup first and read the [upgrade notes](CHANGEL
 - **Projects:** each project has Overview, Vision (goals and objectives, with their evidence), Planning, Kanban, Workflows, Activity, Content, Reports, Memory and Settings.
 - **Roadmap** across all your projects, and a **Backlog** with bulk import, bulk reassignment and in-place edits.
 - **Approval Inbox:** every decision waiting on you, with the evidence behind it.
+- **Daily check:** once a day it looks at every GitHub project you watch and tells you only what changed: a build that fails, somebody who is waiting for your answer, or a test of your own that fails. One press makes a task, which waits until you give it to a bot. No AI. [How it works](docs/guides/daily-check.md)
 - **Notifications** with pop-ups, plus optional **Discord alerts** through the Discord bot your Hermes already runs.
 - A project switcher that remembers your last choice and keeps your archived projects, nine themes and a font choice. Every colour pair meets WCAG AA contrast.
 
@@ -94,7 +95,7 @@ WAKE → VERIFY → SNAPSHOT → ASSESS → PROPOSE → GATE → EXECUTE → MEA
 - **One backend, five ways in.** The Desktop page and the web dashboard reach it through the plugin's API, which passes your token on and adds no authority of its own. Your agents and the terminal call the same service layer directly.
 - **One place for Stewardship's own state.** A single SQLite database on your machine holds missions, goals, members, workflows, approvals, evidence and the audit log. Upgrades keep every row, and a database from a newer version is refused rather than rewritten.
 - **Hermes keeps what it owns.** Projects, Kanban boards and bot profiles stay in Hermes. Stewardship reads them, and writes Kanban tasks only through the Hermes host contract.
-- **Two optional background jobs, no AI.** A Hermes cron job moves workflow runs on every minute, and another posts what is due to your Discord channel. See [Project memory, chat and Discord alerts](docs/guides/project-memory-chat-discord.md).
+- **Two optional background jobs, no AI.** A Hermes cron job moves workflow runs on every minute, and another posts what is due to your Discord channel. See [Project memory, chat and Discord alerts](docs/guides/project-memory-chat-discord.md). The [daily check](docs/guides/daily-check.md) needs neither: once you switch it on, it keeps its own time.
 
 ## You stay in charge
 
@@ -112,10 +113,11 @@ Read [SECURITY.md](SECURITY.md) and the [threat model](docs/threat-model.md) bef
 ### What it touches
 
 - **Your bots' context:** a `pre_llm_call` hook adds a project's saved rules, decisions and facts to a turn, only for a bot assigned to that project.
-- **Shell commands:** objective checks run allowlisted programs only, and only at autonomy level 3 or higher. Each check has 60 seconds; at that point, or if the steward is interrupted, it is stopped with what it started, including helpers that detach, on Linux and macOS (on Windows, the process tree still attached to it). Only the start and end of its output are kept (64 KiB per stream), and it gets no input. GitHub objectives call your own `gh api` against github.com.
+- **Shell commands:** objective checks run allowlisted programs only, and only at autonomy level 3 or higher. Each check has 60 seconds; at that point, or if the steward is interrupted, it is stopped with what it started, including helpers that detach, on Linux and macOS (on Windows, the process tree still attached to it). Only the start and end of its output are kept (64 KiB per stream), and it gets no input. GitHub objectives call your own `gh api` against github.com. A check that you add yourself to the daily check runs the one command you allowed, in that project's folder, for ten minutes at most; no bot can add one.
+- **GitHub:** once you switch the daily check on, it reads your projects, their builds, and their open issues and pull requests through your own `gh` sign-in. Opening its tab for the first time reads the list of your projects. It never writes to GitHub and never sees your token.
 - **Discord:** off by default. When you switch alerts on, the plugin only prepares the text; your Hermes Discord bot posts it, from a cron job you create.
 - **Data:** its own SQLite database, plus Hermes's projects and Kanban through the host adapter. It also opens the Hermes project registry of the profile it runs in (`projects.db`) read-only, to refuse switching stewardship on for a project id Hermes does not know and to see which folder a project is in now. When the profile it runs in has no Hermes projects, onboarding also reads, read-only, how many projects each other profile's registry holds (names and counts only).
-- **Background work:** no threads or daemons of its own. Workflow runs move on by themselves only if you schedule `stewardctl workflows tick` (for example as a Hermes cron job).
+- **Background work:** none until you switch the daily check on; the Hermes gateway and the app's backend only look every ten minutes whether you have. From then on one thread in the gateway and one in the app's backend look at the clock once a minute, and one of them runs the check when its time has come. Workflow runs move on by themselves only if you schedule `stewardctl workflows tick` (for example as a Hermes cron job).
 - **Updates:** it never updates itself. You choose the version you install.
 
 ## Use it from anywhere
@@ -165,6 +167,7 @@ uvicorn --factory hermes_project_stewardship.api.server:create_app --host 127.0.
 ## Documentation
 
 - [Who owns what, and what each surface supports](docs/guides/canonical-ownership-and-surfaces.md)
+- [The daily check](docs/guides/daily-check.md)
 - [Project memory, chat and Discord alerts](docs/guides/project-memory-chat-discord.md)
 - [Archive, restore and file removal](docs/guides/lifecycle-archive-restore.md)
 - [Backup, migration and recovery](docs/guides/migration-backup-recovery.md)

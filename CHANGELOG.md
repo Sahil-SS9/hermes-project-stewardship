@@ -7,6 +7,15 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Daily check: once a day the app looks at every GitHub project you watch and tells
+  you only what changed. It finds a build that fails on the main branch, somebody
+  who has waited three days for your answer, and a test of your own that fails.
+  The first check looks back over 60 days. It has its own tab, reads through your
+  own `gh` sign-in, never writes to GitHub, and uses no AI. It is off until you
+  switch it on. See docs/guides/daily-check.md.
+- One press in the daily check makes a task that waits until you give it to a bot.
+  You can take it back, and you see there what the bot answered.
+- `stewardctl daily-check start`, `status`, `run` and `stop`.
 - Bots in every Hermes profile can use the plugin. Hermes 1.0 lifted the limit of
   one profile per install, as long as every profile has the same version. The
   README says how to install it in a second profile and how to update it then.

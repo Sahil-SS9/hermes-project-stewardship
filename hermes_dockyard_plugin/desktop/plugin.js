@@ -3583,6 +3583,13 @@ var DAILY_CHECK_CSS = `
 .dockyard-root .dy-dc a.dy-dc-textlink { display: inline-block; box-sizing: border-box; line-height: 24px; }
 .dockyard-root .dy-dc .dy-dc-page summary { line-height: 26px; }
 @container dy-dc (max-width: 700px) { .dockyard-root .dy-dc a.dy-dc-textlink, .dockyard-root .dy-dc .dy-dc-page summary { line-height: 40px; } }
+.dockyard-root .dy-dc-dialog label { display: grid; gap: 6px; margin-top: 16px; font-size: 14px; font-weight: 600; }
+.dockyard-root .dy-dc-dialog textarea { resize: vertical; line-height: 1.45; overflow-wrap: anywhere; box-sizing: border-box; width: 100%; min-height: 40px; padding: 6px 11px; border: 1px solid var(--dy-control-border); border-radius: 9px; background: var(--dy-surface); color: var(--dy-text); font: inherit; font-weight: 400; }
+.dockyard-root .dy-dc-dialog textarea:focus-visible { outline: 2px solid var(--dy-focus); outline-offset: 2px; }
+.dockyard-root .dy-dc-dialog .dy-dc-alert { margin-top: 14px; font-weight: 600; }
+.dockyard-root .dy-dc-dialog .dy-dc-warn { margin-top: 10px; color: var(--dy-text); font-weight: 600; }
+.dockyard-root .dy-dc .dy-dc-soft .dy-dc-textlink { color: var(--dc-quiet); font-weight: 400; }
+.dockyard-root .dy-dc code { overflow-wrap: anywhere; }
 `;
 
 // hermes_dockyard_plugin/desktop/workflow-canvas-css.js
@@ -26840,9 +26847,72 @@ function Projects({ onBack, go }) {
     )))) : el2("p", { style: quiet }, "No project has that name.")
   );
 }
-function Project({ repo, onBack, onProblem }) {
+function OwnDialog({ project, time, onClose, onAdded }) {
+  const [owner, name] = project.repo.split("/").map(encodeURIComponent);
+  const [folder, setFolder] = useState(project.own.folder);
+  const [command, setCommand] = useState(project.own.command);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useDialogFocusManager("[data-daily-own]");
+  const sent = useRef(false);
+  const add = async (event) => {
+    event.preventDefault();
+    if (sent.current) return;
+    sent.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/daily-check/projects/${owner}/${name}/own`, { method: "PUT", body: { folder, command }, quiet: true });
+      onAdded();
+    } catch (failure) {
+      sent.current = false;
+      setError(reason(failure));
+      setBusy(false);
+    }
+  };
+  const field = (label, value, set, more) => el2("label", null, label, el2("textarea", {
+    rows: 2,
+    value,
+    spellCheck: false,
+    autoComplete: "off",
+    onChange: (event) => set(event.target.value.replace(/\n/g, "")),
+    onKeyDown: (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.currentTarget.form.requestSubmit();
+      }
+    },
+    ...more
+  }));
+  return el2(
+    "section",
+    { className: "dockyard-modal-layer", "data-daily-own": true, onKeyDown: (event) => {
+      if (event.key === "Escape" && !busy) {
+        event.stopPropagation();
+        onClose();
+      }
+    } },
+    el2(
+      "form",
+      { className: `dockyard-modal ${c("dialog")}`, role: "dialog", "aria-modal": true, "aria-labelledby": "dy-dc-own-title", onSubmit: add },
+      el2("h2", { id: "dy-dc-own-title" }, `Run the tests of ${project.name} ${often(time)}`),
+      el2("p", null, "This command runs on your computer, in the project\u2019s own folder, for 10 minutes at most."),
+      el2("p", { className: c("warn") }, "Only allow it for projects you trust. Tests can do whatever your account can."),
+      field("Folder on this computer", folder, setFolder, { placeholder: "The full path of your copy" }),
+      field("Command", command, setCommand, { placeholder: "For example: npm test" }),
+      error ? el2("p", { role: "alert", className: c("alert") }, error) : null,
+      el2(
+        "div",
+        { className: "dockyard-modal-actions" },
+        el2(Button, { action: "daily-own-cancel", disabled: busy, onClick: onClose, children: "Cancel" }),
+        el2("button", { type: "submit", className: "dockyard-button primary", "data-action": "daily-own-allow", disabled: busy || !folder.trim() || !command.trim() }, busy ? "Adding\u2026" : "Allow and add")
+      )
+    )
+  );
+}
+function Project({ repo, time, onBack, onProblem, onAddOwn }) {
   const path = `/projects/${repo.split("/").map(encodeURIComponent).join("/")}`;
-  const [project, error, reload] = useAnswer(path);
+  const [project, error, reload] = useAnswer(path, (got) => got.own.running);
   if (error) return el2(ErrorState, { error, onRetry: reload });
   if (!project) return el2(LoadingState, {});
   const set = async (body, done) => {
@@ -26854,9 +26924,27 @@ function Project({ repo, onBack, onProblem }) {
       "p",
       null,
       `${off ?? text2} `,
-      project.watched && (here || !off) ? el2(TextLink, { action: `daily-${here ? "check" : "skip"}-${key}`, disabled: !project.can_write, onClick: () => set({ [key]: here }) }, here ? "Check them again" : "Stop checking them") : null
+      project.watched && (here || !off) ? el2("span", { className: c("soft") }, el2(TextLink, { action: `daily-${here ? "check" : "skip"}-${key}`, disabled: !project.can_write, onClick: () => set({ [key]: here }) }, here ? "Check them again" : "Stop checking them")) : null
     ));
   };
+  const own = project.own, may = project.can_write && project.watched;
+  const run = async () => {
+    if (await change(`${path}/own/run`, "POST")) reload();
+  };
+  const remove = async () => {
+    if (await change(`${path}/own`, "DELETE", void 0, "It doesn\u2019t run any more.")) reload();
+  };
+  const ownCheck = el2("li", { key: "own" }, el2("strong", null, "Your own check"), own.set ? el2(
+    Fragment,
+    null,
+    el2("p", null, own.off ? `${own.off} ` : "Runs ", el2("code", null, own.command), own.off ? " only runs when you start it here. " : ` ${often(time)} in ${own.folder}. `, el2("span", { role: "status" }, own.running ? "It is running now\u2026" : own.text)),
+    el2("div", { className: c("acts"), style: { marginTop: 8, gap: "4px 22px" } }, el2(TextLink, { action: "daily-own-run", disabled: !may || own.running, onClick: run }, "Run it now"), project.skip.includes("own") ? el2(TextLink, { action: "daily-check-own", disabled: !may, onClick: () => set({ own: true }) }, "Switch it on again") : null, el2(TextLink, { action: "daily-own-remove", disabled: !may, onClick: remove }, "Remove it"))
+  ) : el2(
+    Fragment,
+    null,
+    el2("p", null, `None yet. You can have its tests run ${often(time)}, on this computer.`),
+    el2("div", { className: c("acts"), style: { marginTop: 10 } }, el2(Button, { action: "daily-own-add", disabled: !may, onClick: () => onAddOwn({ project, done: reload }), children: "Add a check" }))
+  ));
   return el2(
     Fragment,
     null,
@@ -26869,7 +26957,7 @@ function Project({ repo, onBack, onProblem }) {
       project.problems.length ? el2("ul", { className: c("list") }, project.problems.map((problem) => el2("li", { key: problem.id }, el2(
         "button",
         { type: "button", className: c("row"), "data-problem": problem.id, onClick: () => onProblem(String(problem.id)) },
-        icon(problem.kind === "reply" ? "message-circle" : "hammer"),
+        icon({ reply: "message-circle", own: "square-check-big" }[problem.kind] ?? "hammer"),
         el2("strong", null, problem.title),
         el2("span", { className: c("age") }, problem.since),
         el2("span", { className: c("is") }, problem.facts)
@@ -26879,7 +26967,8 @@ function Project({ repo, onBack, onProblem }) {
         "ul",
         { className: c("each") },
         checked("Builds", "builds", project.builds_named.length ? `${count(project.builds_named.length, "build")}: ${project.builds_named.join(", ")}.` : project.has_builds ? "No build has run lately." : "This project has no builds on GitHub."),
-        checked("Replies", "replies", `${project.waiting}.`)
+        checked("Replies", "replies", `${project.waiting}.`),
+        ownCheck
       ),
       el2("h3", null, "The last 60 days"),
       el2(Mini, { days: project.strip }),
@@ -26963,6 +27052,7 @@ function Settings({ page, reload, onBack, go, onOpenSettings }) {
               event.target.value = settings.wait_days;
             }
           }), " days for your answer."), flip("Replies", settings.checks.replies, (replies) => ({ checks: { replies } }))),
+          item("Your own checks", "Tests you set for a project. You add them on that project\u2019s page.", flip("Your own checks", settings.checks.own, (own) => ({ checks: { own } }))),
           item("New projects", "A new project of yours joins by itself. Copies of other people\u2019s projects don\u2019t.", flip("New projects", settings.follow_new, (follow) => ({ follow_new: follow })))
         ),
         el2("h3", null, "When"),
@@ -26999,6 +27089,7 @@ function DailyCheckView({ problem: wanted = null, onOpenSettings, onLeave }) {
   const adjust = (patch) => setTrail((all) => [...all.slice(0, -1), { ...all.at(-1), ...patch }]);
   const [page, setPage] = useState(null);
   const [error, setError] = useState(null);
+  const [adding, setAdding] = useState(null);
   const [version, setVersion] = useState(0);
   const reload = () => setVersion((n) => n + 1);
   const asked = [here.day && `day=${here.day}`, here.first && "first=true", here.ask && `problem=${here.ask}`].filter(Boolean).join("&");
@@ -27036,9 +27127,18 @@ function DailyCheckView({ problem: wanted = null, onOpenSettings, onLeave }) {
     setPage({ ...page, on: true, running: page.running ?? { done: 0, total: 0, label: "" } });
     reload();
   };
-  const content = !page ? error ? el2(ErrorState, { error, onRetry: reload }) : el2(LoadingState, {}) : here.screen === "projects" ? el2(Projects, { onBack: back, go }) : here.screen === "project" ? el2(Project, { key: here.repo, repo: here.repo, onBack: back, onProblem: (id) => go({ screen: "today", problem: id, ask: id, opened: true }) }) : here.screen === "settings" ? el2(Settings, { page, reload, onBack: back, go, onOpenSettings }) : here.screen === "start" || !page.on && !page.looked ? el2(Start, { page, onBack: back, onBegun: begun, onLeave }) : !page.looked ? el2(Going, { page, reload }) : el2(Today, { page, here, adjust, go, reload });
+  const content = !page ? error ? el2(ErrorState, { error, onRetry: reload }) : el2(LoadingState, {}) : here.screen === "projects" ? el2(Projects, { onBack: back, go }) : here.screen === "project" ? el2(Project, { key: here.repo, repo: here.repo, time: page.settings.time, onBack: back, onAddOwn: setAdding, onProblem: (id) => go({ screen: "today", problem: id, ask: id, opened: true }) }) : here.screen === "settings" ? el2(Settings, { page, reload, onBack: back, go, onOpenSettings }) : here.screen === "start" || !page.on && !page.looked ? el2(Start, { page, onBack: back, onBegun: begun, onLeave }) : !page.looked ? el2(Going, { page, reload }) : el2(Today, { page, here, adjust, go, reload });
   const stale = page && error ? el2("p", { className: c("notice"), role: "alert" }, el2("span", null, `This couldn\u2019t be read just now, so it may be out of date. ${reason(error)}`), el2(TextLink, { action: "daily-reload", onClick: reload }, "Try again")) : null;
-  return el2("div", { className: "dy-dc", ref: root, "data-daily-check": here.screen }, stale, content);
+  return el2(
+    Fragment,
+    null,
+    el2("div", { className: "dy-dc", ref: root, "data-daily-check": here.screen }, stale, content),
+    adding ? el2(OwnDialog, { project: adding.project, time: page.settings.time, onClose: () => setAdding(null), onAdded: () => {
+      setAdding(null);
+      adding.done();
+      reload();
+    } }) : null
+  );
 }
 
 // hermes_dockyard_plugin/desktop/src/data/scope.js

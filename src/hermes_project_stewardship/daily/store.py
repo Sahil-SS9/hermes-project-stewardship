@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from typing import Any, Dict, Iterable, List, Optional
+from uuid import uuid4
 
 from ..persistence.store import Store, iso
 from .rules import when
@@ -14,6 +15,7 @@ from .rules import when
 SETTINGS_KEY = "daily_check"
 # New that day. What left again the same day because somebody switched it off never was.
 _NEW = "first_day = {} AND NOT (closed_why IS 'setting' AND closed_day = first_day)"
+_PROJECTS = "SELECT *, EXISTS(SELECT 1 FROM daily_own_checks o WHERE o.repo = daily_projects.repo) AS has_own FROM daily_projects"
 CHECK_OF = {"build": "builds", "account": "builds", "reply": "replies", "own": "own"}  # the switch that covers a problem
 
 
@@ -44,17 +46,17 @@ class DailyStore:
     # ---- projects ---------------------------------------------------------- #
 
     def _project(self, row: Any) -> Dict[str, Any]:
-        return {"repo": row["repo"], "watched": bool(row["watched"]) and "#" not in row["repo"], "looked": self.store._uj(row["looked_json"], []), "skip": self.store._uj(row["skip_json"], []), **self.store._uj(row["info_json"], {})}
+        return {"repo": row["repo"], "watched": bool(row["watched"]) and "#" not in row["repo"], "has_own": bool(row["has_own"]), "looked": self.store._uj(row["looked_json"], []), "skip": self.store._uj(row["skip_json"], []), **self.store._uj(row["info_json"], {})}
 
     def projects(self, *, watched: Optional[bool] = None) -> List[Dict[str, Any]]:
         # "me/shop#7" lost the address "me/shop" to another project (keep_projects). Until GitHub shows it again, only earlier days do.
         where, args = " WHERE instr(repo, '#')=0", ()
         if watched is not None:
             where, args = f"{where} AND watched=?", (int(watched),)
-        return [self._project(row) for row in self.store._conn.execute(f"SELECT * FROM daily_projects{where} ORDER BY repo", args)]
+        return [self._project(row) for row in self.store._conn.execute(f"{_PROJECTS}{where} ORDER BY repo", args)]
 
     def project(self, repo: str) -> Optional[Dict[str, Any]]:
-        row = self.store._conn.execute("SELECT * FROM daily_projects WHERE repo=?", (repo,)).fetchone()
+        row = self.store._conn.execute(f"{_PROJECTS} WHERE repo=?", (repo,)).fetchone()
         return self._project(row) if row else None
 
     def keep_projects(self, found: Iterable[Dict[str, Any]], *, watch_new: bool, unless: Optional[str] = None) -> List[str]:
@@ -97,6 +99,7 @@ class DailyStore:
         """The same project at another address: one project, not two. What is known about it goes along."""
         cx.execute("UPDATE daily_projects SET repo=? WHERE repo=?", (repo, before))
         cx.execute("UPDATE daily_problems SET repo=?, key=? || substr(key, ?) WHERE repo=?", (repo, repo, len(before) + 1, before))
+        cx.execute("UPDATE daily_own_checks SET repo=? WHERE repo=?", (repo, before))
         for row in cx.execute("SELECT day, untested_json FROM daily_runs WHERE untested_json <> '[]'").fetchall():
             entries = [{**entry, "repo": repo} if entry["repo"] == before else entry for entry in self.store._uj(row["untested_json"], [])]
             cx.execute("UPDATE daily_runs SET untested_json=? WHERE day=?", (self.store._j(entries), row["day"]))
@@ -131,6 +134,43 @@ class DailyStore:
             for problem in [] if on else self.problems("repo=? AND aside='never'", (repo,)):
                 if CHECK_OF[problem["kind"]] == check:
                     cx.execute("UPDATE daily_problems SET aside=NULL, aside_by=NULL WHERE id=?", (problem["id"],))
+
+    # ---- a project's own check ---------------------------------------------- #
+
+    def own_checks(self) -> Dict[str, Dict[str, Any]]:
+        rows = self.store._conn.execute("SELECT * FROM daily_own_checks ORDER BY repo")
+        return {row["repo"]: {**{key: row[key] for key in row.keys() if key != "command_json"}, "command": self.store._uj(row["command_json"], [])} for row in rows}
+
+    def save_own(self, repo: str, check: Dict[str, Any], *, actor: str) -> None:
+        """Keep the check, and switch it on for the project: whoever adds one wants it to run."""
+        with self.store.tx() as cx:
+            cx.execute("INSERT OR REPLACE INTO daily_own_checks(repo, copy_of, folder, command_json, version, added_by, added_at) VALUES(?,?,?,?,?,?,?)",
+                       (repo, repo, check["folder"], self.store._j(check["command"]), uuid4().hex, actor, self._now()))
+            row = cx.execute("SELECT skip_json FROM daily_projects WHERE repo=?", (repo,)).fetchone()
+            if row is not None:
+                cx.execute("UPDATE daily_projects SET skip_json=? WHERE repo=?", (self.store._j([one for one in self.store._uj(row["skip_json"], []) if one != "own"]), repo))
+
+    def drop_own(self, repo: str) -> None:
+        with self.store.tx() as cx:
+            cx.execute("DELETE FROM daily_own_checks WHERE repo=?", (repo,))
+
+    def own_starts(self, version: str, *, at: str) -> None:
+        """Mark the one that runs now. There is only one, so a mark goes that a process left behind when it died."""
+        with self.store.tx() as cx:
+            cx.execute("UPDATE daily_own_checks SET started_at=CASE version WHEN ? THEN ? END", (version, at))
+
+    def own_ran(self, version: str, result: Dict[str, Any], *, at: str) -> Optional[str]:
+        """Keep how a run went, and return what its project is called by now; nothing when that check is gone. One that could
+        not start says nothing about the project."""
+        with self.store.tx() as cx:
+            row = cx.execute("SELECT repo FROM daily_own_checks WHERE version=?", (version,)).fetchone()
+            if row is None:
+                return None
+            cx.execute("UPDATE daily_own_checks SET started_at=NULL, last_at=?, trouble=?, last_ok=COALESCE(?, last_ok), last_good=CASE WHEN ? THEN ? ELSE last_good END WHERE version=?",
+                       (at, result["trouble"], None if result["ok"] is None else int(result["ok"]), result["ok"] is True, at, version))
+            if result["ok"]:
+                cx.execute("UPDATE daily_problems SET returns=0 WHERE kind='own' AND repo=?", (row["repo"],))
+        return row["repo"]
 
     # ---- problems ---------------------------------------------------------- #
 
@@ -182,16 +222,22 @@ class DailyStore:
             return False
         if problem["repo"] is None:
             return True
+        if problem["kind"] == "own":
+            own = cx.execute("SELECT version FROM daily_own_checks WHERE repo=?", (problem["repo"],)).fetchone()
+            if own is None or own["version"] != problem["facts"]["version"]:
+                return False
         project = cx.execute("SELECT watched, skip_json FROM daily_projects WHERE repo=? AND instr(repo, '#')=0", (problem["repo"],)).fetchone()
         return bool(project and project["watched"] and (problem.get("aside") == "never" or check not in self.store._uj(project["skip_json"], [])))
 
     def save_problem(self, key: str, problem: Dict[str, Any], *, day: str) -> bool:
-        """Add or refresh the open problem under ``key``; True when it is new today."""
+        """Add or refresh the open problem under ``key``; True when it is new today. Somebody can run a project's own check
+        while it is switched off: when it fails then, that is kept for when it is switched on again."""
         since, facts, still_open = problem["since"], problem["facts"], "SELECT id FROM daily_problems WHERE key=? AND closed_day IS NULL"
         with self.store.tx() as cx:
-            if not self._wanted(cx, problem):
+            wanted = self._wanted(cx, problem)
+            if not wanted and problem["kind"] != "own":
                 return False
-            known = cx.execute(still_open, (key,)).fetchone() or self._back_today(cx, key, day)
+            known = cx.execute(still_open, (key,)).fetchone() or self._back_today(cx, key, facts, day)
             if known:
                 cx.execute("UPDATE daily_problems SET since=?, last_day=?, facts_json=?, closed_day=NULL, closed_why=NULL, returns=0 WHERE id=?", (since, day, self.store._j(facts), known["id"]))
             else:
@@ -199,13 +245,17 @@ class DailyStore:
                 cx.execute("INSERT INTO daily_problems(key, repo, kind, since, first_day, last_day, facts_json) VALUES(?,?,?,?,?,?,?)",
                            (key, problem["repo"], problem["kind"], since, day, day, self.store._j(facts)))
             self._keep_facts(cx, cx.execute(still_open, (key,)).fetchone()["id"], day, since, facts)
-        return known is None
+            if not wanted:
+                cx.execute("UPDATE daily_problems SET closed_day=?, closed_why='setting', returns=1 WHERE key=? AND closed_day IS NULL", (day, key))
+        return wanted and known is None
 
-    def _back_today(self, cx: Any, key: str, day: str) -> Any:
+    def _back_today(self, cx: Any, key: str, facts: Dict[str, Any], day: str) -> Any:
         """The same problem when it closed earlier today: one bad day is one problem. But not when it was put aside until it
-        breaks again, because that is what it just did."""
-        return cx.execute("SELECT id FROM daily_problems WHERE key=? AND closed_day=? AND (aside IS NULL OR closed_why='setting')"
-                          " ORDER BY id DESC LIMIT 1", (key, day)).fetchone()
+        breaks again, because that is what it just did, and not when it is another command now. A project's own check that was
+        switched off meanwhile goes on where it was."""
+        row = cx.execute("SELECT id, facts_json FROM daily_problems WHERE key=? AND (closed_day=? OR kind='own' AND returns=1) AND (aside IS NULL OR closed_why='setting')"
+                         " ORDER BY id DESC LIMIT 1", (key, day)).fetchone()
+        return row if row and self.store._uj(row["facts_json"], {}).get("version") == facts.get("version") else None
 
     def _keep_facts(self, cx: Any, problem_id: int, day: str, since: str, facts: Dict[str, Any]) -> None:
         """What was known that day, without what an earlier day does not show. Only a change makes a new row."""
@@ -240,6 +290,11 @@ class DailyStore:
             cx.executemany("UPDATE daily_projects SET looked_json=? WHERE repo=?", [(self.store._j(checks), repo) for repo, checks in looked.items()])
             cx.execute("UPDATE daily_problems SET returns=0 WHERE kind <> 'own'")
 
+    def no_fix(self, key: str, day: str) -> None:
+        """What closed today under ``key`` is no news any more: whatever checked it is gone."""
+        with self.store.tx() as cx:
+            cx.execute("UPDATE daily_problems SET closed_why='setting' WHERE key=? AND closed_day=?", (key, day))
+
     def put_aside(self, problem_id: int, how: Optional[str], *, until: Optional[str], actor: Optional[str]) -> None:
         with self.store.tx() as cx:
             cx.execute("UPDATE daily_problems SET aside=?, aside_until=?, aside_by=? WHERE id=?", (how, until, actor, problem_id))
@@ -259,10 +314,11 @@ class DailyStore:
             cx.execute("INSERT OR REPLACE INTO daily_told(problem_id, day, text) VALUES(?,?,?)", (problem_id, day, text))
         return True
 
-    def wake(self, day: str) -> List[Dict[str, Any]]:
-        """Problems put aside for a week whose week is over: back in the list, and told again today."""
+    def wake(self, day: str, *, own: bool) -> List[Dict[str, Any]]:
+        """Problems put aside for a week whose week is over: back in the list, and told again today. Those of a project's own
+        check are asked for by themselves (``own``), because they are looked at later."""
         with self.store.tx() as cx:
-            due = self.problems("closed_day IS NULL AND aside='week' AND aside_until <= ?", (day,))
+            due = self.problems("closed_day IS NULL AND aside='week' AND aside_until <= ? AND (kind='own') = ?", (day, own))
             cx.executemany("UPDATE daily_problems SET aside=NULL, aside_until=NULL, aside_by=NULL WHERE id=?", [(row["id"],) for row in due])
             cx.executemany("INSERT OR REPLACE INTO daily_told(problem_id, day) VALUES(?,?)", [(row["id"], day) for row in due])
         return due

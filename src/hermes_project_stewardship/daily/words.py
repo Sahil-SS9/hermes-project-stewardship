@@ -9,6 +9,7 @@ import datetime as dt
 from typing import Any, Dict, Iterable, List, Optional
 
 from ..security.untrusted import clean_text
+from .own import shown
 from .rules import when
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
@@ -94,11 +95,11 @@ def describe(problem: Dict[str, Any], calendar: Calendar, *, now: bool = True) -
             "task": None, "url": BILLING, "closes": "GitHub starts builds again", "fixed": "GitHub starts your builds again",
             "projects": listed(project_name(repo) for repo in facts["repos"])}
     if kind == "own":
-        command = name(" ".join(facts["command"]), 80)
+        command = name(shown(facts["command"]), 80)
         good = f" It last passed on {calendar.date(facts['last_good'])}." if facts.get("last_good") else ""
         return {
             "project": project, "short": "Your own check fails", "title": f"“{command}” fails",
-            "facts": f"It failed on {calendar.date(facts['newest'])} at {calendar.clock(facts['newest'])}.{good}",
+            "facts": f"It failed {_moment(facts['newest'], calendar)}.{good}",
             "says": f"{project}: your own check “{command}” fails.", "alert": f"Your own check “{command}” fails.",
             "task": f"Fix “{command}” in {project}", "url": None, "closes": "the check passes", "fixed": f"“{command}” passes again"}
     parts = facts["parts"]
@@ -213,6 +214,12 @@ def instructions(problem: Dict[str, Any], calendar: Calendar, *, branch: str) ->
                  "Write a draft answer and finish this task with that draft as its result.",
                  "Don’t post, label or close anything on GitHub. The owner reads the draft and posts it.",
                  "If something is missing for an answer, say what."]
+    elif problem["kind"] == "own":
+        command = name(shown(facts["command"]), 600)
+        steps = [f"Get your own copy of the code: gh repo clone {repo}",
+                 f"Run {command} there, find out why it fails, and fix the cause. Don’t switch a test off to make it pass.",
+                 f"Put the fix on a new branch and open a pull request into {name(branch, 80)}. Don’t merge it, and don’t push to {name(branch, 80)}.",
+                 "Finish with the address of the pull request and one sentence about what was wrong."]
     else:
         lines += [f"- {name(part['workflow'])}, newest failed run: {github_link(part['url'])}" for part in facts["parts"]]
         fix = fix_words(facts, calendar)
@@ -222,7 +229,7 @@ def instructions(problem: Dict[str, Any], calendar: Calendar, *, branch: str) ->
                  "Find out why it fails and fix the cause. Don’t switch a test or a check off to make it pass.",
                  f"Put the fix on a new branch and open a pull request into {name(branch, 80)}. Don’t merge it, and don’t push to {name(branch, 80)}.",
                  "Finish with the address of the pull request and one sentence about what was wrong."]
-    quoted = [line for part in facts["parts"] for line in part.get("lines") or []][-8:]
+    quoted = [line for part in facts.get("parts") or [facts] for line in part.get("lines") or []][-8:]
     if quoted:
         lines += ["", "The last lines of the failed run:", *(f"> {name(line, 230)}" for line in quoted)]
     return "\n".join([*lines, "", "What to do", *(f"{number}. {step}" for number, step in enumerate(steps, start=1)), "",
@@ -240,6 +247,9 @@ def untested(entry: Dict[str, Any], calendar: Calendar) -> Dict[str, Any]:
     if entry["why"] == "gone":
         return {"project": project_name(entry["repo"]), "short": "GitHub can’t find it", "title": "GitHub can’t find this project",
                 "facts": "It was deleted, or this computer’s GitHub sign-in may not see it. Nothing else has changed here. If it is gone, stop checking it on its page.", "url": None}
+    if entry["why"] == "own":
+        return {"project": project_name(entry["repo"]), "short": "Your own check couldn’t run", "title": f"Couldn’t run “{build}”",
+                "facts": f"{entry['trouble']} That says nothing about the project itself.", "url": None}
     if billing:
         facts = f"GitHub refused to start its last {'run' if entry['runs'] == 1 else str(entry['runs']) + ' runs'} on {calendar.date(entry['newest'])}. " \
                 "It said a payment had failed or your spending limit was reached."

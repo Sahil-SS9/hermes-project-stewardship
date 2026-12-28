@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tests import daily_fakes as fakes  # noqa: E402 (needs the repository on the path)
 
 
-def stand_in(check):
+def stand_in(check, root):
     """Give ``check`` a GitHub and a board of its own; returns the made-up GitHub. Nothing is watched yet."""
     fakes.NOW = datetime.now(timezone.utc).replace(microsecond=0)
     gh, ago = fakes.FakeGitHub(), fakes.ago
@@ -33,4 +33,9 @@ def stand_in(check):
     gh.repo("somebody-elses-tool", fork=True)
     check.github = fakes.GitHub(gh, lambda address: gh.logs.get(int(address.split("/")[-2]), ""))
     check.board = fakes.FakeBoard(type("Now", (), {"now": property(lambda _: datetime.now(timezone.utc))})())
+    copy = root / "copies" / "shop"  # a copy of one project on this computer, with a test that fails until "ok" is there
+    (copy / ".git").mkdir(parents=True)
+    (copy / ".git" / "config").write_text('[remote "origin"]\n\turl = git@github.com:me/shop.git\n')
+    (copy / "check.py").write_text('import pathlib, sys\nprint("2 of 3 tests passed")\nsys.exit(0 if pathlib.Path("ok").exists() else "FAILED test_total")\n')
+    check.board.places = [copy]
     return gh
