@@ -267,9 +267,13 @@ export function WorkItemDetail({ item, projectId, profiles, initiatives = [], on
   // that clears the value (assignee, due date). Backend-supported only.
   const clearDue = () => { if (!busy && draft?.due) setDraft({ ...draft, due: '' }) }
   const clearAssignee = () => { if (!busy && draft?.assignee) setDraft({ ...draft, assignee: '' }) }
-  // Giving a waiting item to a bot starts it, so say that before Save.
-  const newBot = item?.starts_when_given && draft?.assignee !== (baseline?.assignee ?? '') ? draft?.assignee : ''
-  const starter = newBot && ((profiles ?? []).find((profile) => (profile.slug || profile.id || profile.name) === newBot)?.display_name || newBot)
+  // Giving a waiting item to a bot starts it, so say that before Save. Only promise it
+  // for a profile the backend would dispatch to (available and assignable, same check as assign).
+  const chosenBot = item?.starts_when_given && draft?.assignee !== (baseline?.assignee ?? '')
+    ? (profiles ?? []).find((profile) => (profile.slug || profile.id || profile.name) === draft?.assignee)
+    : null
+  const newBot = chosenBot && chosenBot.available !== false && chosenBot.assignable !== false ? draft.assignee : ''
+  const starter = newBot && (chosenBot.display_name || newBot)
   return jsx('section', {
     className: 'dockyard-modal-layer',
     'data-work-item-detail-layer': true,

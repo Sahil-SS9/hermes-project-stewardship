@@ -507,7 +507,8 @@ export function BacklogBoard(ctx) {
           ]}),
           // The note sits under the field it explains (Sahil 04/10).
           createForm.assignee === UNASSIGNED ? jsx('small', { className: 'create-help', 'data-create-help': 'unassigned', children: 'No bot will pick this up until it is assigned.' })
-            : createForm.assignee && !['epic', 'gate'].includes(createForm.type) ? jsx('small', { className: 'create-help', 'data-create-help': 'starts', children: `${ownerLabel(createForm.assignee)} starts on it as soon as you create it.` }) : null,
+            // Only promise a start for a bot the backend would dispatch to (missing field = older fixture, keep showing).
+            : createForm.assignee && !['epic', 'gate'].includes(createForm.type) && (view.bots ?? []).some((bot) => bot.id === createForm.assignee && bot.assignable !== false) ? jsx('small', { className: 'create-help', 'data-create-help': 'starts', children: `${ownerLabel(createForm.assignee)} starts on it as soon as you create it.` }) : null,
           ] }),
           jsxs('label', { className: 'dockyard-field', children: [jsx('span', { className: 'field-optional-hint', children: 'Initiative' }), jsx('select', { 'data-create-field': 'initiative', value: createForm.initiative, onChange: (event) => updateCreate('initiative', event.target.value), children: [
             jsx('option', { value: '', children: 'No initiative' }, 'none'),

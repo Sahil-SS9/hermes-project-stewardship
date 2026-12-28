@@ -8355,8 +8355,9 @@ function WorkItemDetail({ item, projectId, profiles, initiatives = [], onClose, 
   const clearAssignee = () => {
     if (!busy && draft?.assignee) setDraft({ ...draft, assignee: "" });
   };
-  const newBot = item?.starts_when_given && draft?.assignee !== (baseline?.assignee ?? "") ? draft?.assignee : "";
-  const starter = newBot && ((profiles ?? []).find((profile) => (profile.slug || profile.id || profile.name) === newBot)?.display_name || newBot);
+  const chosenBot = item?.starts_when_given && draft?.assignee !== (baseline?.assignee ?? "") ? (profiles ?? []).find((profile) => (profile.slug || profile.id || profile.name) === draft?.assignee) : null;
+  const newBot = chosenBot && chosenBot.available !== false && chosenBot.assignable !== false ? draft.assignee : "";
+  const starter = newBot && (chosenBot.display_name || newBot);
   return jsx("section", {
     className: "dockyard-modal-layer",
     "data-work-item-detail-layer": true,
@@ -9585,7 +9586,7 @@ function BacklogBoard(ctx) {
                   ...(view.bots ?? []).map((bot) => jsx("option", { value: bot.id, children: bot.name || bot.id }, bot.id))
                 ] }),
                 // The note sits under the field it explains (Sahil 04/10).
-                createForm.assignee === UNASSIGNED2 ? jsx("small", { className: "create-help", "data-create-help": "unassigned", children: "No bot will pick this up until it is assigned." }) : createForm.assignee && !["epic", "gate"].includes(createForm.type) ? jsx("small", { className: "create-help", "data-create-help": "starts", children: `${ownerLabel(createForm.assignee)} starts on it as soon as you create it.` }) : null
+                createForm.assignee === UNASSIGNED2 ? jsx("small", { className: "create-help", "data-create-help": "unassigned", children: "No bot will pick this up until it is assigned." }) : createForm.assignee && !["epic", "gate"].includes(createForm.type) && (view.bots ?? []).some((bot) => bot.id === createForm.assignee && bot.assignable !== false) ? jsx("small", { className: "create-help", "data-create-help": "starts", children: `${ownerLabel(createForm.assignee)} starts on it as soon as you create it.` }) : null
               ] }),
               jsxs("label", { className: "dockyard-field", children: [jsx("span", { className: "field-optional-hint", children: "Initiative" }), jsx("select", { "data-create-field": "initiative", value: createForm.initiative, onChange: (event) => updateCreate("initiative", event.target.value), children: [
                 jsx("option", { value: "", children: "No initiative" }, "none"),

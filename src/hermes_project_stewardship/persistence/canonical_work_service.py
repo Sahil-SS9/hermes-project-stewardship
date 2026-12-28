@@ -134,6 +134,21 @@ class CanonicalWorkPartialError(RuntimeError):
         self.item_ref = str(item.get("ref") or item.get("id") or "")
 
 
+class CanonicalWorkStartPartialError(RuntimeError):
+    """Canonical work was given to a bot, could not start, and could not be taken back."""
+
+    code = "start_incomplete"
+
+    def __init__(self, item: dict[str, Any]) -> None:
+        ref = str(item.get("ref") or item.get("id") or "")
+        super().__init__(
+            f"canonical work {ref} still shows {item.get('assignee') or 'a bot'} holding it;"
+            " its bot did not start and it could not be taken back"
+        )
+        self.item = dict(item)
+        self.item_ref = ref
+
+
 class CanonicalWorkService:
     """Business rules over canonical Hermes work plus Project Stewardship governance."""
 
@@ -296,7 +311,7 @@ class CanonicalWorkService:
             due=self._validate_due(due),
             actor=actor,
         )
-        view = self._overlay_items(project_id, [view])[0]
+        view = self._overlay_items(project_id, [created])[0]
         self._audit(
             project_id=project_id,
             actor=actor,
@@ -654,7 +669,7 @@ class CanonicalWorkService:
             due=planning["due"],
             actor=actor,
         )
-        view = self._overlay_items(project_id, [self._view(updated)])[0]
+        view = self._overlay_items(project_id, [updated])[0]
         if audit_changes:
             audit_detail: dict[str, Any] = {
                 "fields": [change["field"] for change in audit_changes],
@@ -698,6 +713,27 @@ class CanonicalWorkService:
             self.port.assign_work(project_id, item["kind"], item["ref"], before)
             raise
 
+    def _after_unconfirmed_start(
+        self, project_id: str, item: dict[str, Any], error: Exception
+    ) -> dict[str, Any]:
+        """Read back after a failed start: only a confirmed clear means nobody has it.
+
+        ``_start`` asked the host to take the bot off again. If that failed too (or the
+        readback cannot prove the bot is gone), saying the item is unassigned would hide
+        work a bot may hold, so the caller is told the start is incomplete instead.
+        """
+        try:
+            fresh = self.get(project_id, item["ref"])
+        except Exception:  # noqa: BLE001 - an unprovable clear is not a clear
+            fresh = None
+        if fresh is None or fresh.get("assignee"):
+            raise CanonicalWorkStartPartialError(fresh or item) from error
+        logger.warning(
+            "%s was made, but its bot could not start on it; it has no assignee now: %s",
+            item["ref"], error,
+        )
+        return fresh
+
     def assign_item(
         self,
         project_id: str,
@@ -723,7 +759,7 @@ class CanonicalWorkService:
         )
         if starts:
             updated = self._start(project_id, current, before=current.get("assignee"))
-        view = self._overlay_items(project_id, [self._view(updated)])[0]
+        view = self._overlay_items(project_id, [updated])[0]
         self._audit(
             project_id=project_id,
             actor=actor,
@@ -810,7 +846,7 @@ class CanonicalWorkService:
             ref,
             target,
         )
-        view = self._overlay_items(project_id, [self._view(updated)])[0]
+        view = self._overlay_items(project_id, [updated])[0]
         self._audit(
             project_id=project_id,
             actor=actor,
@@ -926,7 +962,7 @@ class CanonicalWorkService:
             )
         except Exception:
             raise CanonicalWorkPartialError(view) from None
-        view = self._overlay_items(project_id, [view])[0]
+        view = self._overlay_items(project_id, [created])[0]
         self._audit(
             project_id=project_id,
             actor=creator,
@@ -946,11 +982,10 @@ class CanonicalWorkService:
         if view["starts_when_given"] and self._is_bot(view.get("assignee")):
             try:
                 started = self._start(project_id, view, before=None)
-            except Exception:
-                logger.exception("%s was made, but its bot could not start on it; it has no assignee now", view["ref"])
-                view["assignee"] = None
+            except Exception as error:
+                view = self._after_unconfirmed_start(project_id, view, error)
             else:
-                view = self._overlay_items(project_id, [self._view(started)])[0]
+                view = self._overlay_items(project_id, [started])[0]
         return view, entry
 
     def backlog_add(

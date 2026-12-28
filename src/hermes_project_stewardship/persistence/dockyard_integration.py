@@ -11,7 +11,7 @@ import json
 
 from typing import Any, Dict, Optional
 
-from ..kanban.bridge import KanbanBridge
+from ..kanban.bridge import KanbanBridge, assert_can_give_to_bot
 from ..kanban.host_adapter import MISSING_LINK_CODES, KanbanAdapterError
 from ..dockyard import Actor, WorkItemStatus
 from .dockyard_service import DockyardService
@@ -78,6 +78,10 @@ class DockyardIntegration:
         ini = self.svc.initiative_by_ref(ref)
         try:
             self.bridge.check_assignee(assignee)
+            if assignee is not None:
+                # Giving it to a bot is what starts the work: refuse before approving
+                # if the project cannot run work right now.
+                assert_can_give_to_bot(self.svc, ini["project_id"])
         except ServiceError as e:
             raise IntegrationError(str(e)) from e
         if ini["status"] == "pending_approval":

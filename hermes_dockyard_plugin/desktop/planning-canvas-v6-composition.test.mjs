@@ -92,6 +92,9 @@ function startHost(bundleCode) {
     sequences: 0,
   };
   const clone = (value) => JSON.parse(JSON.stringify(value));
+  // GET /projects/:id/canvas answers the next caller only when the test lets it,
+  // so a slower refresh can be told apart from a fast one without sleeping.
+  const canvasGates = [];
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
     if (url.pathname === '/desktop') {
@@ -107,7 +110,7 @@ function startHost(bundleCode) {
     let body = null;
     let raw = '';
     req.on('data', (chunk) => { raw += chunk; });
-    req.on('end', () => {
+    req.on('end', async () => {
       try { body = raw ? JSON.parse(raw) : null; } catch { body = null; }
       const path = url.pathname.replace(/^\/api/, '');
       calls.push({ method: req.method, path, body: clone(body ?? null), query: url.search });
@@ -121,8 +124,17 @@ function startHost(bundleCode) {
         const sessionMatch = path.match(/^\/canvas\/sessions\/([^/]+)$/);
         const answerMatch = path.match(/^\/canvas\/sessions\/([^/]+)\/answer$/);
         const decisionMatch = path.match(/^\/canvas\/proposals\/([^/]+)\/decision$/);
-        if (canvasMatch && req.method === 'GET') payload = clone(state.canvas);
-        else if (canvasMatch && req.method === 'PUT') {
+        if (canvasMatch && req.method === 'GET') {
+          const held = canvasGates.shift();
+          if (held) {
+            held.markArrived();
+            await held.done;
+            // Snapshot before the caller's follow-up change: the client is answered
+            // with the board it refreshed on, while the server moves on without it.
+            payload = clone(state.canvas);
+            held.afterAnswer?.(state);
+          } else payload = clone(state.canvas);
+        } else if (canvasMatch && req.method === 'PUT') {
           if (Number(body?.expected_revision) !== Number(state.canvas.revision)) {
             status = 409;
             payload = { detail: `canvas revision conflict: expected ${body?.expected_revision}, current ${state.canvas.revision}` };
@@ -201,6 +213,14 @@ function startHost(bundleCode) {
       base: `http://127.0.0.1:${server.address().port}`,
       calls,
       state,
+      /** Hold the next GET /projects/:id/canvas; afterAnswer runs once it has been answered. */
+      holdNextCanvasGet(afterAnswer) {
+        let markArrived; let release;
+        const arrived = new Promise((resolve) => { markArrived = resolve; });
+        const done = new Promise((resolve) => { release = resolve; });
+        canvasGates.push({ arrived, markArrived, release, done, afterAnswer });
+        return { arrived, done, release };
+      },
       close: () => new Promise((r) => server.close(r)),
     }));
   });
@@ -231,6 +251,17 @@ async function openPlanning(page, host) {
 /** The planning root carries the revision hook itself (it is the panel's own
  *  attribute), so read it from the element rather than from a descendant. */
 const revisionHooks = (page) => page.locator(`[data-planning-canvas="${PROJECT}"].dy-pc-scope`);
+
+/** Wait for an observed condition (a call on the wire, a rendered state), never a fixed sleep. */
+async function until(check, message, timeout = 20000) {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const value = await check();
+    if (value) return value;
+    if (Date.now() > deadline) assert.fail(message);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+}
 
 test('Planning canvas v6: the spatial composition renders with every preserved hook', { timeout: 180000 }, async () => {
   const built = buildDesktopBundle();
@@ -340,28 +371,55 @@ test('Planning canvas v6: drag, connect, zoom, remove and save all reach the rea
     assert.ok(moved.x > before.x + 100, `drag moved the card on the plane (${before.x} -> ${moved.x})`);
     assert.ok(moved.y > before.y + 60, `drag moved the card vertically (${before.y} -> ${moved.y})`);
 
+    // The save is followed by a refresh of the board. Hold that refresh and let
+    // somebody else's save land only once it has been answered: the client's
+    // next Save must still carry revision 5, not the 41 it never read.
+    const theirChange = (server) => {
+      server.canvas = { ...server.canvas, revision: 41, objects: [...server.canvas.objects, { ...SEED_OBJECTS[5], id: 'obj-theirs', content: { text: 'Added in another window' }, x: 1040, y: 500 }] };
+    };
+    const refresh = host.holdNextCanvasGet(theirChange);
     await canvas.locator('[data-action="pc-save"]').click();
-    await page.waitForTimeout(300);
-    const put = host.calls.filter((c) => c.method === 'PUT' && c.path === `/projects/${PROJECT}/canvas`).at(-1);
-    assert.ok(put, 'Save canvas issued a PUT to the real canvas route');
+    const put = await until(
+      () => host.calls.filter((c) => c.method === 'PUT' && c.path === `/projects/${PROJECT}/canvas`).at(-1),
+      'Save canvas issued a PUT to the real canvas route',
+    );
     assert.equal(Number(put.body.expected_revision), 4, 'the PUT carried the revision the canvas was read at');
     const persisted = put.body.objects.find((row) => row.id === 'obj-ev');
     assert.equal(Number(persisted.x), moved.x, 'the drag position is what went on the wire');
     assert.equal(Number(persisted.y), moved.y, 'the drag position went on the wire for y too');
     assert.equal(Number(host.state.canvas.revision), 5, 'the real contract bumped the revision');
-    assert.match(await canvas.locator('[data-canvas-notice]').innerText(), /revision 5/, 'the surface reports the new revision');
+    await until(
+      async () => /revision 5/.test(await canvas.locator('[data-canvas-notice]').innerText()),
+      'the surface reports the new revision',
+    );
+    await refresh.arrived;
+    assert.equal(Number(host.state.canvas.revision), 5, 'the refresh is still waiting on the server');
+    refresh.release();
+    await refresh.done;
 
     // --- a stale save never overwrites: it goes on top of the newer board ---
-    host.state.canvas = { ...host.state.canvas, revision: 41, objects: [...host.state.canvas.objects, { ...SEED_OBJECTS[5], id: 'obj-theirs', content: { text: 'Added in another window' }, x: 1040, y: 500 }] };
+    // theirChange landed as the refresh was answered, so the client holds 5 and
+    // the server holds 41 when Save is pressed again.
     const earlier = host.calls.length;
     await canvas.locator('[data-action="pc-save"]').click();
-    await page.waitForTimeout(300);
-    const puts = host.calls.slice(earlier).filter((c) => c.method === 'PUT').map((c) => Number(c.body.expected_revision));
+    const puts = await until(
+      () => {
+        const seen = host.calls.slice(earlier).filter((c) => c.method === 'PUT').map((c) => Number(c.body.expected_revision));
+        return seen.length >= 2 ? seen : null;
+      },
+      'refused at the old revision, then saved on the newer board',
+    );
     assert.deepEqual(puts, [5, 41], 'refused at the old revision, then saved on the newer board');
-    assert.match(await canvas.locator('[data-canvas-notice]').innerText(), /somebody else had changed this board too/i, 'it says so');
+    await until(
+      async () => /somebody else had changed this board too/i.test(await canvas.locator('[data-canvas-notice]').innerText()),
+      'it says so',
+    );
     assert.equal(Number(host.state.canvas.revision), 42);
     assert.ok(host.state.canvas.objects.some((row) => row.id === 'obj-theirs'), 'their card is still there');
-    assert.equal(await revisionHooks(page).getAttribute('data-canvas-revision'), '42');
+    await until(
+      async () => (await revisionHooks(page).getAttribute('data-canvas-revision')) === '42',
+      'the surface shows the newer board',
+    );
 
     // --- connect: the Connect gesture adds a real meaning -------------------
     const edgesBefore = await canvas.locator('[data-canvas-connector]').count();

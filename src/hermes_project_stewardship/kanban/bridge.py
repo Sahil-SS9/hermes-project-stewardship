@@ -25,6 +25,16 @@ from ..persistence.service import ServiceError, StewardshipService
 from ..persistence.store import Store, iso
 
 
+def assert_can_give_to_bot(svc: StewardshipService, project_id: str) -> None:
+    """A bot only starts on a project that is switched on and active; resume it first."""
+    settings = svc.settings(project_id, include_disabled=True)
+    if not settings.get("enabled") or settings.get("phase") != "active":
+        state = str(settings.get("phase") or "active") if settings.get("enabled") else "disabled"
+        raise ServiceError(
+            f"project {project_id} is {state}; resume it before giving work to a bot"
+        )
+
+
 @dataclass
 class BoardCard:
     title: str
@@ -438,6 +448,8 @@ class KanbanBridge:
         self.check_assignee(assignee)
 
         project_id = ini["project_id"]
+        if assignee is not None:
+            assert_can_give_to_bot(self.svc, project_id)
         slug, board_id = self.resolve_board(project_id, board_slug)
 
         card_ids: List[str] = []

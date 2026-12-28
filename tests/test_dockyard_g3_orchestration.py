@@ -59,6 +59,22 @@ def test_approve_flows_to_board_and_promotes_twin(integ, enabled, human):
     assert twin is not None  # first-class board presence (PM-07)
 
 
+def test_a_paused_project_cannot_give_a_bot_an_approved_initiative(integ, enabled, human):
+    """Approving for a bot is what starts the work, so a paused project must refuse before approving."""
+    integration, dy, svc, store = integ
+    ini = svc.propose_initiative(
+        enabled, title="Approved later",
+        rationale="objective: wait for the project to be resumed",
+        validation_contract=dict(CONTRACT))
+    svc.pause(enabled)
+    with pytest.raises(IntegrationError, match="is paused; resume it before giving work to a bot"):
+        integration.approve(ini["ref"], actor=human, assignee="default")
+    assert svc.initiative_by_ref(ini["ref"])["status"] == "pending_approval"
+    svc.resume(enabled)
+    out = integration.approve(ini["ref"], actor=human, assignee="default")
+    assert out["cards"] >= 1 and out["status"] in ("executing", "approved")
+
+
 def test_complete_from_board_syncs_twin_and_reputation(
         integ, enabled, human):
     integration, dy, svc, store = integ

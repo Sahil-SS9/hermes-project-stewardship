@@ -390,6 +390,43 @@ def test_work_item_update_audit_records_from_to_values(store, enabled):
     assert status_event["detail"]["to"] == "in_progress"
 
 
+class BusyStartAdapter(FakeCanonicalAdapter):
+    """A host that dispatches coder-bot but refuses both starting and taking back."""
+
+    def assignable_profiles(self):
+        return ["coder-bot"]
+
+    def transition_work(self, *args, **kwargs):
+        raise RuntimeError("the board is busy")
+
+    def assign_work(self, *args, **kwargs):
+        raise RuntimeError("the board is busy")
+
+
+def test_a_start_that_could_not_be_taken_back_is_reported_as_a_conflict(store, enabled):
+    adapter = BusyStartAdapter()
+    client = TestClient(create_app(store, kanban_adapter=adapter))
+    response = client.post(
+        f"/stewardship/v1/projects/{enabled}/backlog/items",
+        json={
+            "type": "task",
+            "title": "Given to a bot",
+            "creator_id": "sahil",
+            "creator_kind": "human",
+            "assignee_id": "coder-bot",
+            "assignee_kind": "bot",
+            "rank": 1,
+            "reason": "release gate",
+        },
+    )
+    assert response.status_code == 409, response.text
+    error = response.json()["error"]
+    assert error["code"] == "start_incomplete"
+    assert error["fields"]["item_ref"]
+    held = next(item for item in adapter.items.values() if item["title"] == "Given to a bot")
+    assert held["assignee"] == "coder-bot", "the bot the host never took back is still shown holding it"
+
+
 def test_reparent_requires_and_records_reason(store, enabled):
     adapter = FakeCanonicalAdapter()
     client = TestClient(create_app(store, kanban_adapter=adapter))

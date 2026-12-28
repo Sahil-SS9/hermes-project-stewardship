@@ -11,7 +11,9 @@ import hashlib
 import json
 from typing import Any, Dict, List, Optional
 
-from ..domain.constants import OperationState, TransferEligibility
+from ..domain.constants import OperationState, ProjectPhase, TransferEligibility
+from .canonical_work_service import CanonicalWorkService
+from .service import ServiceError, StewardshipService
 from .store import Store, iso
 
 
@@ -78,6 +80,50 @@ class TransferSaga:
                 "transfer host must implement assign_task_if_unchanged("
                 "task_id, from_profile, to_profile, guard)"
             )
+
+    def _starts_for(
+        self, project_id: str, record: Dict[str, Any], kind: str, to_profile: str
+    ) -> bool:
+        """Whether giving this item to ``to_profile`` starts it: the same rule as assign_item."""
+        if getattr(self.host, "transition_work", None) is None:
+            return False
+        try:
+            if to_profile not in self.host.assignable_profiles():
+                return False
+        except Exception:  # noqa: BLE001 - a host that cannot say who its bots are starts none
+            return False
+        try:
+            settings = StewardshipService(self.store).settings(project_id, include_disabled=True)
+        except ServiceError:
+            return False
+        if not settings.get("enabled") or settings.get("phase") != ProjectPhase.ACTIVE.value:
+            return False
+        return CanonicalWorkService._starts_when_given({
+            "canonical_status": str(record.get("status") or ""),
+            "kind": kind,
+            "assignee": to_profile,
+            "created_by": record.get("created_by"),
+        })
+
+    def _start_after_transfer(
+        self, project_id: str, kind: str, item_id: str, to_profile: str,
+        from_profile: str, record: Dict[str, Any],
+    ) -> None:
+        """Start an item a bot was just given, or take the bot back off if it will not start."""
+        if not self._starts_for(project_id, record, kind, to_profile):
+            return
+        try:
+            self.host.transition_work(project_id, kind, item_id, "in_progress")
+        except Exception as error:  # noqa: BLE001 - recorded as a failed item, retryable
+            detail = f"start failed: {str(error)[:400]}"
+            try:
+                self.host.assign_work(project_id, kind, item_id, from_profile)
+            except Exception as back_error:  # noqa: BLE001
+                detail += (
+                    f"; the take-back also failed: {str(back_error)[:200]}"
+                    f" (assignee may still be {to_profile})"
+                )
+            raise RuntimeError(detail) from error
 
     def _conditional_guard(self, item_id: str, *, from_profile: str, to_profile: str, expected_revision: int) -> Dict[str, Any]:
         """Snapshot the preconditions the host must re-verify atomically."""
@@ -235,6 +281,9 @@ class TransferSaga:
                 assignee = str(record.get("assignee") or "")
                 if assignee != to_profile:
                     raise RuntimeError(f"canonical readback shows assignee '{assignee or None}'")
+                kind = str(record.get("kind") or item.get("kind") or "task")
+                self._start_after_transfer(
+                    project_id, kind, item_id, to_profile, from_profile, record)
                 outcome, detail = "completed", ""
                 completed += 1
             except TaskStateConflict as conflict:
@@ -332,6 +381,7 @@ class TransferSaga:
         ).fetchall()
         to_profile = str(payload.get("to") or "")
         from_profile = str(payload.get("from") or "")
+        project_id = str(journal["project_id"])
         completed = 0
         failures: List[Dict[str, Any]] = []
         for row in item_rows:
@@ -348,7 +398,17 @@ class TransferSaga:
             assignee = str(current.get("assignee") or "")
             status = str(current.get("status") or "")
             if assignee == to_profile:
-                # Fix 4: the host already committed this assignment.
+                # Fix 4: the host already committed this assignment. The start that
+                # follows it may never have been sent, so it is attempted here too
+                # (an item already started does not start again).
+                try:
+                    kind = str(current.get("kind") or row["item_kind"] or "task")
+                    self._start_after_transfer(
+                        project_id, kind, item_id, to_profile, from_profile, current)
+                except Exception as error:  # noqa: BLE001
+                    failures.append({"id": item_id, "detail": str(error)[:500]})
+                    self._record_outcome(op_id, item_id, "failed", str(error)[:500])
+                    continue
                 self._record_outcome(op_id, item_id, "completed", "")
                 completed += 1
                 continue
@@ -373,6 +433,9 @@ class TransferSaga:
                 record = self._readback(item_id)
                 if str(record.get("assignee") or "") != to_profile:
                     raise RuntimeError("canonical readback mismatch after retry")
+                kind = str(record.get("kind") or row["item_kind"] or "task")
+                self._start_after_transfer(
+                    project_id, kind, item_id, to_profile, from_profile, record)
                 self._record_outcome(op_id, item_id, "completed", "")
                 completed += 1
             except TaskStateConflict as conflict:

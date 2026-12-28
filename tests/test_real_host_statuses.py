@@ -10,6 +10,8 @@ import pytest
 
 from hermes_project_stewardship.dockyard import Actor, ActorKind
 from hermes_project_stewardship.kanban.bridge import KanbanBridge
+from hermes_project_stewardship.persistence import CanonicalWorkStartPartialError
+from hermes_project_stewardship.persistence.service import ServiceError
 
 from .r2_helpers import HUMAN
 
@@ -92,6 +94,53 @@ def test_an_item_is_given_whole_or_not_at_all(real_host, monkeypatch):
     assert new_item(world, pid, "Made for a bot", BOT)["assignee"] is None, "it is there, and says that nobody has it"
     assert {item["assignee"] for item in world.work.list(pid)} == {None}
     assert a_bot_gets(world, pid) == []
+
+
+def test_a_bot_that_was_not_started_and_not_taken_back_is_reported(real_host, monkeypatch):
+    """Saying nobody has it would hide work the bot may still hold."""
+    world, pid = real_host
+    before = {item["ref"] for item in world.work.list(pid)}
+
+    def busy(*_, **__):
+        raise RuntimeError("the board is busy")
+
+    monkeypatch.setattr(world.adapter, "transition_work", busy)
+    monkeypatch.setattr(world.adapter, "assign_work", busy)
+    with pytest.raises(CanonicalWorkStartPartialError) as caught:
+        new_item(world, pid, "Made for a bot", BOT)
+    assert caught.value.item_ref
+    stuck = [item for item in world.work.list(pid) if item["ref"] not in before]
+    assert len(stuck) == 1 and stuck[0]["ref"] == caught.value.item_ref
+    assert stuck[0]["assignee"] == BOT, "the readback still shows the bot holding it"
+
+
+def test_a_given_item_says_the_host_word_for_started_or_waiting(real_host):
+    """The board's toast reads ready/todo: a second view would turn them into in_progress/backlog."""
+    world, pid = real_host
+    first, second = (new_item(world, pid, title)["ref"] for title in ("Goes now", "Waits its turn"))
+    world.adapter.link_work(pid, first, second)
+    started = world.work.assign_item(pid, first, BOT, actor=HUMAN)
+    assert started["status"] == "in_progress"
+    assert started["canonical_status"] == world.adapter.get_work(pid, "task", first)["status"] == "ready"
+    waiting = world.work.assign_item(pid, second, BOT, actor=HUMAN)
+    assert waiting["status"] == "backlog"
+    assert waiting["canonical_status"] == world.adapter.get_work(pid, "task", second)["status"] == "todo"
+    made = new_item(world, pid, "Made for a bot", BOT)
+    assert made["status"] == "in_progress"
+    assert made["canonical_status"] == world.adapter.get_work(pid, "task", made["ref"])["status"] == "ready"
+
+
+def test_a_paused_project_cannot_be_given_a_bot_on_an_initiative(real_host):
+    world, pid = real_host
+    ref = world.initiative(pid, "Repair the checkout", status="approved")
+    world.svc.pause(pid)
+    bridge = KanbanBridge(world.svc, world.adapter)
+    with pytest.raises(ServiceError, match="is paused; resume it before giving work to a bot"):
+        bridge.bind(ref, assignee=BOT)
+    assert world.work.list(pid) == [], "nothing was put on the board"
+    world.svc.resume(pid)
+    cards = bridge.bind(ref, assignee=BOT)["card_ids"]
+    assert world.work.get(pid, cards[0])["status"] == "in_progress"
 
 
 @pytest.mark.parametrize("bot", [BOT, None])

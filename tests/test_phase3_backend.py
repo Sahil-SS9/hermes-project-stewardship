@@ -76,6 +76,32 @@ def test_discovery_and_preflight_expose_selection_and_revisions(tmp_path):
     store.close()
 
 
+def test_discovery_and_bots_say_whether_a_profile_can_be_given_work(tmp_path):
+    """The app only promises a start for bots the host actually dispatches."""
+
+    class DispatchAdapter(DiscoveryAdapter):
+        def assignable_profiles(self):
+            return ["default"]
+
+    store = Store(tmp_path / "stewardship.db")
+    client = TestClient(create_app(store, kanban_adapter=DispatchAdapter()))
+    discovery = client.get("/stewardship/v1/onboard/discover").json()
+    by_name = {profile["name"]: profile for profile in discovery["profiles"]}
+    assert by_name["default"]["assignable"] is True
+    assert by_name["worker"]["assignable"] is False
+    assert by_name["offline"]["assignable"] is False
+
+    for bot_id in ("default", "worker"):
+        assert client.post(
+            "/stewardship/v1/projects/demo/bots",
+            json={"bot_id": bot_id, "display_name": bot_id.title()},
+        ).status_code == 200
+    bots = {bot["id"]: bot for bot in client.get("/stewardship/v1/bots").json()["bots"]}
+    assert bots["default"]["assignable"] is True
+    assert bots["worker"]["assignable"] is False
+    store.close()
+
+
 def test_preflight_rejects_duplicate_and_newly_unavailable_profiles(tmp_path):
     store = Store(tmp_path / "stewardship.db")
     client = TestClient(create_app(store, kanban_adapter=DiscoveryAdapter()))
@@ -118,6 +144,7 @@ def test_historical_unavailable_profile_is_explicit_and_preserved_only_for_its_p
         "name": "retired-profile",
         "available": False,
         "selectable": False,
+        "assignable": False,
         "historical_reference": True,
         "project_ids": ["alpha"],
         "host_capabilities": [],

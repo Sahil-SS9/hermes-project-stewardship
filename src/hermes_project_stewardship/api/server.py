@@ -51,6 +51,7 @@ from ..persistence import (
     CanonicalWorkPartialError,
     CanonicalWorkPort,
     CanonicalWorkService,
+    CanonicalWorkStartPartialError,
 )
 from ..persistence.dockyard_service import DockyardService
 from ..persistence.dockyard_integration import DockyardIntegration, IntegrationError
@@ -2111,6 +2112,15 @@ def create_app(
                 "could not record the assignment change of %s", ref)
 
     def _raise_work_error(exc: Exception) -> NoReturn:
+        if isinstance(exc, CanonicalWorkStartPartialError):
+            raise HTTPException(
+                409,
+                {
+                    "code": exc.code,
+                    "message": str(exc),
+                    "fields": {"item_ref": exc.item_ref},
+                },
+            ) from None
         if isinstance(exc, CanonicalWorkPartialError):
             raise HTTPException(
                 409,
@@ -2556,9 +2566,14 @@ def create_app(
                 _BS(status)
             except ValueError:
                 raise HTTPException(422, f"invalid status {status!r}")
+        try:
+            assignable = {str(name) for name in adapter.assignable_profiles()}
+        except Exception:  # a host that cannot say who its bots are offers none
+            assignable = set()
         return {"bots": [
             {"id": b.id, "name": b.display_name, "status": b.status.value,
-             "current_item": b.current_item, "capabilities": b.capabilities}
+             "current_item": b.current_item, "capabilities": b.capabilities,
+             "assignable": b.id in assignable}
             for b in dy.bots_list(status=status)
         ]}
 
@@ -3200,6 +3215,10 @@ def create_app(
     def _onboarding_discovery() -> dict[str, Any]:
         """Merge host discovery with explicitly non-selectable historical refs."""
         result = dict(adapter.list_existing_projects())
+        try:
+            assignable = {str(name) for name in adapter.assignable_profiles()}
+        except Exception:  # a host that cannot say who its bots are offers none
+            assignable = set()
         referenced: dict[str, set[str]] = {}
         rows = store._conn.execute(
             "SELECT project_id, profile_slug FROM project_members"
@@ -3228,6 +3247,7 @@ def create_app(
                 item.setdefault("selectable", bool(item["available"]))
                 item.setdefault("historical_reference", False)
                 item.setdefault("project_ids", [])
+            item["assignable"] = name in assignable and bool(item["available"])
             profiles.append(item)
         for name in sorted(set(referenced) - host_names):
             profiles.append(
@@ -3235,6 +3255,7 @@ def create_app(
                     "name": name,
                     "available": False,
                     "selectable": False,
+                    "assignable": False,
                     "historical_reference": True,
                     "project_ids": sorted(referenced[name]),
                     "host_capabilities": [],
@@ -3317,10 +3338,15 @@ def create_app(
                 listed = {str(item.get("name")): dict(item) for item in adapter.list_profiles()}
             except NotImplementedError:
                 listed = {}
+            try:
+                assignable = {str(name) for name in adapter.assignable_profiles()}
+            except Exception:  # a host that cannot say who its bots are offers none
+                assignable = set()
             profiles = [
                 {**item,
                  "available": item.get("available", True),
                  "selectable": item.get("selectable", True),
+                 "assignable": str(item.get("name") or "") in assignable,
                  "host_capabilities": item.get("host_capabilities", ["lead", "member"])}
                 for item in listed.values()
             ]
