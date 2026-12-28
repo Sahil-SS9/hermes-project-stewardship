@@ -627,6 +627,7 @@ export function ConsoleBar({ tab, counts, onTab, onNewProject, onOnboardExisting
   // beside New project; both open the onboarding wizard.
   const tabs = [
     ['dashboard', 'Dashboard', null],
+    ['daily', 'Daily check', null],
     ['project', 'Projects', null],
     ['roadmap', 'Roadmap', null],
     ['backlog', 'Backlog', null],

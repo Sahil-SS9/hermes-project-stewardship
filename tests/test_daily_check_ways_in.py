@@ -6,8 +6,10 @@ import os
 import sqlite3
 import threading
 import time
+from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from hermes_project_stewardship.api.server import create_app
@@ -195,6 +197,20 @@ def test_everything_that_changes_something_needs_the_permission(tmp_path):
         assert answer.status_code == 403, path
     writes = [(method, path) for path, methods in api.app.openapi()["paths"].items() if "/daily-check" in path for method in methods if method != "get"]
     assert len(writes) == len(asked), "a new write route belongs in the list above"
+
+
+def test_the_app_lets_every_address_of_the_daily_check_through(tmp_path, monkeypatch):
+    """The app's own backend forwards only addresses it knows by name; a new one belongs on both sides."""
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "hermes_dockyard_plugin" / "dashboard"))
+    import plugin_api
+
+    def addresses(paths, prefix):
+        return {(method, path.removeprefix(prefix)) for path, methods in paths.items() if path.startswith(f"{prefix}/daily-check") for method in methods}
+
+    app = FastAPI()
+    app.include_router(plugin_api.router)
+    api, _ = client(tmp_path, FakeGitHub())
+    assert addresses(app.openapi()["paths"], "") == addresses(api.app.openapi()["paths"], "/stewardship/v1")
 
 
 def test_requests_that_make_no_sense_are_refused(tmp_path):

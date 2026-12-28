@@ -39,14 +39,16 @@ def discord_message(rows: Iterable[Dict[str, Any]]) -> str:
     if not alerts:
         return ""
     count = len(alerts)
-    header = f"**Project Stewardship**: {count} new {'alert' if count == 1 else 'alerts'}"
+    noun = "problem" if all(alert.get("kind") == "daily_check" for alert in alerts) else "alert"
+    header = f"**Project Stewardship**: {count} new {noun if count == 1 else noun + 's'}"
     reserve = len("\n...and 999 more in Project Stewardship.")
     lines = [header]
     used = len(header)
     shown = 0
     for alert in alerts:
-        line = (f"\n- **{_safe(alert.get('severity'), 12).upper()}** "
-                f"{_safe(project_shown(alert.get('kind'), alert.get('project_id')), 64)}: {_safe(alert.get('title'), TITLE_CAP)}")
+        project, title = _safe(project_shown(alert.get("kind"), alert.get("project_id")), 64), _safe(alert.get("title"), TITLE_CAP)
+        # The daily check only speaks up when it matters, so its lines carry no level.
+        line = f"\n- **{project}**: {title}" if alert.get("kind") == "daily_check" else f"\n- **{_safe(alert.get('severity'), 12).upper()}** {project}: {title}"
         if used + len(line) + reserve > MESSAGE_CAP:
             break
         lines.append(line)

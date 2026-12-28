@@ -68,6 +68,8 @@ class View:
             "aside": problem["aside"] if now else None, "fix": None, "projects": told.get("projects"), "about": [], "details": [], "story": []}
         if fixed and problem["closed_why"] == "removed":
             shown |= {"short": "The build was removed", "title": "The failing build is gone", "facts": "It was removed or switched off, so there is nothing left to check."}
+        if fixed and problem["closed_why"] == "setting":
+            shown |= {"short": "Not checked any more", "title": "This isn’t checked any more", "facts": "The check was switched off, or the project was taken off the list."}
         if fixed:
             return shown
         if now and problem["aside"]:
@@ -92,8 +94,21 @@ class View:
         except DailyCheckError:
             return []
 
-    def day(self, wanted: Optional[str] = None, *, first: bool = False) -> Dict[str, Any]:
-        """Everything the page shows for one day; today unless ``wanted`` says otherwise."""
+    def _asked(self, problem_id: int, today: date) -> Dict[str, Any]:
+        """A problem somebody came for, through an alert, that is not in today's list any more."""
+        problem = self.db.problem(problem_id)
+        if problem is None or not problem["closed_day"]:
+            return {"id": problem_id, "kind": "build", "repo": None, "project": "The daily check", "fixed": True, "task": None, "url": None,
+                    "title": "This problem isn’t in the list any more", "facts": "It is over. Problems that are over are deleted after a year."}
+        closed = date.fromisoformat(problem["closed_day"])
+        shown = self._problem(problem, words.Calendar(self.check.zone, closed), now=True, looked_back=set(), fixed=True)
+        return {**shown, "facts": f"{shown['facts']} That was on {words.Calendar(self.check.zone, today).date(closed)}."}
+
+    def day(self, wanted: Optional[str] = None, *, first: bool = False, problem: Optional[int] = None) -> Dict[str, Any]:
+        """Everything the page shows for one day; today unless ``wanted`` says otherwise.
+
+        ``problem`` is one somebody came for: when it is not in today's list, ``asked`` says what became of it.
+        """
         check, settings, today = self.check, self.check.settings(), self.check.today()
         shown = today
         if wanted:
@@ -154,6 +169,9 @@ class View:
         looked = last["day"] == today.isoformat() if now else kept[shown.isoformat()]["looked"]
         return {
             **answer, "counts": counts, "sections": [section for section in sections if section["items"]], "bots": self._bots() if now else [],
+            # What went out that day, a problem that was over by the evening included.
+            "message": [{"project": words.project_name(row["repo"]), "text": row["told"] or words.describe(row, calendar)["alert"]} for row in told],
+            "asked": self._asked(problem, today) if now and problem and not any(item["id"] == problem for section in sections for item in section["items"]) else None,
             "checked_at": last["done_at"], "checked_day": last["day"],
             "headline": words.headline(counts, day=shown, today=today, looked=looked, reminded=len(wrong_again), fixed=len(fixed), first=first),
             "summary": words.summary(counts, checked=words.checked(last["done_at"], calendar) if now else None, first=first)}

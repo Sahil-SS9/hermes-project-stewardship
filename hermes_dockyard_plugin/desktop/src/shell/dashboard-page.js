@@ -30,6 +30,7 @@ import { WorkflowLibraryView } from '../views/workflow-library.js'
 import { NotificationsView } from '../views/notifications.js'
 import { AppSettingsView } from '../views/app-settings.js'
 import { RoadmapView } from '../views/roadmap.js'
+import { DailyCheckView } from '../views/daily-check.js'
 import { ArchivedProjectsDialog } from '../views/archived-projects.js'
 import { loadArchivedProjects } from '../views/archived-projects.js'
 import { RESTORE_FROM } from '../views/archived-projects.js'
@@ -116,6 +117,9 @@ export function DashboardPage({ inboxCss = '' } = {}) {
   const [roadmap, setRoadmap] = useState({ scope: 'all', version: 0 })
   const showRoadmap = (scope) => setRoadmap(({ version }) => ({ scope, version: version + 1 }))
   const [dashboardHomeVersion, setDashboardHomeVersion] = useState(0)
+  // The Daily check: the problem an alert opened, and a new version whenever the tab is asked for again.
+  const [daily, setDaily] = useState({ problem: null, version: 0 })
+  const showDaily = (problem = null) => setDaily(({ version }) => ({ problem, version: version + 1 }))
   // The onboarding wizard: null (closed), 'new' (New project) or 'existing'
   // (Onboard existing project, Sahil 05/10). Same wizard either way.
   const [onboarding, setOnboarding] = useState(null)
@@ -245,8 +249,8 @@ export function DashboardPage({ inboxCss = '' } = {}) {
     ? async () => ({ workflows: (await api('/workflow-library')).workflows ?? [] })
     : tab === 'dashboard'
       ? loadDashboardData
-      : tab === 'roadmap'
-        // RoadmapView loads its own scope; the shell only gates the tab.
+      : (tab === 'roadmap' || tab === 'daily')
+        // These two load their own data; the shell only gates the tab.
         ? async () => ({})
       : tab === 'settings'
         ? loadAppSettingsData
@@ -321,6 +325,7 @@ export function DashboardPage({ inboxCss = '' } = {}) {
     if (next === 'roadmap' && opts.roadmapScope) setSelectedProject(opts.roadmapScope === 'all' ? ALL_PROJECTS : opts.roadmapScope)
     if (next === 'roadmap') showRoadmap(opts.roadmapScope ?? selectedProject)
     if (next === 'dashboard') setDashboardHomeVersion((value) => value + 1)
+    if (next === 'daily') showDaily()
     setTab(next)
   }
   const requestTab = (next, opts = {}) => {
@@ -398,6 +403,7 @@ export function DashboardPage({ inboxCss = '' } = {}) {
       if (target.entryView !== undefined) setProjectEntryView(target.entryView)
       if (target.workRef !== undefined) setPendingWorkRef(target.workRef)
       if (target.backlogPreset) setBacklogPreset({ ...target.backlogPreset, at: Date.now() })
+      if (target.tab === 'daily') showDaily(target.problem)
       setTab(target.tab)
     }
     leaving(target.tab === 'project' ? `project:${target.project}` : `tab:${target.tab}`, go)
@@ -491,6 +497,9 @@ export function DashboardPage({ inboxCss = '' } = {}) {
         },
       }, `roadmap:${roadmapScope}:${roadmap.version}`),
     ] })
+  } else if (tab === 'daily') {
+    // Every GitHub project the user watches, whichever project the switcher is on.
+    content = jsx(DailyCheckView, { problem: daily.problem, onOpenSettings: () => requestTab('settings'), onLeave: () => requestTab('dashboard') }, `daily:${daily.version}`)
   } else if (tab === 'backlog') {
     content = jsx(BacklogView, { view: payload, onRefresh: refresh, preset: backlogPreset?.projectId === selectedProject ? backlogPreset : null })
   } else if (tab === 'teams') {

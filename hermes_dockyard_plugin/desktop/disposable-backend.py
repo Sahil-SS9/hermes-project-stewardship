@@ -103,6 +103,12 @@ plugin_api._app = create_app(store, kanban_adapter=adapter,
     # every proxied call the browser suite makes is refused 401.
     auth_token=plugin_api._rpc_token, auth_principal=_PRINCIPAL,
     auth_principal_is_human=True, capabilities=frozenset({"workflow_revision_approval", "project_archive"}))
+# The Daily check reads a made-up GitHub here; the offline guard would refuse and count the real one.
+_daily_fixtures_spec = _il.spec_from_file_location(
+    "_daily_fixtures", Path(__file__).resolve().parent / "_daily_fixtures.py")
+_daily_fixtures = _il.module_from_spec(_daily_fixtures_spec)
+_daily_fixtures_spec.loader.exec_module(_daily_fixtures)  # noqa: E402 (file-path load after env setup)
+_daily_github = _daily_fixtures.stand_in(plugin_api._app.state.daily_check)
 plugin_api._client = plugin_api.httpx.AsyncClient(
     transport=plugin_api.httpx.ASGITransport(app=plugin_api._app), base_url="http://dockyard.test")
 app = FastAPI()
@@ -130,6 +136,46 @@ def unlink_fixture_project(project_id: str):
 def relink_fixture_project(project_id: str):
     adapter.missing.discard(project_id)
     return {"unlinked": sorted(adapter.missing)}
+
+@app.put("/fixture/daily/{what}")
+def change_daily_fixture(what: str):
+    """What happens on the made-up GitHub between two checks."""
+    from datetime import datetime, timezone
+
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if what == "shop-fixed":
+        _daily_github.run("me/shop", "Tests", now)
+    elif what == "weather-breaks":
+        _daily_github.run("me/weather", "CI", now, "failure")
+    elif what == "forgotten":  # nothing of it is left for the test files that come after
+        with store.tx() as cx:
+            for table in ("daily_projects", "daily_problems", "daily_facts", "daily_told", "daily_runs"):
+                cx.execute(f"DELETE FROM {table}")
+            cx.execute("DELETE FROM notifications WHERE kind='daily_check'")
+            cx.execute("DELETE FROM dockyard_app_settings WHERE key='daily_check'")
+    elif what == "weather-fixed":
+        _daily_github.run("me/weather", "CI", now)
+    elif what == "a-day-later":  # for what is over: it closed the day before
+        with store.tx() as cx:
+            cx.execute("UPDATE daily_problems SET first_day=date(first_day, '-1 day'), closed_day=date(closed_day, '-1 day') WHERE closed_day IS NOT NULL")
+    elif what == "blog-fails-again":
+        _daily_github.run("me/blog", "Pages", now, "failure")
+    elif what == "a-new-morning":  # nobody has looked yet today
+        with store.tx() as cx:
+            cx.execute("UPDATE daily_runs SET day='x' || day")
+            cx.execute("UPDATE daily_runs SET day=date(substr(day, 2), '-1 day'), done_at=strftime('%Y-%m-%dT%H:%M:%SZ', done_at, '-1 day')")
+    elif what == "new-project":
+        _daily_github.repo("brand-new")
+    elif what == "offline":
+        _daily_github.down = "offline"
+    elif what == "online":
+        _daily_github.down = None
+    elif what == "bot-finished":
+        board = plugin_api._app.state.daily_check.board
+        for number, task in board.tasks.items():
+            if task["state"] == "queued":
+                board.finish(number, "Prices now include tax.\n<img src=x onerror=alert(1)>")
+    return {"done": what}
 
 if __name__ == "__main__":
     import uvicorn

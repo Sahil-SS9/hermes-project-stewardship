@@ -18,6 +18,8 @@ const names = [
   'rotate-cw', 'scroll-text', 'search', 'shield-alert', 'square-check-big',
   'square-dashed', 'sticky-note', 'target', 'triangle-alert', 'undo-2',
   'upload', 'user', 'workflow', 'x', 'zap',
+  // Daily check.
+  'clipboard-list', 'credit-card', 'folder', 'git-branch', 'git-pull-request', 'hammer', 'message-circle', 'zap-off',
   // Planning canvas board/toolbar/chat controls.
   'archive', 'archive-restore', 'bot', 'chevron-up', 'circle-help', 'list', 'list-ordered', 'align-left', 'align-center', 'align-right', 'align-justify', 'remove-formatting', 'chevrons-left', 'chevrons-right', 'hand',
   'grip-horizontal', 'maximize-2', 'minimize-2', 'minus', 'moon', 'mouse-pointer-2',

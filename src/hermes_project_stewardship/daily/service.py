@@ -200,6 +200,13 @@ class DailyCheck:
         self._follow_settings()
         self.store.audit(actor=actor, interface="daily_check", action="daily_check.watch" if on else "daily_check.unwatch", subject=repo)
 
+    def switch(self, repo: str, check: str, on: bool, *, actor: str) -> None:
+        """Switch one check on or off for one project."""
+        self._project(repo)
+        self.db.skip(repo, check, not on)
+        self._follow_settings()
+        self.store.audit(actor=actor, interface="daily_check", action="daily_check.check_on" if on else "daily_check.check_off", subject=repo, detail={"check": check})
+
     def _project(self, repo: str) -> Dict[str, Any]:
         project = self.db.project(repo)
         if project is None:

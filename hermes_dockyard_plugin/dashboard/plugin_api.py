@@ -23,6 +23,7 @@ from pydantic import BaseModel, ConfigDict
 logger = logging.getLogger(__name__)
 
 from hermes_project_stewardship.api.middleware import desktop_proxy_headers  # noqa: E402
+from hermes_project_stewardship.daily import routes as daily_routes  # noqa: E402
 from hermes_project_stewardship.persistence.dockyard_store import DockyardStore  # noqa: E402
 from hermes_project_stewardship.persistence.schema_guard import SchemaDriftError  # noqa: E402
 from hermes_project_stewardship.persistence.store import NewerSchemaError  # noqa: E402
@@ -2431,3 +2432,85 @@ async def open_project_chat_link(project_id: str, body: ChatLinkBody) -> dict:
     return await _proxy("POST", f"/stewardship/v1/projects/{quote(project_id, safe='')}/chat-links",
                         body.model_dump())
 # --- end project memory
+
+
+# --- Daily check proxy routes (one contiguous block) ---------------------------------
+# The bodies are the backend's own strict ones, so nobody can name another actor or send a field it does not know.
+def _daily(tail: str = "") -> str:
+    return f"/stewardship/v1/daily-check{tail}"
+
+
+def _daily_repo(owner: str, name: str) -> str:
+    return _daily(f"/projects/{quote(owner, safe='')}/{quote(name, safe='')}")
+
+
+@plugin_api.get("/daily-check")
+async def daily_check(day: str | None = None, first: bool = False, problem: int | None = None) -> dict:
+    asked = {"day": day, "first": "true" if first else None, "problem": problem}
+    return await _proxy("GET", _daily(), params={name: value for name, value in asked.items() if value is not None} or None)
+
+
+@plugin_api.get("/daily-check/projects")
+async def daily_projects() -> dict:
+    return await _proxy("GET", _daily("/projects"))
+
+
+@plugin_api.post("/daily-check/find")
+async def daily_find() -> dict:
+    return await _proxy("POST", _daily("/find"))
+
+
+@plugin_api.post("/daily-check/start")
+async def daily_start(body: daily_routes.StartRequest) -> dict:
+    return await _proxy("POST", _daily("/start"), body.model_dump())
+
+
+@plugin_api.post("/daily-check/run")
+async def daily_run() -> dict:
+    return await _proxy("POST", _daily("/run"))
+
+
+@plugin_api.patch("/daily-check/settings")
+async def daily_settings(body: daily_routes.SettingsRequest) -> dict:
+    return await _proxy("PATCH", _daily("/settings"), body.model_dump(exclude_unset=True))
+
+
+@plugin_api.get("/daily-check/projects/{owner}/{name}")
+async def daily_project(owner: str, name: str) -> dict:
+    return await _proxy("GET", _daily_repo(owner, name))
+
+
+@plugin_api.put("/daily-check/projects/{owner}/{name}")
+async def daily_change_project(owner: str, name: str, body: daily_routes.ProjectRequest) -> dict:
+    return await _proxy("PUT", _daily_repo(owner, name), body.model_dump(exclude_unset=True))
+
+
+@plugin_api.put("/daily-check/problems/{problem_id}/aside")
+async def daily_aside(problem_id: int, body: daily_routes.AsideRequest) -> dict:
+    return await _proxy("PUT", _daily(f"/problems/{problem_id}/aside"), body.model_dump())
+
+
+@plugin_api.delete("/daily-check/problems/{problem_id}/aside")
+async def daily_bring_back(problem_id: int) -> dict:
+    return await _proxy("DELETE", _daily(f"/problems/{problem_id}/aside"))
+
+
+@plugin_api.post("/daily-check/problems/{problem_id}/task")
+async def daily_make_task(problem_id: int) -> dict:
+    return await _proxy("POST", _daily(f"/problems/{problem_id}/task"))
+
+
+@plugin_api.put("/daily-check/problems/{problem_id}/task")
+async def daily_give_task(problem_id: int, body: daily_routes.TaskRequest) -> dict:
+    return await _proxy("PUT", _daily(f"/problems/{problem_id}/task"), body.model_dump())
+
+
+@plugin_api.post("/daily-check/problems/{problem_id}/task/close")
+async def daily_close_task(problem_id: int) -> dict:
+    return await _proxy("POST", _daily(f"/problems/{problem_id}/task/close"))
+
+
+@plugin_api.delete("/daily-check/problems/{problem_id}/task")
+async def daily_drop_task(problem_id: int) -> dict:
+    return await _proxy("DELETE", _daily(f"/problems/{problem_id}/task"))
+# --- end the daily check

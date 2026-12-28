@@ -38,9 +38,9 @@ async function hermesRead(link, read, empty2) {
     return empty2;
   }
 }
-function unavailableWords(reason) {
-  if (reason === "unlinked") return `${UNLINKED_TITLE}: its work cannot be shown.`;
-  if (reason === "archived") return "Unavailable: archived.";
+function unavailableWords(reason2) {
+  if (reason2 === "unlinked") return `${UNLINKED_TITLE}: its work cannot be shown.`;
+  if (reason2 === "archived") return "Unavailable: archived.";
   return "Unavailable: the work host did not respond.";
 }
 
@@ -3492,6 +3492,99 @@ var MEMORY_CSS = `
 }
 `;
 
+// hermes_dockyard_plugin/desktop/src/styles/daily-check-css.js
+var DAILY_CHECK_CSS = `
+.dockyard-root .dy-dc { --dc-quiet: color-mix(in oklab, var(--dy-text) 84%, var(--dy-surface)); --dc-line: var(--dy-border); --dc-bar: color-mix(in oklab, var(--dy-text) 38%, var(--dy-surface)); --dc-paper: color-mix(in oklab, var(--dy-bg) 62%, var(--dy-surface)); container: dy-dc / inline-size; max-width: 1500px; margin: 0 auto; padding-bottom: 40px; }
+.dockyard-root .dy-dc svg { width: 18px; height: 18px; flex: none; }
+.dockyard-root .dy-dc :is(h1, h2, h3, p, ul, ol, dl, dd) { margin: 0; padding: 0; } .dockyard-root .dy-dc :is(ul, ol) { list-style: none; }
+.dockyard-root .dy-dc .dockyard-button { min-height: 40px; white-space: nowrap; }
+.dockyard-root .dy-dc .dockyard-button svg { width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; }
+.dockyard-root .dy-dc .dy-dc-textlink { min-height: 28px; padding: 2px 0; border: 0; background: none; color: var(--dy-text); font: inherit; font-size: 14px; font-weight: 550; text-align: left; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--dy-control-border); cursor: pointer; } .dockyard-root .dy-dc .dy-dc-textlink:hover { text-decoration-color: currentColor; }
+.dockyard-root .dy-dc :is(button, a, select, input):focus-visible { outline: 2px solid var(--dy-focus); outline-offset: 2px; }
+
+/* the headline */
+.dockyard-root .dy-dc .dy-dc-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px 40px; margin: 2px 2px 22px; }
+.dockyard-root .dy-dc h1 { font-size: 34px; line-height: 1.14; letter-spacing: -.035em; font-weight: 700; text-wrap: balance; } .dockyard-root .dy-dc .dy-dc-head p { max-width: 74ch; margin-top: 9px; font-size: 16px; line-height: 1.5; color: var(--dc-quiet); text-wrap: pretty; }
+.dockyard-root .dy-dc .dy-dc-acts { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px; } .dockyard-root .dy-dc .dy-dc-back { margin: 0 0 12px 2px; }
+
+/* the last sixty days, small, beside the headline */
+.dockyard-root .dy-dc .dy-dc-head.dy-dc-with-past { display: grid; grid-template-columns: minmax(0, 1fr) clamp(380px, 38vw, 560px); align-items: end; gap: 10px 48px; } .dockyard-root .dy-dc .dy-dc-head.dy-dc-with-past .dy-dc-acts { justify-content: flex-end; } .dockyard-root .dy-dc .dy-dc-head.dy-dc-with-past > p { margin: 0; align-self: start; }
+.dockyard-root .dy-dc .dy-dc-past p { margin: 1px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--dc-quiet); }
+.dockyard-root .dy-dc .dy-dc-bars { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 30px; border-bottom: 1px solid var(--dy-control-border); }
+.dockyard-root .dy-dc .dy-dc-bars button { position: relative; flex: 1 1 0; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 2px 2px 0 0; background: none; cursor: pointer; }
+.dockyard-root .dy-dc .dy-dc-bars button::before { content: ""; position: absolute; inset: auto 0 0; height: 5px; border-radius: 2px 2px 0 0; background: var(--dc-bar); transition: background-color .12s; } .dockyard-root .dy-dc .dy-dc-bars button.dy-dc-new::before { height: 26px; background: color-mix(in oklab, var(--dy-text) 72%, var(--dy-surface)); }
+.dockyard-root .dy-dc .dy-dc-bars button:hover::before { background: color-mix(in oklab, var(--dy-text) 70%, var(--dy-surface)); } .dockyard-root .dy-dc .dy-dc-bars button.dy-dc-new:hover::before { background: var(--dy-text); } .dockyard-root .dy-dc .dy-dc-bars button.dy-dc-new[aria-checked="true"]::before { background: var(--dy-action); }
+.dockyard-root .dy-dc .dy-dc-bars button[aria-checked="true"]::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -5px; border: 5px solid transparent; border-top: 0; border-bottom-color: var(--dy-text); } .dockyard-root .dy-dc .dy-dc-bars button[aria-checked="true"]:not(.dy-dc-new)::before { background: var(--dy-text); }
+.dockyard-root .dy-dc .dy-dc-bars.dy-dc-draw button::before { animation: dy-dc-grow .42s cubic-bezier(.2,.8,.3,1) both; animation-delay: calc(var(--dc-at) * 34ms); } @keyframes dy-dc-grow { from { height: 0; } }
+.dockyard-root .dy-dc .dy-dc-key { white-space: nowrap; } .dockyard-root .dy-dc .dy-dc-key::before { content: ""; display: inline-block; width: 10px; height: 10px; margin: 0 6px 0 2px; border-radius: 3px; vertical-align: -1px; background: var(--dc-bar); } .dockyard-root .dy-dc .dy-dc-key.dy-dc-new::before { background: color-mix(in oklab, var(--dy-text) 72%, var(--dy-surface)); } .dockyard-root .dy-dc .dy-dc-key + .dy-dc-key { margin-left: 10px; } .dockyard-root .dy-dc .dy-dc-key.dy-dc-wrong::before { background: color-mix(in oklab, var(--dy-text) 74%, var(--dy-surface)); } .dockyard-root .dy-dc .dy-dc-key.dy-dc-ok::before { background: color-mix(in oklab, var(--dy-text) 13%, var(--dy-surface)); }
+.dockyard-root .dy-dc .dy-dc-ends { position: relative; height: 17px; margin-top: 9px; font-size: 12.5px; line-height: 17px; color: var(--dy-text-2); } .dockyard-root .dy-dc .dy-dc-ends span { position: absolute; white-space: nowrap; }
+
+/* what is wrong on the left, the one you opened on the right */
+.dockyard-root .dy-dc .dy-dc-split { display: grid; grid-template-columns: minmax(290px, 392px) minmax(0, 1fr); align-items: start; gap: 18px; margin-top: 26px; } .dockyard-root .dy-dc .dy-dc-to-list { display: none; margin: -6px 0 8px; }
+.dockyard-root .dy-dc .dy-dc-list h2 { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 14px 7px; font-size: 13px; line-height: 1.4; font-weight: 600; color: var(--dy-text-2); } .dockyard-root .dy-dc .dy-dc-list section:first-child h2 { padding-top: 2px; }
+.dockyard-root .dy-dc .dy-dc-row { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 1px 13px; width: 100%; padding: 12px 14px 13px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--dy-text); font: inherit; text-align: left; cursor: pointer; }
+.dockyard-root .dy-dc .dy-dc-row svg { grid-row: span 2; width: 20px; height: 20px; margin-top: 1px; color: var(--dy-text-2); } .dockyard-root .dy-dc .dy-dc-row strong { font-size: 15px; line-height: 1.4; font-weight: 650; letter-spacing: -.015em; overflow-wrap: anywhere; } .dockyard-root .dy-dc .dy-dc-row .dy-dc-age { font-size: 13px; line-height: 21px; color: var(--dy-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dockyard-root .dy-dc .dy-dc-row .dy-dc-is { grid-column: 2 / -1; font-size: 13.5px; line-height: 1.45; color: var(--dc-quiet); overflow-wrap: anywhere; } .dockyard-root .dy-dc .dy-dc-row:hover { background: color-mix(in oklab, var(--dy-text) 5%, var(--dy-bg)); }
+.dockyard-root .dy-dc .dy-dc-row[aria-current="true"] { border-color: var(--dy-control-border); background: var(--dy-surface); } .dockyard-root .dy-dc .dy-dc-row[aria-current="true"] svg { color: var(--dy-text); }
+.dockyard-root .dy-dc .dy-dc-same .dy-dc-name { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 13px; padding: 12px 14px 2px 15px; font-size: 15px; line-height: 1.4; font-weight: 650; letter-spacing: -.015em; overflow-wrap: anywhere; } .dockyard-root .dy-dc .dy-dc-same .dy-dc-name svg { width: 20px; height: 20px; margin-top: 1px; color: var(--dy-text-2); } .dockyard-root .dy-dc .dy-dc-same ul { margin: 0 0 8px 24px; padding-left: 11px; border-left: 1px solid var(--dy-control-border); }
+.dockyard-root .dy-dc .dy-dc-row.dy-dc-sub { grid-template-columns: minmax(0, 1fr) auto; padding: 7px 14px 8px 12px; } .dockyard-root .dy-dc .dy-dc-row.dy-dc-sub .dy-dc-is { grid-area: 1 / 1; } .dockyard-root .dy-dc .dy-dc-row.dy-dc-sub .dy-dc-age { grid-area: 1 / 2; }
+.dockyard-root .dy-dc .dy-dc-tag { display: inline-block; margin-right: 7px; padding: 0 7px; border-radius: 6px; background: color-mix(in oklab, var(--dy-text) 12%, var(--dy-surface)); color: var(--dy-text); font-size: 12px; line-height: 19px; font-weight: 600; white-space: nowrap; } .dockyard-root .dy-dc .dy-dc-tag.dy-dc-new { background: var(--dy-action); color: var(--dy-on-action); }
+.dockyard-root .dy-dc .dy-dc-enter { animation: dy-dc-come .34s cubic-bezier(.2,.8,.3,1) both; animation-delay: calc(var(--dc-at, 0) * 45ms); } @keyframes dy-dc-come { from { opacity: 0; transform: translateY(8px); } }
+.dockyard-root .dy-dc .dy-dc-fine { display: flex; align-items: center; gap: 13px; margin: 10px 0 0; padding: 12px 14px; border-top: 1px solid var(--dc-line); font-size: 14px; color: var(--dc-quiet); } .dockyard-root .dy-dc .dy-dc-fine .dy-dc-textlink { margin-left: auto; white-space: nowrap; }
+
+.dockyard-root .dy-dc .dy-dc-page { min-width: 0; padding: 28px 34px 32px; border: 1px solid var(--dc-line); border-radius: 16px; background: var(--dy-surface); } .dockyard-root .dy-dc .dy-dc-page.dy-dc-enter { animation: none; }
+.dockyard-root .dy-dc .dy-dc-page .dy-dc-of { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; color: var(--dc-quiet); } .dockyard-root .dy-dc .dy-dc-page .dy-dc-of .dy-dc-textlink { font-size: 14px; }
+.dockyard-root .dy-dc .dy-dc-page h2 { margin-top: 7px; font-size: 25px; line-height: 1.26; letter-spacing: -.025em; font-weight: 680; overflow-wrap: anywhere; text-wrap: balance; } .dockyard-root .dy-dc .dy-dc-page .dy-dc-facts { max-width: 78ch; margin-top: 9px; font-size: 15px; line-height: 1.55; color: var(--dc-quiet); }
+.dockyard-root .dy-dc .dy-dc-page h3 { margin: 28px 0 9px; font-size: 15.5px; line-height: 1.4; font-weight: 650; } .dockyard-root .dy-dc .dy-dc-page p { font-size: 15px; line-height: 1.55; text-wrap: pretty; } .dockyard-root .dy-dc .dy-dc-page p + p { margin-top: 8px; }
+.dockyard-root .dy-dc .dy-dc-ready { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 6px 15px; margin-top: 22px; padding: 16px 18px; border-radius: 12px; background: color-mix(in oklab, var(--dy-text) 7%, var(--dy-surface)); } .dockyard-root .dy-dc .dy-dc-ready > svg { width: 22px; height: 22px; align-self: start; margin-top: 2px; } .dockyard-root .dy-dc .dy-dc-ready strong { font-weight: 650; }
+.dockyard-root .dy-dc .dy-dc-said { overflow: hidden; border: 1px solid var(--dc-line); border-radius: 11px; background: var(--dc-paper); } .dockyard-root .dy-dc .dy-dc-said p { padding: 9px 15px; border-bottom: 1px solid var(--dc-line); font-size: 13.5px; color: var(--dc-quiet); } .dockyard-root .dy-dc .dy-dc-said pre { margin: 0; padding: 12px 15px 13px; font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dockyard-root .dy-dc .dy-dc-each > li { padding: 14px 0; border-top: 1px solid var(--dc-line); } .dockyard-root .dy-dc .dy-dc-each > li:first-child { padding-top: 2px; border-top: 0; } .dockyard-root .dy-dc .dy-dc-each strong { font-size: 15px; font-weight: 650; } .dockyard-root .dy-dc .dy-dc-each .dy-dc-said { margin-top: 9px; } .dockyard-root .dy-dc .dy-dc-each p { color: var(--dc-quiet); font-size: 14px; } .dockyard-root .dy-dc .dy-dc-each .dy-dc-said p { font-size: 13px; }
+.dockyard-root .dy-dc .dy-dc-do { margin-top: 22px; } .dockyard-root .dy-dc .dy-dc-do .dy-dc-acts > .dy-dc-textlink { margin-left: 10px; } .dockyard-root .dy-dc .dy-dc-do small { display: block; margin-top: 11px; font-size: 13.5px; line-height: 1.5; color: var(--dy-text-2); }
+.dockyard-root .dy-dc .dy-dc-choices { display: grid; gap: 6px; margin-top: 12px; } .dockyard-root .dy-dc .dy-dc-choices button { display: grid; gap: 1px; padding: 11px 15px; border: 1px solid var(--dy-control-border); border-radius: 10px; background: none; color: var(--dy-text); font: inherit; font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer; } .dockyard-root .dy-dc .dy-dc-choices button:hover { background: color-mix(in oklab, var(--dy-text) 6%, var(--dy-surface)); } .dockyard-root .dy-dc .dy-dc-choices span { font-size: 13.5px; font-weight: 400; color: var(--dc-quiet); }
+.dockyard-root .dy-dc .dy-dc-task { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 3px 14px; padding: 16px 18px; border: 1px solid var(--dy-control-border); border-radius: 12px; } .dockyard-root .dy-dc .dy-dc-task > svg { width: 22px; height: 22px; margin-top: 1px; } .dockyard-root .dy-dc .dy-dc-task > div { display: grid; gap: 4px; } .dockyard-root .dy-dc .dy-dc-task strong { font-size: 15.5px; font-weight: 650; overflow-wrap: anywhere; } .dockyard-root .dy-dc .dy-dc-task p { font-size: 14px; color: var(--dc-quiet); } .dockyard-root .dy-dc .dy-dc-task .dy-dc-acts { gap: 8px 14px; margin-top: 9px; }
+.dockyard-root .dy-dc :is(select, input[type="text"], input[type="search"], input[type="time"], input[type="number"]) { box-sizing: border-box; min-height: 40px; padding: 6px 11px; border: 1px solid var(--dy-control-border); border-radius: 9px; background: var(--dy-surface); color: var(--dy-text); font: inherit; font-size: 14px; }
+.dockyard-root .dy-dc .dy-dc-story { position: relative; } .dockyard-root .dy-dc .dy-dc-story li { position: relative; display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 4px 26px; padding: 5px 0; font-size: 14.5px; line-height: 1.5; } .dockyard-root .dy-dc .dy-dc-story time { color: var(--dy-text-2); font-variant-numeric: tabular-nums; } .dockyard-root .dy-dc .dy-dc-story li > span { position: relative; } .dockyard-root .dy-dc .dy-dc-story li > span::before { content: ""; position: absolute; left: -17px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--dy-surface); box-shadow: 0 0 0 2px var(--dy-control-border); } .dockyard-root .dy-dc .dy-dc-story li.dy-dc-bad > span::before { background: var(--dy-text); box-shadow: 0 0 0 2px var(--dy-text); } .dockyard-root .dy-dc .dy-dc-story li:not(:last-child) > span::after { content: ""; position: absolute; left: -14px; top: 17px; bottom: -14px; width: 1px; background: var(--dy-control-border); }
+
+.dockyard-root .dy-dc  .dy-dc-page details { margin-top: 11px; } .dockyard-root .dy-dc .dy-dc-page summary { width: fit-content; max-width: 100%; font-size: 14px; font-weight: 550; color: var(--dc-quiet); cursor: pointer; } .dockyard-root .dy-dc .dy-dc-page .dy-dc-said { margin-top: 10px; } .dockyard-root .dy-dc .dy-dc-page details.dy-dc-more { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--dc-line); } .dockyard-root .dy-dc .dy-dc-more > summary { font-size: 15px; color: var(--dy-text); } .dockyard-root .dy-dc .dy-dc-more > summary + h3 { margin-top: 18px; }
+
+/* the first time */
+.dockyard-root .dy-dc .dy-dc-first { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 430px); align-items: start; gap: 22px; } .dockyard-root .dy-dc .dy-dc-first .dy-dc-page { padding: 24px 28px 26px; } .dockyard-root .dy-dc .dy-dc-first .dy-dc-acts { flex-direction: column; align-items: flex-start; }
+.dockyard-root .dy-dc .dy-dc-two-things { display: grid; gap: 13px; margin-top: 4px; } .dockyard-root .dy-dc .dy-dc-two-things li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 0 14px; font-size: 15px; line-height: 1.5; } .dockyard-root .dy-dc .dy-dc-two-things svg { width: 21px; height: 21px; margin-top: 1px; } .dockyard-root .dy-dc .dy-dc-two-things b { font-weight: 650; } .dockyard-root .dy-dc .dy-dc-two-things span { color: var(--dc-quiet); }
+.dockyard-root .dy-dc .dy-dc-pick-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin-bottom: 10px; } .dockyard-root .dy-dc .dy-dc-pick-head h3 { margin: 0; }
+.dockyard-root .dy-dc .dy-dc-cols { display: flex; justify-content: space-between; padding: 4px 4px 6px 37px; border-bottom: 1px solid var(--dc-line); font-size: 13px; color: var(--dy-text-2); } .dockyard-root .dy-dc .dy-dc-picks li + li { border-top: 1px solid var(--dc-line); } .dockyard-root .dy-dc .dy-dc-picks label { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 0 13px; min-height: 45px; padding: 6px 4px; font-size: 14.5px; cursor: pointer; } .dockyard-root .dy-dc .dy-dc-picks label:hover { background: color-mix(in oklab, var(--dy-text) 4%, var(--dy-surface)); } .dockyard-root .dy-dc .dy-dc-picks input { width: 17px; height: 17px; margin: 0; accent-color: var(--dy-text); } .dockyard-root .dy-dc .dy-dc-picks strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; } .dockyard-root .dy-dc .dy-dc-picks small { font-size: 13px; color: var(--dc-quiet); white-space: nowrap; }
+.dockyard-root .dy-dc .dy-dc-when { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 24px 0 20px; font-size: 15px; } .dockyard-root .dy-dc .dy-dc-first .dockyard-button.primary { min-height: 46px; padding-inline: 20px; font-size: 15px; }
+.dockyard-root .dy-dc .dy-dc-going { padding: 30px 34px; } .dockyard-root .dy-dc .dy-dc-going .dy-dc-meter { height: 5px; margin: 20px 0 14px; border-radius: 3px; background: color-mix(in oklab, var(--dy-text) 12%, var(--dy-surface)); overflow: hidden; } .dockyard-root .dy-dc .dy-dc-going .dy-dc-meter i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--dy-text); } .dockyard-root .dy-dc .dy-dc-going output { font-size: 15px; color: var(--dc-quiet); }
+
+/* every project */
+.dockyard-root .dy-dc .dy-dc-all { border: 1px solid var(--dc-line); border-radius: 16px; background: var(--dy-surface); overflow: hidden; } .dockyard-root .dy-dc .dy-dc-all li + li { border-top: 1px solid var(--dc-line); }
+.dockyard-root .dy-dc .dy-dc-all button.dy-dc-line { display: grid; grid-template-columns: minmax(170px, 1.2fr) minmax(150px, 1.5fr) minmax(150px, 1fr) minmax(130px, .8fr); align-items: center; gap: 4px 28px; width: 100%; min-height: 54px; padding: 8px 20px; border: 0; background: none; color: var(--dy-text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; } .dockyard-root .dy-dc .dy-dc-all button.dy-dc-line:hover { background: color-mix(in oklab, var(--dy-text) 4%, var(--dy-surface)); } .dockyard-root .dy-dc .dy-dc-all strong { overflow: hidden; font-size: 14.5px; font-weight: 620; text-overflow: ellipsis; white-space: nowrap; } .dockyard-root .dy-dc .dy-dc-all .dy-dc-word { color: var(--dc-quiet); } .dockyard-root .dy-dc .dy-dc-all .dy-dc-word.dy-dc-bad { color: var(--dy-text); font-weight: 620; }
+.dockyard-root .dy-dc .dy-dc-mini { --dc-gap: 1px; position: relative; display: flex; align-items: stretch; height: 16px; overflow: hidden; border-radius: 1px; } .dockyard-root .dy-dc .dy-dc-mini::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 60 - var(--dc-gap)), var(--dy-surface) calc(100% / 60 - var(--dc-gap)) calc(100% / 60)); } .dockyard-root .dy-dc .dy-dc-mini i { flex: 1 1 0; min-width: 0; border-radius: 1px; background: color-mix(in oklab, var(--dy-text) 13%, var(--dy-surface)); } .dockyard-root .dy-dc .dy-dc-mini i.dy-dc-bad { background: color-mix(in oklab, var(--dy-text) 74%, var(--dy-surface)); } .dockyard-root .dy-dc .dy-dc-find { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; justify-content: space-between; margin-bottom: 14px; } .dockyard-root .dy-dc .dy-dc-find input { width: min(340px, 100%); }
+.dockyard-root .dy-dc .dy-dc-page .dy-dc-mini { --dc-gap: 2px; height: 26px; margin-top: 4px; }
+
+/* settings: one plain list */
+.dockyard-root .dy-dc .dy-dc-set { display: grid; gap: 0; border: 1px solid var(--dc-line); border-radius: 16px; background: var(--dy-surface); } .dockyard-root .dy-dc .dy-dc-set > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 30px; padding: 17px 24px; } .dockyard-root .dy-dc .dy-dc-set > li + li { border-top: 1px solid var(--dc-line); } .dockyard-root .dy-dc .dy-dc-set strong { font-size: 15.5px; font-weight: 650; } .dockyard-root .dy-dc .dy-dc-set p { max-width: 76ch; margin-top: 2px; font-size: 14.5px; line-height: 1.5; color: var(--dc-quiet); } .dockyard-root .dy-dc .dy-dc-set h2 { font-size: 16px; }
+.dockyard-root .dy-dc .dy-dc-switch-on { position: relative; width: 46px; height: 27px; padding: 0; border: 1px solid var(--dy-control-border); border-radius: 99px; background: none; cursor: pointer; } .dockyard-root .dy-dc .dy-dc-switch-on::before { content: ""; position: absolute; top: 4px; left: 4px; width: 17px; height: 17px; border-radius: 50%; background: var(--dy-text-2); transition: transform .16s; } .dockyard-root .dy-dc .dy-dc-switch-on[aria-checked="true"] { background: var(--dy-text); border-color: var(--dy-text); } .dockyard-root .dy-dc .dy-dc-switch-on[aria-checked="true"]::before { background: var(--dy-surface); transform: translateX(19px); } .dockyard-root .dy-dc .dy-dc-switch-on:disabled { opacity: .55; cursor: default; }
+.dockyard-root .dy-dc .dy-dc-settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); align-items: start; gap: 22px; } .dockyard-root .dy-dc .dy-dc-settings h3 { margin: 26px 0 10px; font-size: 15.5px; } .dockyard-root .dy-dc .dy-dc-settings > div > h3:first-child { margin-top: 0; }
+.dockyard-root .dy-dc .dy-dc-message { padding: 18px 20px 20px; border: 1px solid var(--dc-line); border-radius: 16px; background: var(--dy-surface); } .dockyard-root .dy-dc .dy-dc-message .dy-dc-bubble { margin-top: 12px; padding: 14px 17px; border-radius: 4px 13px 13px; background: color-mix(in oklab, var(--dy-text) 7%, var(--dy-surface)); font-size: 14.5px; line-height: 1.55; } .dockyard-root .dy-dc .dy-dc-message .dy-dc-bubble b { display: block; font-weight: 650; } .dockyard-root .dy-dc .dy-dc-message .dy-dc-bubble li { padding-left: 14px; text-indent: -14px; } .dockyard-root .dy-dc .dy-dc-message .dy-dc-bubble li::before { content: "\u2022 "; } .dockyard-root .dy-dc .dy-dc-message > p { font-size: 14px; line-height: 1.5; color: var(--dc-quiet); }
+
+
+
+@container dy-dc (max-width: 1000px) { .dockyard-root .dy-dc :is(.dy-dc-split, .dy-dc-first, .dy-dc-settings, .dy-dc-head.dy-dc-with-past) { grid-template-columns: minmax(0, 1fr); } .dockyard-root .dy-dc .dy-dc-head.dy-dc-with-past .dy-dc-acts { order: 1; justify-content: flex-start; } .dockyard-root .dy-dc .dy-dc-split:not(.dy-dc-opened) > .dy-dc-page, .dockyard-root .dy-dc .dy-dc-split.dy-dc-opened > .dy-dc-list { display: none; } .dockyard-root .dy-dc .dy-dc-to-list { display: block; } .dockyard-root .dy-dc [data-opened="true"] .dy-dc-head { display: none; } .dockyard-root .dy-dc .dy-dc-first > div:last-child { order: -1; } .dockyard-root .dy-dc .dy-dc-all button.dy-dc-line { grid-template-columns: minmax(0, 1fr) auto; } .dockyard-root .dy-dc .dy-dc-all .dy-dc-mini { grid-column: 1 / -1; grid-row: 2; } .dockyard-root .dy-dc .dy-dc-all button.dy-dc-line .dy-dc-word:last-child { display: none; } }
+@container dy-dc (max-width: 700px) {
+  .dockyard-root .dy-dc .dy-dc-head { flex-direction: column; align-items: flex-start; margin: 18px 0 16px; } .dockyard-root .dy-dc .dy-dc-head.dy-dc-with-past { align-items: stretch; } .dockyard-root .dy-dc h1 { font-size: 27px; } .dockyard-root .dy-dc .dy-dc-bars { gap: 1px; } .dockyard-root .dy-dc .dy-dc-page { padding: 20px 17px 24px; } .dockyard-root .dy-dc .dy-dc-page h2 { font-size: 21px; } .dockyard-root .dy-dc .dy-dc-ready { grid-template-columns: 22px minmax(0, 1fr); } .dockyard-root .dy-dc .dy-dc-ready .dockyard-button { grid-column: 2; justify-self: start; }
+  .dockyard-root .dy-dc .dy-dc-story li { grid-template-columns: 78px minmax(0, 1fr); } .dockyard-root .dy-dc .dy-dc-first .dy-dc-page, .dockyard-root .dy-dc .dy-dc-going { padding: 18px 16px 20px; } .dockyard-root .dy-dc .dy-dc-set > li { padding: 15px 16px; gap: 6px 16px; } .dockyard-root .dy-dc .dockyard-button { white-space: normal; } .dockyard-root .dy-dc :is(.dy-dc-textlink, .dy-dc-page summary) { min-height: 40px; } .dockyard-root .dy-dc .dy-dc-page summary { line-height: 40px; } .dockyard-root .dy-dc .dy-dc-do .dy-dc-acts > .dy-dc-textlink { margin-left: 0; } .dockyard-root .dy-dc .dy-dc-picks label { grid-template-columns: 20px minmax(0, 1fr); } .dockyard-root .dy-dc .dy-dc-picks small { grid-column: 2; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) { .dockyard-root .dy-dc *, .dockyard-root .dy-dc *::before { animation: none !important; transition: none !important; } }
+/* something to know before the list: today could not be checked, or the check is off */
+.dockyard-root .dy-dc-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 0 0 18px; padding: 13px 18px; border: 1px solid var(--dy-control-border); border-radius: 12px; background: var(--dy-surface); font-size: 14.5px; line-height: 1.5; }
+.dockyard-root .dy-dc-bars button:disabled { cursor: default; }
+.dockyard-root .dy-dc-bars .dy-dc-missed { opacity: .4; }
+.dockyard-root .dy-dc-text { font-family: inherit !important; font-size: 14px !important; }
+.dockyard-root .dy-dc a.dy-dc-textlink { display: inline-block; box-sizing: border-box; line-height: 24px; }
+.dockyard-root .dy-dc .dy-dc-page summary { line-height: 26px; }
+@container dy-dc (max-width: 700px) { .dockyard-root .dy-dc a.dy-dc-textlink, .dockyard-root .dy-dc .dy-dc-page summary { line-height: 40px; } }
+`;
+
 // hermes_dockyard_plugin/desktop/workflow-canvas-css.js
 var workflow_canvas_css_default = `
 /* ---- Workflow canvas: card + status token set ----------------------------
@@ -4286,10 +4379,10 @@ function emitToast(tone, message) {
 }
 async function api(path, init) {
   const method = init?.method ?? "GET";
-  const quiet = init?.quiet === true;
+  const quiet2 = init?.quiet === true;
   try {
     const result = await _rest(path, { method, body: init?.body });
-    if (method !== "GET" && !quiet) emitToast("success", mutationMessage(path, result));
+    if (method !== "GET" && !quiet2) emitToast("success", mutationMessage(path, result));
     return result;
   } catch (error) {
     const raw = String(error?.message ?? error).slice(0, 240);
@@ -4297,7 +4390,7 @@ async function api(path, init) {
     const unlinked = isUnlinkedError(error);
     const projectInPath = /^\/projects\/([^/?]+)/.exec(path)?.[1];
     const message = pluginOff ? `${PLUGIN_OFF_TITLE}.` : unlinked ? `${UNLINKED_TITLE}. ${projectInPath ? unlinkedNextStep(decodeURIComponent(projectInPath)) : "Link it to a Hermes project first."}` : /^403:\s*\[object Object\]$/.test(raw) && /^\/projects\/[^/]+\/workflows\/[^/]+\/archive$/.test(path) ? "403 Forbidden: archive permission (project_archive) is required or this action is denied. No change was made." : /(?:error\s*)?500|internal service error/i.test(raw) ? "Project Stewardship could not confirm the request." : raw;
-    if (method !== "GET" && !init?.suppressErrorToast && !quiet) emitToast("danger", message);
+    if (method !== "GET" && !init?.suppressErrorToast && !quiet2) emitToast("danger", message);
     const failure = new Error(message);
     failure.cause = error;
     if (unlinked) failure.unlinked = true;
@@ -4331,6 +4424,7 @@ function useDockyardStyles() {
   useStylesheet("dy-activity-stylesheet", "dyActivityStylesheet", ACTIVITY_CSS);
   useStylesheet("dy-reports-stylesheet", "dyReportsStylesheet", REPORTS_CSS);
   useStylesheet("dy-memory-stylesheet", "dyMemoryStylesheet", MEMORY_CSS);
+  useStylesheet("dy-daily-stylesheet", "dyDailyStylesheet", DAILY_CHECK_CSS);
   useStylesheet("dy-theme-stylesheet", "dyThemeStylesheet", THEME_CSS);
 }
 
@@ -5409,6 +5503,195 @@ var LUCIDE_ICON_NODES = {
       }
     ]
   ],
+  "clipboard-list": [
+    [
+      "rect",
+      {
+        "width": "8",
+        "height": "4",
+        "x": "8",
+        "y": "2",
+        "rx": "1",
+        "ry": "1"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M12 11h4"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M12 16h4"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M8 11h.01"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M8 16h.01"
+      }
+    ]
+  ],
+  "credit-card": [
+    [
+      "rect",
+      {
+        "width": "20",
+        "height": "14",
+        "x": "2",
+        "y": "5",
+        "rx": "2"
+      }
+    ],
+    [
+      "line",
+      {
+        "x1": "2",
+        "x2": "22",
+        "y1": "10",
+        "y2": "10"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M6 14h2"
+      }
+    ]
+  ],
+  "folder": [
+    [
+      "path",
+      {
+        "d": "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+      }
+    ]
+  ],
+  "git-branch": [
+    [
+      "path",
+      {
+        "d": "M15 6a9 9 0 0 0-9 9V3"
+      }
+    ],
+    [
+      "circle",
+      {
+        "cx": "18",
+        "cy": "6",
+        "r": "3"
+      }
+    ],
+    [
+      "circle",
+      {
+        "cx": "6",
+        "cy": "18",
+        "r": "3"
+      }
+    ]
+  ],
+  "git-pull-request": [
+    [
+      "circle",
+      {
+        "cx": "18",
+        "cy": "18",
+        "r": "3"
+      }
+    ],
+    [
+      "circle",
+      {
+        "cx": "6",
+        "cy": "6",
+        "r": "3"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M13 6h3a2 2 0 0 1 2 2v7"
+      }
+    ],
+    [
+      "line",
+      {
+        "x1": "6",
+        "x2": "6",
+        "y1": "9",
+        "y2": "21"
+      }
+    ]
+  ],
+  "hammer": [
+    [
+      "path",
+      {
+        "d": "m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "m18 15 4-4"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"
+      }
+    ]
+  ],
+  "message-circle": [
+    [
+      "path",
+      {
+        "d": "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"
+      }
+    ]
+  ],
+  "zap-off": [
+    [
+      "path",
+      {
+        "d": "M10.768 5.111 13.44 2.44a1.5 1.5 0 012.474 1.561l-1.633 4.625"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "m18.889 13.232.672-.672A1.5 1.5 0 0018.5 10h-2.844"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "m2 2 20 20"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "m7.94 7.94-3.5 3.499A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l5.5-5.5"
+      }
+    ]
+  ],
   "archive": [
     [
       "rect",
@@ -6260,11 +6543,11 @@ var healthOf = (project) => {
 };
 var projectName = (project) => project?.name || project?.id || "";
 var initials = (label) => String(label).split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
-var plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+var plural = (count2, one, many = `${one}s`) => `${count2} ${count2 === 1 ? one : many}`;
 function projectMeta(project) {
   const work = project?.work ?? {};
   const parts = [];
-  if (project?.phase && String(project.phase).toLowerCase() !== "active") parts.push(String(project.phase).replace(/[_-]+/g, " ").replace(/^./, (c) => c.toUpperCase()));
+  if (project?.phase && String(project.phase).toLowerCase() !== "active") parts.push(String(project.phase).replace(/[_-]+/g, " ").replace(/^./, (c2) => c2.toUpperCase()));
   if (Number(work.active) > 0) parts.push(`${work.active} in progress`);
   if (Number(work.blocked) > 0) parts.push(`${work.blocked} blocked`);
   if (!Number(work.active) && !Number(work.blocked) && Number(work.backlog) > 0) parts.push(`${work.backlog} in backlog`);
@@ -6377,7 +6660,7 @@ function TriggerLabel({ projects, scope }) {
   ];
 }
 function SwitcherFoot({ onNewProject, onOnboardExisting, onOpenArchived, archivedCount = 0, close }) {
-  const action = (marker, icon, label, run) => jsxs("button", {
+  const action = (marker, icon2, label, run) => jsxs("button", {
     type: "button",
     className: "dy-sw-foot-action",
     [marker]: "true",
@@ -6386,7 +6669,7 @@ function SwitcherFoot({ onNewProject, onOnboardExisting, onOpenArchived, archive
       close();
       run();
     },
-    children: [jsx(Icon, { name: icon }), label]
+    children: [jsx(Icon, { name: icon2 }), label]
   }, marker);
   const actions = [
     onNewProject ? action("data-switcher-new-project", "plus", "New project", onNewProject) : null,
@@ -7314,6 +7597,7 @@ function FleetSearch({ onOpen }) {
 function ConsoleBar({ tab, counts, onTab, onNewProject, onOnboardExisting, projects = [], selectedProject, onProjectChange, onOpen, onOpenArchived, archivedCount = 0 }) {
   const tabs = [
     ["dashboard", "Dashboard", null],
+    ["daily", "Daily check", null],
     ["project", "Projects", null],
     ["roadmap", "Roadmap", null],
     ["backlog", "Backlog", null],
@@ -7353,7 +7637,7 @@ function ConsoleBar({ tab, counts, onTab, onNewProject, onOnboardExisting, proje
       className: "dockyard-tabs",
       role: "tablist",
       "aria-label": "Project Stewardship sections",
-      children: tabs.map(([key, label, count], index) => jsxs("button", {
+      children: tabs.map(([key, label, count2], index) => jsxs("button", {
         id: `dockyard-tab-${key}`,
         type: "button",
         role: "tab",
@@ -7366,7 +7650,7 @@ function ConsoleBar({ tab, counts, onTab, onNewProject, onOnboardExisting, proje
         onKeyDown: (event) => moveTab(event, index),
         children: [
           label,
-          Number(count) > 0 ? jsx("span", { className: "dockyard-tab-count", children: number(count) }) : null
+          Number(count2) > 0 ? jsx("span", { className: "dockyard-tab-count", children: number(count2) }) : null
         ]
       }, key))
     }),
@@ -7413,9 +7697,9 @@ function PageHead({ title, description, onRefresh, status }) {
     ] }) : null
   ] });
 }
-function EmptyState({ title, description, icon = "project" }) {
+function EmptyState({ title, description, icon: icon2 = "project" }) {
   return jsxs("section", { className: "dockyard-state-panel", "data-state": "empty", children: [
-    jsx("span", { className: "dockyard-empty-icon", children: jsx(Icon, { name: icon }) }),
+    jsx("span", { className: "dockyard-empty-icon", children: jsx(Icon, { name: icon2 }) }),
     jsx("h2", { children: title }),
     jsx("p", { children: description })
   ] });
@@ -7507,11 +7791,11 @@ function ageLabel(item, now = /* @__PURE__ */ new Date()) {
 function evidenceCount(item) {
   const contract = item?.detail?.validation_contract;
   if (!contract) return 0;
-  let count = 0;
-  if (Array.isArray(contract.steps)) count += contract.steps.length;
-  if (contract.tests) count += 1;
-  if (Array.isArray(contract.evidence)) count += contract.evidence.length;
-  return count;
+  let count2 = 0;
+  if (Array.isArray(contract.steps)) count2 += contract.steps.length;
+  if (contract.tests) count2 += 1;
+  if (Array.isArray(contract.evidence)) count2 += contract.evidence.length;
+  return count2;
 }
 function rowSummary(item, now = /* @__PURE__ */ new Date()) {
   const risk = String(item?.risk ?? "").toLowerCase();
@@ -7558,7 +7842,7 @@ var Section = ({ title, children, className = "" }) => jsxs("section", {
   className: `dockyard-inbox-section ${className}`.trim(),
   children: [jsx("h3", { children: title }), children]
 });
-function RejectDialog({ item, busy, reason, onReason, onCancel, onConfirm }) {
+function RejectDialog({ item, busy, reason: reason2, onReason, onCancel, onConfirm }) {
   useDialogFocusManager("[data-destructive-confirm]");
   useEffect(() => {
     const close = (event) => {
@@ -7577,7 +7861,7 @@ function RejectDialog({ item, busy, reason, onReason, onCancel, onConfirm }) {
       jsx("h2", { children: "Reject this initiative?" }),
       jsx("p", { children: `${item.title} will leave the approval queue. Record the reason in this one confirmation step.` }),
       jsxs("label", { children: ["Rejection reason ", jsx("input", {
-        value: reason,
+        value: reason2,
         onChange: (event) => onReason(event.target.value),
         placeholder: "Why this initiative should not proceed",
         autoFocus: true
@@ -7587,7 +7871,7 @@ function RejectDialog({ item, busy, reason, onReason, onCancel, onConfirm }) {
         jsx(Button, {
           action: "confirm-destructive-action",
           variant: "danger",
-          disabled: busy || !reason.trim(),
+          disabled: busy || !reason2.trim(),
           onClick: onConfirm,
           children: busy ? "Rejecting..." : "Reject initiative"
         })
@@ -8210,12 +8494,12 @@ function WorkItemDetail({ item, projectId, profiles, initiatives = [], onClose, 
             return jsxs("li", { children: [
               jsx("strong", { children: action }),
               jsx("span", { children: `${actor}${at ? ` \xB7 ${formatWhen(at)}` : ""}` }),
-              changes.length ? jsx("ul", { className: "dockyard-history-changes", children: changes.map((change, changeIndex) => jsxs("li", { className: "dockyard-history-change", children: [
-                jsx("strong", { children: fieldNames[change.field] || readableLabel(change.field) }),
-                jsx("span", { className: "dockyard-history-from", title: valueText(change.from, change.field), children: valueText(change.from, change.field) }),
+              changes.length ? jsx("ul", { className: "dockyard-history-changes", children: changes.map((change2, changeIndex) => jsxs("li", { className: "dockyard-history-change", children: [
+                jsx("strong", { children: fieldNames[change2.field] || readableLabel(change2.field) }),
+                jsx("span", { className: "dockyard-history-from", title: valueText(change2.from, change2.field), children: valueText(change2.from, change2.field) }),
                 jsx("span", { className: "dockyard-history-arrow", "aria-label": "changed to", children: "\u2192" }),
-                jsx("span", { className: "dockyard-history-to", title: valueText(change.to, change.field), children: valueText(change.to, change.field) })
-              ] }, `${change.field}-${changeIndex}`)) }) : null,
+                jsx("span", { className: "dockyard-history-to", title: valueText(change2.to, change2.field), children: valueText(change2.to, change2.field) })
+              ] }, `${change2.field}-${changeIndex}`)) }) : null,
               !changes.length && detail2.fields?.length ? jsx("span", { className: "dockyard-history-legacy", children: `Changed: ${detail2.fields.map((field) => fieldNames[field] || readableLabel(field)).join(", ")} (previous value not recorded)` }) : null,
               detail2.reason ? jsx("span", { children: `Reason: ${detail2.reason}` }) : null
             ] }, String(entry.id ?? index));
@@ -8573,7 +8857,7 @@ var dockyardParentAccepts = (parentType, childType) => (DOCKYARD_ALLOWED_CHILDRE
 function BacklogReasonModal(props) {
   const {
     pendingMove,
-    reason,
+    reason: reason2,
     setReason,
     error,
     saving,
@@ -8602,12 +8886,12 @@ function BacklogReasonModal(props) {
         }, "np-select")
       ] }) : null,
       jsx("label", { htmlFor: "dockyard-rank-reason", children: pendingMove?.mode === "parent" ? "Reason for re-parenting" : "Reason for this priority change" }),
-      jsx("textarea", { id: "dockyard-rank-reason", value: reason, onChange: (event) => setReason(event.target.value), placeholder: pendingMove?.mode === "parent" ? "Explain why this parent is the right fit." : "Explain why this rank is right for the project." }),
+      jsx("textarea", { id: "dockyard-rank-reason", value: reason2, onChange: (event) => setReason(event.target.value), placeholder: pendingMove?.mode === "parent" ? "Explain why this parent is the right fit." : "Explain why this rank is right for the project." }),
       jsx("p", { className: "dockyard-form-hint", children: "Enter at least 4 characters; this reason is stored in the audit history." }),
       error ? jsx("p", { className: "dockyard-inline-error", children: error }) : null,
       jsxs("div", { className: "dockyard-modal-actions", children: [
         jsx(Button, { onClick: () => setPendingMove(null), children: "Cancel" }),
-        pendingMove?.mode === "parent" ? jsx(Button, { variant: "primary", disabled: saving || !pendingParentChanged || reason.trim().length < 4, onClick: saveParent, children: saving ? "Saving..." : "Save parent change" }) : jsx(Button, { variant: "primary", disabled: saving || reason.trim().length < 4, onClick: saveMove, children: saving ? "Saving..." : "Save rank change" })
+        pendingMove?.mode === "parent" ? jsx(Button, { variant: "primary", disabled: saving || !pendingParentChanged || reason2.trim().length < 4, onClick: saveParent, children: saving ? "Saving..." : "Save parent change" }) : jsx(Button, { variant: "primary", disabled: saving || reason2.trim().length < 4, onClick: saveMove, children: saving ? "Saving..." : "Save rank change" })
       ] })
     ] })
   ] });
@@ -8695,7 +8979,7 @@ function BacklogBoard(ctx) {
     previewBulk,
     project,
     q,
-    reason,
+    reason: reason2,
     refreshTransfer,
     reparentTargets,
     requestMove,
@@ -8840,7 +9124,7 @@ function BacklogBoard(ctx) {
             Object.entries(GROUP_LABELS).map(([key, label]) => [key, label, groupBy === key]),
             (key) => setGroupBy(key)
           ]
-        ].map(([menu, icon, label, value, modified, options, choose]) => jsxs("span", { className: "cm-anchor", "data-cm-anchor": menu, children: [
+        ].map(([menu, icon2, label, value, modified, options, choose]) => jsxs("span", { className: "cm-anchor", "data-cm-anchor": menu, children: [
           jsxs("button", {
             type: "button",
             className: `cm-icon-btn${modified ? " is-modified" : ""}`,
@@ -8859,7 +9143,7 @@ function BacklogBoard(ctx) {
                 setCmMenu(menu);
               }
             },
-            children: [jsx(Icon, { name: icon }, `${menu}-icon`), modified ? jsx("span", { className: "cm-icon-dot", "aria-hidden": true }, `${menu}-dot`) : null]
+            children: [jsx(Icon, { name: icon2 }, `${menu}-icon`), modified ? jsx("span", { className: "cm-icon-dot", "aria-hidden": true }, `${menu}-dot`) : null]
           }),
           cmMenu === menu ? jsxs("div", {
             className: "cm-menu cm-popover",
@@ -9249,7 +9533,7 @@ function BacklogBoard(ctx) {
       runImport,
       api
     }),
-    jsx(BacklogReasonModal, { pendingMove, reason, setReason, error, saving, pendingParentItem, pendingParentRef, pendingParentChoices, pendingParentChanged, saveParent, saveMove, setPendingMove, typeLabel: typeLabel2 }),
+    jsx(BacklogReasonModal, { pendingMove, reason: reason2, setReason, error, saving, pendingParentItem, pendingParentRef, pendingParentChoices, pendingParentChanged, saveParent, saveMove, setPendingMove, typeLabel: typeLabel2 }),
     jsxs("section", {
       className: "dockyard-modal-layer",
       "data-create-backlog-layer": true,
@@ -9327,7 +9611,7 @@ function BacklogView(props) {
 function ProjectBacklogView({ view, onRefresh, preset }) {
   const [draggedRef, setDraggedRef] = useState(null);
   const [pendingMove, setPendingMove] = useState(null);
-  const [reason, setReason] = useState("");
+  const [reason2, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -9654,14 +9938,14 @@ function ProjectBacklogView({ view, onRefresh, preset }) {
     setError(null);
   };
   const saveParent = async () => {
-    if (!pendingMove || !pendingParentChanged || reason.trim().length < 4) return;
+    if (!pendingMove || !pendingParentChanged || reason2.trim().length < 4) return;
     setSaving(true);
     setError(null);
     try {
       const parent = pendingParentRef || null;
       await api(`/projects/${encodeURIComponent(project.id)}/work-items/${encodeURIComponent(pendingMove.ref)}`, {
         method: "PATCH",
-        body: { parent_ref: parent, reason: reason.trim() }
+        body: { parent_ref: parent, reason: reason2.trim() }
       });
       const title = pendingMove.title;
       setPendingMove(null);
@@ -9772,13 +10056,13 @@ function ProjectBacklogView({ view, onRefresh, preset }) {
     }
   };
   const saveMove = async () => {
-    if (!pendingMove || !reason.trim()) return;
+    if (!pendingMove || !reason2.trim()) return;
     setSaving(true);
     setError(null);
     try {
       await api(`/projects/${encodeURIComponent(project.id)}/backlog/${encodeURIComponent(pendingMove.ref)}/rerank`, {
         method: "POST",
-        body: { new_rank: pendingMove.newRank, reason: reason.trim() }
+        body: { new_rank: pendingMove.newRank, reason: reason2.trim() }
       });
       setPendingMove(null);
       setReason("");
@@ -10064,7 +10348,7 @@ function ProjectBacklogView({ view, onRefresh, preset }) {
     previewBulk,
     project,
     q,
-    reason,
+    reason: reason2,
     refreshTransfer,
     reparentTargets,
     requestMove,
@@ -10199,7 +10483,7 @@ var layoutConnectors = (objects, connectors, labelFor = (m) => m, world = { widt
     }
     candidates.sort((l, r) => l.cost - r.cost);
     const free = (box) => box.x >= 0 && box.y >= 0 && box.x + box.width <= world.width && box.y + box.height <= world.height && !cards.some((card) => overlaps(box, card)) && !placed.some((other) => overlaps(box, inflate(other, 2)));
-    const pick2 = candidates.find((c) => free(c.box)) ?? candidates[0];
+    const pick2 = candidates.find((c2) => free(c2.box)) ?? candidates[0];
     placed.push(pick2.box);
     out.push({
       id: edge.id,
@@ -10250,20 +10534,20 @@ var plainToDoc = (text2) => ({
   type: "doc",
   content: String(text2 ?? "").split("\n").map((line) => line ? { type: "paragraph", content: [{ type: "text", text: line }] } : { type: "paragraph" })
 });
-var alignOf = (el2) => {
-  const raw = String(el2.style?.textAlign || el2.getAttribute?.("align") || "").toLowerCase();
+var alignOf = (el3) => {
+  const raw = String(el3.style?.textAlign || el3.getAttribute?.("align") || "").toLowerCase();
   const value = raw === "start" ? "left" : raw === "end" ? "right" : raw;
   return ALIGNS.includes(value) && value !== "left" ? value : null;
 };
-var marksFor = (el2, marks) => {
-  const tag = el2.tagName;
+var marksFor = (el3, marks) => {
+  const tag = el3.tagName;
   const next = { ...marks };
-  if (tag === "B" || tag === "STRONG" || Number(el2.style?.fontWeight) >= 600 || el2.style?.fontWeight === "bold") next.bold = true;
-  if (tag === "I" || tag === "EM" || el2.style?.fontStyle === "italic") next.italic = true;
-  const deco = String(el2.style?.textDecorationLine || el2.style?.textDecoration || "");
+  if (tag === "B" || tag === "STRONG" || Number(el3.style?.fontWeight) >= 600 || el3.style?.fontWeight === "bold") next.bold = true;
+  if (tag === "I" || tag === "EM" || el3.style?.fontStyle === "italic") next.italic = true;
+  const deco = String(el3.style?.textDecorationLine || el3.style?.textDecoration || "");
   if (tag === "U" || deco.includes("underline")) next.underline = true;
   if (tag === "S" || tag === "STRIKE" || tag === "DEL" || deco.includes("line-through")) next.strike = true;
-  const size = el2.getAttribute?.("data-size");
+  const size = el3.getAttribute?.("data-size");
   if (size !== null && size !== void 0) next.fontSize = RICH_TEXT_SIZES.includes(size) ? size : null;
   return next;
 };
@@ -10318,10 +10602,10 @@ function readBlocks(parent, ctx, makeBlock = () => ({ type: "paragraph" })) {
   flush();
   return blocks;
 }
-function readList(el2, ctx) {
+function readList(el3, ctx) {
   const level = ctx.level + 1;
   const items = [];
-  for (const child of el2.childNodes) {
+  for (const child of el3.childNodes) {
     if (child.nodeType === 1 && child.tagName === "LI") {
       const kids = readBlocks(child, { ...ctx, level });
       const content = kids.length ? kids : [{ type: "paragraph" }];
@@ -10356,13 +10640,13 @@ function readList(el2, ctx) {
   if (level > MAX_LIST_LEVELS) {
     return [{ type: "__lift", content: lifted }];
   }
-  const list = { type: el2.tagName === "OL" ? "orderedList" : "bulletList", content: lifted };
-  if (el2.tagName === "OL") {
+  const list = { type: el3.tagName === "OL" ? "orderedList" : "bulletList", content: lifted };
+  if (el3.tagName === "OL") {
     const attrs = {};
-    const start = Number.parseInt(el2.getAttribute("start") ?? "1", 10);
+    const start = Number.parseInt(el3.getAttribute("start") ?? "1", 10);
     if (Number.isFinite(start) && start !== 1) attrs.start = Math.min(9999, Math.max(1, start));
     if (attrs.start === 1) delete attrs.start;
-    const kind = el2.getAttribute("type");
+    const kind = el3.getAttribute("type");
     if (kind && LIST_TYPES.includes(kind) && kind !== "1") attrs.type = kind;
     if (Object.keys(attrs).length) list.attrs = attrs;
   }
@@ -10372,17 +10656,17 @@ var stripUndefined = (node) => {
   if (node.attrs === void 0) delete node.attrs;
   return node;
 };
-function readBlock(el2, ctx) {
-  const tag = el2.tagName;
-  if (tag === "UL" || tag === "OL") return readList(el2, ctx).map((b) => b.type === "__lift" && ctx.level === 0 ? { type: el2.tagName === "OL" ? "orderedList" : "bulletList", content: b.content } : b);
-  const align = alignOf(el2);
+function readBlock(el3, ctx) {
+  const tag = el3.tagName;
+  if (tag === "UL" || tag === "OL") return readList(el3, ctx).map((b) => b.type === "__lift" && ctx.level === 0 ? { type: el3.tagName === "OL" ? "orderedList" : "bulletList", content: b.content } : b);
+  const align = alignOf(el3);
   if (tag === "H1" || tag === "H2" || tag === "H3") {
     const level = Number(tag[1]);
-    const inner2 = readBlocks(el2, ctx, () => ({ type: "heading", attrs: align ? { level, textAlign: align } : { level } }));
+    const inner2 = readBlocks(el3, ctx, () => ({ type: "heading", attrs: align ? { level, textAlign: align } : { level } }));
     if (!inner2.length) return [{ type: "heading", attrs: align ? { level, textAlign: align } : { level } }];
     return inner2;
   }
-  const inner = readBlocks(el2, ctx, () => align ? { type: "paragraph", attrs: { textAlign: align } } : { type: "paragraph" });
+  const inner = readBlocks(el3, ctx, () => align ? { type: "paragraph", attrs: { textAlign: align } } : { type: "paragraph" });
   if (!inner.length && (tag === "P" || tag === "DIV")) return [align ? { type: "paragraph", attrs: { textAlign: align } } : { type: "paragraph" }];
   return inner;
 }
@@ -10434,13 +10718,13 @@ function serverJsonBytes(value) {
 }
 function docProblem(doc, rest = {}) {
   let nodes = 0;
-  const count = (node) => {
+  const count2 = (node) => {
     for (const child of node.content || []) {
       nodes += 1;
-      count(child);
+      count2(child);
     }
   };
-  count(doc);
+  count2(doc);
   const chars = [...docToPlain(doc)].length;
   const counted = { ...rest, description_doc: doc };
   delete counted.description;
@@ -10457,7 +10741,7 @@ function renderInline(parent, nodes) {
       continue;
     }
     if (node.type !== "text" || typeof node.text !== "string") continue;
-    let el2 = document.createTextNode(node.text);
+    let el3 = document.createTextNode(node.text);
     for (const mark of [...node.marks || []].reverse()) {
       const tag = { bold: "strong", italic: "em", underline: "u", strike: "s" }[mark.type];
       let wrap = null;
@@ -10468,31 +10752,31 @@ function renderInline(parent, nodes) {
         wrap.className = `dy-rt-${mark.attrs.size}`;
       }
       if (wrap) {
-        wrap.appendChild(el2);
-        el2 = wrap;
+        wrap.appendChild(el3);
+        el3 = wrap;
       }
     }
-    parent.appendChild(el2);
+    parent.appendChild(el3);
   }
 }
 function renderBlock(node) {
-  let el2;
-  if (node.type === "heading") el2 = document.createElement(`h${[1, 2, 3].includes(node.attrs?.level) ? node.attrs.level : 2}`);
+  let el3;
+  if (node.type === "heading") el3 = document.createElement(`h${[1, 2, 3].includes(node.attrs?.level) ? node.attrs.level : 2}`);
   else if (node.type === "bulletList" || node.type === "orderedList") {
-    el2 = document.createElement(node.type === "bulletList" ? "ul" : "ol");
-    if (node.type === "orderedList" && Number.isInteger(node.attrs?.start)) el2.setAttribute("start", String(node.attrs.start));
-    if (node.type === "orderedList" && LIST_TYPES.includes(node.attrs?.type)) el2.setAttribute("type", node.attrs.type);
+    el3 = document.createElement(node.type === "bulletList" ? "ul" : "ol");
+    if (node.type === "orderedList" && Number.isInteger(node.attrs?.start)) el3.setAttribute("start", String(node.attrs.start));
+    if (node.type === "orderedList" && LIST_TYPES.includes(node.attrs?.type)) el3.setAttribute("type", node.attrs.type);
     for (const item of node.content || []) {
       const li = document.createElement("li");
       for (const child of item.content || []) li.appendChild(renderBlock(child));
-      el2.appendChild(li);
+      el3.appendChild(li);
     }
-    return el2;
-  } else el2 = document.createElement("p");
-  if (ALIGNS.includes(node.attrs?.textAlign) && node.attrs.textAlign !== "left") el2.style.textAlign = node.attrs.textAlign;
-  renderInline(el2, node.content);
-  if (!el2.childNodes.length) el2.appendChild(document.createElement("br"));
-  return el2;
+    return el3;
+  } else el3 = document.createElement("p");
+  if (ALIGNS.includes(node.attrs?.textAlign) && node.attrs.textAlign !== "left") el3.style.textAlign = node.attrs.textAlign;
+  renderInline(el3, node.content);
+  if (!el3.childNodes.length) el3.appendChild(document.createElement("br"));
+  return el3;
 }
 function renderDoc(target, doc) {
   while (target.firstChild) target.removeChild(target.firstChild);
@@ -10500,20 +10784,20 @@ function renderDoc(target, doc) {
   for (const node of blocks) target.appendChild(renderBlock(node));
 }
 var closestIn = (host3, node, test) => {
-  let el2 = node && node.nodeType === 3 ? node.parentElement : node;
-  while (el2 && el2 !== host3) {
-    if (test(el2)) return el2;
-    el2 = el2.parentElement;
+  let el3 = node && node.nodeType === 3 ? node.parentElement : node;
+  while (el3 && el3 !== host3) {
+    if (test(el3)) return el3;
+    el3 = el3.parentElement;
   }
   return null;
 };
-var blockOf = (host3, node) => closestIn(host3, node, (el2) => /^(P|DIV|H[1-6]|LI)$/.test(el2.tagName));
+var blockOf = (host3, node) => closestIn(host3, node, (el3) => /^(P|DIV|H[1-6]|LI)$/.test(el3.tagName));
 var listDepth = (host3, node) => {
   let n = 0;
-  let el2 = node && node.nodeType === 3 ? node.parentElement : node;
-  while (el2 && el2 !== host3) {
-    if (el2.tagName === "UL" || el2.tagName === "OL") n += 1;
-    el2 = el2.parentElement;
+  let el3 = node && node.nodeType === 3 ? node.parentElement : node;
+  while (el3 && el3 !== host3) {
+    if (el3.tagName === "UL" || el3.tagName === "OL") n += 1;
+    el3 = el3.parentElement;
   }
   return n;
 };
@@ -10523,16 +10807,16 @@ var INNER_BLOCKS = /* @__PURE__ */ new Set(["P", "DIV", "H1", "H2", "H3", "UL", 
 function normaliseDom(host3, { afterDelete = false } = {}) {
   const sel = window.getSelection();
   const keep = sel.rangeCount && host3.contains(sel.anchorNode) ? [sel.anchorNode, sel.anchorOffset, sel.focusNode, sel.focusOffset] : null;
-  const swap = (el2, tag) => {
+  const swap = (el3, tag) => {
     const next = document.createElement(tag);
-    for (const attr of el2.attributes) if (attr.name === "style" || attr.name === "data-size" || attr.name === "class" || attr.name === "start" || attr.name === "type") next.setAttribute(attr.name, attr.value);
-    while (el2.firstChild) next.appendChild(el2.firstChild);
-    el2.replaceWith(next);
+    for (const attr of el3.attributes) if (attr.name === "style" || attr.name === "data-size" || attr.name === "class" || attr.name === "start" || attr.name === "type") next.setAttribute(attr.name, attr.value);
+    while (el3.firstChild) next.appendChild(el3.firstChild);
+    el3.replaceWith(next);
     return next;
   };
   let changed = false;
-  const unwrap = (el2) => {
-    el2.replaceWith(...el2.childNodes);
+  const unwrap = (el3) => {
+    el3.replaceWith(...el3.childNodes);
     changed = true;
   };
   const walker = document.createTreeWalker(host3, 4);
@@ -10547,23 +10831,23 @@ function normaliseDom(host3, { afterDelete = false } = {}) {
     text2.nodeValue = value.replace(ZWSP, "");
     changed = true;
   }
-  for (const el2 of [...host3.querySelectorAll("b, i, strike, del")]) {
-    swap(el2, RENAME[el2.tagName]);
+  for (const el3 of [...host3.querySelectorAll("b, i, strike, del")]) {
+    swap(el3, RENAME[el3.tagName]);
     changed = true;
   }
-  for (const el2 of [...host3.children]) if (el2.tagName === "DIV") {
-    swap(el2, "p");
+  for (const el3 of [...host3.children]) if (el3.tagName === "DIV") {
+    swap(el3, "p");
     changed = true;
   }
-  for (const el2 of [...host3.querySelectorAll("font, span:not([data-size])")]) unwrap(el2);
-  for (const el2 of [...host3.querySelectorAll("strong, em, u, s, [data-size]")]) {
-    if (el2.style && el2.style.length) {
-      el2.removeAttribute("style");
+  for (const el3 of [...host3.querySelectorAll("font, span:not([data-size])")]) unwrap(el3);
+  for (const el3 of [...host3.querySelectorAll("strong, em, u, s, [data-size]")]) {
+    if (el3.style && el3.style.length) {
+      el3.removeAttribute("style");
       changed = true;
     }
   }
-  for (const el2 of [...host3.querySelectorAll("ul, ol")]) if (!el2.querySelector("li")) {
-    el2.remove();
+  for (const el3 of [...host3.querySelectorAll("ul, ol")]) if (!el3.querySelector("li")) {
+    el3.remove();
     changed = true;
   }
   if (afterDelete && !host3.textContent.replace(ZWSP, "").trim() && host3.querySelector("ul, ol")) {
@@ -10579,15 +10863,15 @@ function normaliseDom(host3, { afterDelete = false } = {}) {
     }
     changed = true;
   }
-  for (const el2 of [...host3.querySelectorAll("li[style], li > p[style], li > h1[style], li > h2[style], li > h3[style]")]) {
-    if (el2.style.textAlign) {
-      el2.style.removeProperty("text-align");
-      if (!el2.getAttribute("style")) el2.removeAttribute("style");
+  for (const el3 of [...host3.querySelectorAll("li[style], li > p[style], li > h1[style], li > h2[style], li > h3[style]")]) {
+    if (el3.style.textAlign) {
+      el3.style.removeProperty("text-align");
+      if (!el3.getAttribute("style")) el3.removeAttribute("style");
       changed = true;
     }
   }
   for (let guard = 0; guard < 200; guard += 1) {
-    const outer = [...host3.querySelectorAll("p, h1, h2, h3")].find((el2) => [...el2.children].some((c) => INNER_BLOCKS.has(c.tagName)));
+    const outer = [...host3.querySelectorAll("p, h1, h2, h3")].find((el3) => [...el3.children].some((c2) => INNER_BLOCKS.has(c2.tagName)));
     if (!outer) break;
     let anchor = outer;
     let run = null;
@@ -10634,22 +10918,22 @@ var TOOLS = [
 var POS_BLOCKS = /* @__PURE__ */ new Set(["P", "H1", "H2", "H3", "LI"]);
 function measure(host3, target, targetOffset) {
   let n = 0;
-  const go = (el2) => {
-    if (el2.nodeType === 3) {
-      if (el2 === target) return n + Math.min(targetOffset, el2.nodeValue.length);
-      n += el2.nodeValue.length;
+  const go = (el3) => {
+    if (el3.nodeType === 3) {
+      if (el3 === target) return n + Math.min(targetOffset, el3.nodeValue.length);
+      n += el3.nodeValue.length;
       return null;
     }
-    if (el2.nodeType !== 1) return null;
-    if (el2 !== host3 && POS_BLOCKS.has(el2.tagName) && !(el2.tagName === "P" && el2.parentElement?.tagName === "LI")) n += 1;
-    if (el2.tagName === "BR") n += 1;
-    const kids = el2.childNodes;
+    if (el3.nodeType !== 1) return null;
+    if (el3 !== host3 && POS_BLOCKS.has(el3.tagName) && !(el3.tagName === "P" && el3.parentElement?.tagName === "LI")) n += 1;
+    if (el3.tagName === "BR") n += 1;
+    const kids = el3.childNodes;
     for (let i = 0; i < kids.length; i += 1) {
-      if (el2 === target && i === targetOffset) return n;
+      if (el3 === target && i === targetOffset) return n;
       const found2 = go(kids[i]);
       if (found2 !== null) return found2;
     }
-    return el2 === target ? n : null;
+    return el3 === target ? n : null;
   };
   const found = go(host3);
   return found === null ? n : found;
@@ -10657,24 +10941,24 @@ function measure(host3, target, targetOffset) {
 function locate(host3, pos) {
   let n = 0;
   let last = [host3, 0];
-  const go = (el2) => {
-    if (el2.nodeType === 3) {
-      const len = el2.nodeValue.length;
-      if (pos <= n + len) return [el2, pos - n];
+  const go = (el3) => {
+    if (el3.nodeType === 3) {
+      const len = el3.nodeValue.length;
+      if (pos <= n + len) return [el3, pos - n];
       n += len;
-      last = [el2, len];
+      last = [el3, len];
       return null;
     }
-    if (el2.nodeType !== 1) return null;
-    if (el2 !== host3 && POS_BLOCKS.has(el2.tagName) && !(el2.tagName === "P" && el2.parentElement?.tagName === "LI")) {
+    if (el3.nodeType !== 1) return null;
+    if (el3 !== host3 && POS_BLOCKS.has(el3.tagName) && !(el3.tagName === "P" && el3.parentElement?.tagName === "LI")) {
       n += 1;
-      if (n >= pos && !el2.querySelector("li")) return [el2, 0];
+      if (n >= pos && !el3.querySelector("li")) return [el3, 0];
     }
-    if (el2.tagName === "BR") {
+    if (el3.tagName === "BR") {
       n += 1;
-      if (n >= pos) return [el2.parentNode, [...el2.parentNode.childNodes].indexOf(el2) + 1];
+      if (n >= pos) return [el3.parentNode, [...el3.parentNode.childNodes].indexOf(el3) + 1];
     }
-    for (const child of el2.childNodes) {
+    for (const child of el3.childNodes) {
       const found = go(child);
       if (found) return found;
     }
@@ -10683,7 +10967,7 @@ function locate(host3, pos) {
   return go(host3) || last;
 }
 var MARK_TAGS = /* @__PURE__ */ new Set(["STRONG", "B", "EM", "I", "U", "S", "STRIKE", "DEL"]);
-var isMark = (el2) => MARK_TAGS.has(el2.tagName) || el2.hasAttribute?.("data-size");
+var isMark = (el3) => MARK_TAGS.has(el3.tagName) || el3.hasAttribute?.("data-size");
 function selectedTexts(host3) {
   const sel = window.getSelection();
   if (!sel.rangeCount) return [];
@@ -10751,14 +11035,14 @@ var blocksIn = (host3) => {
     head.setEnd(range.endContainer, range.endOffset);
     if (head.toString() === "") skip = endBlock;
   }
-  const all = [...host3.querySelectorAll("p, h1, h2, h3, li")].filter((el2) => el2 !== skip && range.intersectsNode(el2) && !(skip && skip.contains(el2)));
+  const all = [...host3.querySelectorAll("p, h1, h2, h3, li")].filter((el3) => el3 !== skip && range.intersectsNode(el3) && !(skip && skip.contains(el3)));
   return all.length ? all : caretBlock ? [caretBlock] : [];
 };
 function setBlockStyle(host3, style) {
   const sel = window.getSelection();
   if (style !== "p" && sel.rangeCount) {
     for (let guard = 0; guard < MAX_LIST_LEVELS + 1; guard += 1) {
-      if (!closestIn(host3, sel.anchorNode, (el2) => el2.tagName === "LI")) break;
+      if (!closestIn(host3, sel.anchorNode, (el3) => el3.tagName === "LI")) break;
       exec("outdent");
     }
   }
@@ -10785,25 +11069,25 @@ function stateAt(host3) {
   const sel = typeof window !== "undefined" ? window.getSelection() : null;
   if (!host3 || !sel || !sel.rangeCount || !host3.contains(sel.anchorNode)) return empty2;
   const node = sel.anchorNode;
-  const heading = closestIn(host3, node, (el2) => /^H[1-3]$/.test(el2.tagName));
-  const sized = closestIn(host3, node, (el2) => el2.hasAttribute("data-size"));
-  const list = closestIn(host3, node, (el2) => el2.tagName === "UL" || el2.tagName === "OL");
+  const heading = closestIn(host3, node, (el3) => /^H[1-3]$/.test(el3.tagName));
+  const sized = closestIn(host3, node, (el3) => el3.hasAttribute("data-size"));
+  const list = closestIn(host3, node, (el3) => el3.tagName === "UL" || el3.tagName === "OL");
   const block = blockOf(host3, node);
   const align = !list && block && alignOf(block) || "left";
-  const q = (c) => {
+  const q = (c2) => {
     try {
-      return document.queryCommandState(c);
+      return document.queryCommandState(c2);
     } catch {
       return false;
     }
   };
-  const has = (tags) => Boolean(closestIn(host3, node, (el2) => tags.includes(el2.tagName)));
+  const has = (tags) => Boolean(closestIn(host3, node, (el3) => tags.includes(el3.tagName)));
   return {
     style: heading ? heading.tagName.toLowerCase() : "p",
     size: sized && RICH_TEXT_SIZES.includes(sized.getAttribute("data-size")) ? sized.getAttribute("data-size") : "normal",
     align,
     list: list ? list.tagName : null,
-    anyList: Boolean(list) || blocksIn(host3).some((b) => closestIn(host3, b, (el2) => el2.tagName === "UL" || el2.tagName === "OL")),
+    anyList: Boolean(list) || blocksIn(host3).some((b) => closestIn(host3, b, (el3) => el3.tagName === "UL" || el3.tagName === "OL")),
     bold: has(["STRONG", "B"]) || !heading && q("bold"),
     italic: has(["EM", "I"]) || q("italic"),
     underline: has(["U"]) || q("underline"),
@@ -10815,7 +11099,7 @@ function applySize(host3, size) {
   if (!sel.rangeCount) return;
   const range = sel.getRangeAt(0);
   if (range.collapsed) {
-    const current = closestIn(host3, range.startContainer, (el2) => el2.hasAttribute("data-size"));
+    const current = closestIn(host3, range.startContainer, (el3) => el3.hasAttribute("data-size"));
     const marker = document.createTextNode("\u200B");
     if (size === "normal") {
       if (!current) return;
@@ -10835,7 +11119,7 @@ function applySize(host3, size) {
   }
   const texts = selectedTexts(host3);
   for (const text2 of texts) {
-    liftOut(host3, text2, (el2) => el2.hasAttribute("data-size"));
+    liftOut(host3, text2, (el3) => el3.hasAttribute("data-size"));
     if (size !== "normal") {
       const span = sizeSpan(size);
       text2.before(span);
@@ -10859,16 +11143,16 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
   changeRef.current = onChange;
   problemRef.current = onProblem;
   const refresh = () => {
-    const el2 = host3.current;
+    const el3 = host3.current;
     const sel = window.getSelection();
-    if (el2 && sel.rangeCount && el2.contains(sel.anchorNode)) saved.current = sel.getRangeAt(0).cloneRange();
-    setState(stateAt(el2));
+    if (el3 && sel.rangeCount && el3.contains(sel.anchorNode)) saved.current = sel.getRangeAt(0).cloneRange();
+    setState(stateAt(el3));
   };
   const caretNow = () => {
-    const el2 = host3.current;
+    const el3 = host3.current;
     const sel = window.getSelection();
-    if (!el2 || !sel.rangeCount || !el2.contains(sel.anchorNode)) return [0, 0];
-    return [measure(el2, sel.anchorNode, sel.anchorOffset), measure(el2, sel.focusNode, sel.focusOffset)];
+    if (!el3 || !sel.rangeCount || !el3.contains(sel.anchorNode)) return [0, 0];
+    return [measure(el3, sel.anchorNode, sel.anchorOffset), measure(el3, sel.focusNode, sel.focusOffset)];
   };
   const report = (doc) => {
     const found = docProblem(doc, restRef.current || {});
@@ -10897,27 +11181,27 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
     }
   };
   const emit = (typing = false) => {
-    const el2 = host3.current;
-    if (!el2) return;
-    normaliseDom(el2, { afterDelete: typing === "delete" });
-    const doc = domToDoc(el2);
+    const el3 = host3.current;
+    if (!el3) return;
+    normaliseDom(el3, { afterDelete: typing === "delete" });
+    const doc = domToDoc(el3);
     record(doc, typing);
     changeRef.current?.(doc, docToPlain(doc));
     report(doc);
     refresh();
   };
   const travel = (step) => {
-    const el2 = host3.current;
+    const el3 = host3.current;
     const h = history.current;
     const next = h.index + step;
-    if (!el2 || readOnly || next < 0 || next >= h.stack.length) return;
+    if (!el3 || readOnly || next < 0 || next >= h.stack.length) return;
     const caret = step < 0 ? h.stack[h.index].before || h.stack[next].caret : h.stack[next].caret;
     h.index = next;
     const { doc } = h.stack[next];
-    renderDoc(el2, doc);
-    el2.focus();
-    const [a, ao] = locate(el2, caret[0]);
-    const [f, fo] = locate(el2, caret[1]);
+    renderDoc(el3, doc);
+    el3.focus();
+    const [a, ao] = locate(el3, caret[0]);
+    const [f, fo] = locate(el3, caret[1]);
     try {
       window.getSelection().setBaseAndExtent(a, ao, f, fo);
     } catch {
@@ -10927,18 +11211,18 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
     refresh();
   };
   useEffect(() => {
-    const el2 = host3.current;
-    renderDoc(el2, value && value.type === "doc" ? value : plainToDoc(fallbackText));
+    const el3 = host3.current;
+    renderDoc(el3, value && value.type === "doc" ? value : plainToDoc(fallbackText));
     try {
       exec("defaultParagraphSeparator", "p");
       exec("styleWithCSS", false);
     } catch {
     }
-    const first = domToDoc(el2);
+    const first = domToDoc(el3);
     history.current = { stack: [{ doc: first, json: JSON.stringify(first), caret: [0, 0], typing: false, at: 0 }], index: 0 };
     report(first);
     const onSelection = () => {
-      if (document.activeElement === el2) refresh();
+      if (document.activeElement === el3) refresh();
     };
     const onBeforeInput = (event) => {
       if (event.inputType === "historyUndo" || event.inputType === "historyRedo") {
@@ -10949,26 +11233,26 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
       markBefore();
     };
     document.addEventListener("selectionchange", onSelection);
-    el2.addEventListener("beforeinput", onBeforeInput);
+    el3.addEventListener("beforeinput", onBeforeInput);
     return () => {
       document.removeEventListener("selectionchange", onSelection);
-      el2.removeEventListener("beforeinput", onBeforeInput);
+      el3.removeEventListener("beforeinput", onBeforeInput);
     };
   }, []);
   useEffect(() => {
     if (host3.current && history.current.stack.length) report(domToDoc(host3.current));
   }, [restSize]);
   const run = (act) => {
-    const el2 = host3.current;
-    if (!el2 || readOnly) return;
-    el2.focus();
+    const el3 = host3.current;
+    if (!el3 || readOnly) return;
+    el3.focus();
     if (saved.current) {
       const sel = window.getSelection();
       sel.removeAllRanges();
       sel.addRange(saved.current);
     }
     markBefore();
-    act(el2);
+    act(el3);
     emit();
   };
   const onKeyDown = (event) => {
@@ -11077,7 +11361,7 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
           value: state.style,
           onChange: (event) => {
             const v = event.target.value;
-            run((el2) => setBlockStyle(el2, v));
+            run((el3) => setBlockStyle(el3, v));
           },
           children: [["p", "Normal text"], ["h1", "Heading 1"], ["h2", "Heading 2"], ["h3", "Heading 3"]].map(([v, t]) => jsx("option", { value: v, children: t }, v))
         }),
@@ -11088,7 +11372,7 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
           value: state.size,
           onChange: (event) => {
             const v = event.target.value;
-            run((el2) => applySize(el2, v));
+            run((el3) => applySize(el3, v));
           },
           children: [["small", "Small"], ["normal", "Normal size"], ["large", "Large"], ["huge", "Huge"]].map(([v, t]) => jsx("option", { value: v, children: t }, v))
         })
@@ -11103,7 +11387,7 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
           "aria-label": "Clear formatting",
           disabled: readOnly,
           onMouseDown: (event) => event.preventDefault(),
-          onClick: () => run((el2) => clearFormatting(el2)),
+          onClick: () => run((el3) => clearFormatting(el3)),
           children: jsx(Icon, { name: "remove-formatting" })
         }, "clear")
       ] }, "btns")
@@ -11276,14 +11560,14 @@ var CANVAS_IMAGE_MAX = 5 * 1024 * 1024;
 var canvasSafeUrl = (value) => /^https?:\/\/[^\s/?#]+\.[^\s/?#]+(?:[/?#]\S*)?$/i.test(String(value ?? "").trim());
 var linksOf = (content) => Array.isArray(content?.links) ? content.links : content?.url ? [{ url: content.url }] : [];
 var canvasSummary = (item) => {
-  const c = item?.content ?? {};
+  const c2 = item?.content ?? {};
   const parts = [];
   const status = (CANVAS_KIND_FIELDS[item?.kind] ?? []).find(([, input]) => input === "choice");
-  if (status && c[status[0]]) parts.push(canvasChoiceLabel(c[status[0]]));
-  const who = c.owner ?? c.decided_by;
+  if (status && c2[status[0]]) parts.push(canvasChoiceLabel(c2[status[0]]));
+  const who = c2.owner ?? c2.decided_by;
   if (who && (CANVAS_KIND_FIELDS[item?.kind] ?? []).some(([f]) => f === "owner" || f === "decided_by")) parts.push(who);
-  if (item?.kind === "plan_block" && Array.isArray(c.checklist) && c.checklist.length) parts.push(`${c.checklist.filter((x) => x.done).length}/${c.checklist.length} done`);
-  const links = linksOf(c).length;
+  if (item?.kind === "plan_block" && Array.isArray(c2.checklist) && c2.checklist.length) parts.push(`${c2.checklist.filter((x) => x.done).length}/${c2.checklist.length} done`);
+  const links = linksOf(c2).length;
   if (links) parts.push(`${links} link${links === 1 ? "" : "s"}`);
   return parts.join(" \xB7 ");
 };
@@ -12382,8 +12666,8 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     if (!stage) return false;
     const box = stage.getBoundingClientRect();
     const chat = !chatPos && chatRef.current ? chatRef.current.getBoundingClientRect() : null;
-    return [...stage.querySelectorAll(".dy-pc-obj")].some((el2) => {
-      const r = el2.getBoundingClientRect();
+    return [...stage.querySelectorAll(".dy-pc-obj")].some((el3) => {
+      const r = el3.getBoundingClientRect();
       const outside = r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1;
       const underChat = Boolean(chat) && r.left < chat.right && r.right > chat.left && r.top < chat.bottom && r.bottom > chat.top;
       return outside || underChat;
@@ -12719,7 +13003,7 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     for (const [field, input, label, choices, max] of CANVAS_KIND_FIELDS[drawerKind] ?? []) {
       const value = f[field];
       let control;
-      if (input === "choice") control = jsx("select", { "data-canvas-field": field, value: value ?? "", disabled: off, onChange: (event) => setField(field, event.target.value), children: [jsx("option", { value: "", children: "Not set" }, ""), ...choices.map((c) => jsx("option", { value: c, children: canvasChoiceLabel(c) }, c))] });
+      if (input === "choice") control = jsx("select", { "data-canvas-field": field, value: value ?? "", disabled: off, onChange: (event) => setField(field, event.target.value), children: [jsx("option", { value: "", children: "Not set" }, ""), ...choices.map((c2) => jsx("option", { value: c2, children: canvasChoiceLabel(c2) }, c2))] });
       else if (input === "member") {
         const known = members.includes(value);
         control = jsx("select", { "data-canvas-field": field, value: value ?? "", disabled: off, onChange: (event) => setField(field, event.target.value), children: [
@@ -12856,8 +13140,8 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
       ] }) : null
     ] }, "plan") : null
   ];
-  const tool = ({ action, icon, name, tip, onClick, disabled = false, variant = "", label = null, data = {} }) => jsxs("span", { className: "dy-pc-tool", children: [
-    jsx(Button, { small: true, variant, action, ariaLabel: name, disabled, onClick, data: { title: `${name} \u2014 ${tip}`, ...data }, children: label ? [jsx(Icon, { name: icon }, "i"), jsx("span", { children: label }, "l")] : jsx(Icon, { name: icon }) }),
+  const tool = ({ action, icon: icon2, name, tip, onClick, disabled = false, variant = "", label = null, data = {} }) => jsxs("span", { className: "dy-pc-tool", children: [
+    jsx(Button, { small: true, variant, action, ariaLabel: name, disabled, onClick, data: { title: `${name} \u2014 ${tip}`, ...data }, children: label ? [jsx(Icon, { name: icon2 }, "i"), jsx("span", { children: label }, "l")] : jsx(Icon, { name: icon2 }) }),
     jsxs("span", { className: "dy-pc-tip", role: "tooltip", "aria-hidden": true, children: [jsx("strong", { children: name }), jsx("span", { children: tip })] })
   ] }, action);
   const group = (label, children) => jsxs("div", { className: "dy-pc-group", role: "group", "aria-label": label, "data-pc-group": label.toLowerCase(), children: [
@@ -13446,6 +13730,7 @@ function resolveDeepLink({
     if (objectId) return { tab: "project", project: objectId, entryView: "overview" };
     return { tab: "dashboard" };
   }
+  if (screen === "daily-check") return { tab: "daily", problem: objectId || null, notice: null };
   if (screen === "s5") return { tab: "teams" };
   return { tab: "dashboard" };
 }
@@ -13539,8 +13824,8 @@ function DashboardView({ view, onInbox, onRefresh, onOpen, resetView }) {
     });
   };
   const needsFolded = isFolded("needs-you-now");
-  const unassigned = Object.entries(view.projectContext ?? {}).map(([projectId, context]) => [projectId, unassignedWork(context.workItems).length]).filter(([, count]) => count > 0);
-  const unassignedTotal = unassigned.reduce((sum, [, count]) => sum + count, 0);
+  const unassigned = Object.entries(view.projectContext ?? {}).map(([projectId, context]) => [projectId, unassignedWork(context.workItems).length]).filter(([, count2]) => count2 > 0);
+  const unassignedTotal = unassigned.reduce((sum, [, count2]) => sum + count2, 0);
   const focusItem = selected === false ? null : selected ?? decisions[0] ?? null;
   useEffect(() => {
     if (!focusItem?.ref || focusItem.kind !== "initiative_approval") {
@@ -13567,13 +13852,13 @@ function DashboardView({ view, onInbox, onRefresh, onOpen, resetView }) {
   const workActive = Number(view.totals?.active_work ?? 0);
   const waiting = Number(view.inbox?.count ?? 0);
   const statusName = { on_track: "On track", at_risk: "At risk", stalled: "Stalled", idle: "Idle", unlinked: UNLINKED_LABEL };
-  const metric = (label, value, detail, icon, tone, onClick) => jsxs(onClick ? "button" : "div", {
+  const metric = (label, value, detail, icon2, tone, onClick) => jsxs(onClick ? "button" : "div", {
     type: onClick ? "button" : void 0,
     onClick,
     "data-metric": label.toLowerCase().replace(/[^a-z]+/g, "-"),
     className: `dockyard-command-metric dockyard-command-metric-${tone}${onClick ? " is-actionable" : ""}`,
     children: [
-      jsxs("span", { className: "dockyard-command-metric-label", children: [jsx(Icon, { name: icon }), label] }),
+      jsxs("span", { className: "dockyard-command-metric-label", children: [jsx(Icon, { name: icon2 }), label] }),
       jsx("strong", { children: value }),
       jsx("small", { children: detail })
     ]
@@ -13702,8 +13987,8 @@ function DashboardView({ view, onInbox, onRefresh, onOpen, resetView }) {
           role: "img",
           "aria-label": `${number(onTrack)} on track, ${number(projects.filter((p) => p.status === "at_risk").length)} at risk, ${number(projects.filter((p) => p.status === "stalled").length)} stalled, ${number(projects.filter((p) => p.status === "idle").length)} idle, ${number(projects.filter((p) => p.status === "unlinked").length)} not linked, ${number(projects.filter((p) => !HEALTH_STATES.includes(p.status)).length)} unverified`,
           children: [...HEALTH_STATES, "unknown"].map((state) => {
-            const count = projects.filter((p) => (HEALTH_STATES.includes(p.status) ? p.status : "unknown") === state).length;
-            return count ? jsx("span", { className: `dockyard-health-segment ${state}`, style: { width: `${count / projects.length * 100}%` } }, state) : null;
+            const count2 = projects.filter((p) => (HEALTH_STATES.includes(p.status) ? p.status : "unknown") === state).length;
+            return count2 ? jsx("span", { className: `dockyard-health-segment ${state}`, style: { width: `${count2 / projects.length * 100}%` } }, state) : null;
           })
         }),
         jsx("div", { className: "dockyard-command-health-legend", children: [
@@ -13719,12 +14004,12 @@ function DashboardView({ view, onInbox, onRefresh, onOpen, resetView }) {
         jsx(Icon, { name: "user" }),
         jsxs("div", { className: "dockyard-soft-alert-body", children: [
           jsx("strong", { children: `${number(unassignedTotal)} ${plural2(unassignedTotal, "work item")} ${unassignedTotal === 1 ? "is" : "are"} unassigned, so no bot will pick ${unassignedTotal === 1 ? "it" : "them"} up.` }),
-          jsx("span", { className: "dockyard-soft-alert-items", children: unassigned.map(([projectId, count]) => jsx("button", {
+          jsx("span", { className: "dockyard-soft-alert-items", children: unassigned.map(([projectId, count2]) => jsx("button", {
             type: "button",
             className: "dockyard-soft-alert-item",
             "data-unassigned-project": projectId,
             onClick: () => onOpen?.(`s3:unassigned/${projectId}`),
-            children: `${projectId} (${number(count)})`
+            children: `${projectId} (${number(count2)})`
           }, projectId)) })
         ] })
       ] }) : null,
@@ -13889,7 +14174,7 @@ function checkReasons(result) {
   return [
     ...(result.contradictions ?? []).map((row) => row.subject === "project" ? row.detail : `${String(row.subject).replace(/^file:/, "")}: ${row.detail}`),
     ...(result.objectives ?? []).filter((row) => !row.passed).map((row) => `${row.name}: ${row.detail || "not passed"}`)
-  ].map((reason) => reason.slice(0, 240));
+  ].map((reason2) => reason2.slice(0, 240));
 }
 function CheckNowCard({ projectId, onChecked }) {
   const [busy, setBusy] = useState(false);
@@ -13931,7 +14216,7 @@ function CheckNowCard({ projectId, onChecked }) {
       jsx("dd", { children: healthText(result.health?.state, result.health?.note) }),
       reasons.length ? jsx("dt", { children: "Why" }) : null,
       reasons.length ? jsxs("dd", { children: [
-        ...reasons.slice(0, 5).map((reason, index) => jsx("div", { children: reason }, index)),
+        ...reasons.slice(0, 5).map((reason2, index) => jsx("div", { children: reason2 }, index)),
         reasons.length > 5 ? jsx("div", { children: `and ${number(reasons.length - 5)} more` }, "more") : null
       ] }) : null,
       jsx("dt", { children: "Objectives checked" }),
@@ -14216,15 +14501,15 @@ var prefersReducedMotion = () => {
   }
 };
 function elu(tag, cls, text2) {
-  const el2 = document.createElement(tag);
-  if (cls) el2.className = cls;
-  if (text2 !== void 0) el2.textContent = text2;
-  return el2;
+  const el3 = document.createElement(tag);
+  if (cls) el3.className = cls;
+  if (text2 !== void 0) el3.textContent = text2;
+  return el3;
 }
 function sEl(tag, attrs) {
-  const el2 = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attrs)) el2.setAttribute(k, String(v));
-  return el2;
+  const el3 = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) el3.setAttribute(k, String(v));
+  return el3;
 }
 function laneKeyOf(n) {
   return (n.team ?? n.phase_team ?? "").trim() || "unassigned";
@@ -14730,7 +15015,7 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
   svg.appendChild(defs);
   const timelineFor = (run) => run?.timeline ?? [];
   const clearRoute = () => {
-    viewport.querySelectorAll(".dy-wf-route-dim, .dy-wf-route-edge").forEach((el2) => el2.classList.remove("dy-wf-route-dim", "dy-wf-route-edge"));
+    viewport.querySelectorAll(".dy-wf-route-dim, .dy-wf-route-edge").forEach((el3) => el3.classList.remove("dy-wf-route-dim", "dy-wf-route-edge"));
   };
   const renderPlaybackState = (run, index) => {
     if (!run || index === null || !run.timeline?.length) return;
@@ -15471,7 +15756,7 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
                 return;
               }
               const kids = data.children;
-              const doneCount = kids.filter((c) => (c.status ?? "") === "done").length;
+              const doneCount = kids.filter((c2) => (c2.status ?? "") === "done").length;
               const total = kids.length;
               body.appendChild(elu("h4", "", "Progress"));
               const barWrap = elu("div", "dy-wf-progress");
@@ -15486,11 +15771,11 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
               body.appendChild(elu("h4", "", "Sub-tasks"));
               body.appendChild(
                 buildTasks(
-                  kids.map((c) => ({
-                    ref: c.ref,
-                    title: c.title,
-                    status: c.status,
-                    assignee: c.assignee ?? null
+                  kids.map((c2) => ({
+                    ref: c2.ref,
+                    title: c2.title,
+                    status: c2.status,
+                    assignee: c2.assignee ?? null
                   })),
                   (ref) => passport.dispatchEvent(new CustomEvent("openwork", { detail: ref }))
                 )
@@ -15630,10 +15915,10 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
     if (busy() || selectedId === nodeId && passport.childElementCount > 0) return;
     hintTimer = setTimeout(() => {
       hintTimer = null;
-      const el2 = g.isConnected ? g : nodeEl(nodeId);
-      if (!el2 || busy() || el2 !== g && !el2.matches(":hover")) return;
+      const el3 = g.isConnected ? g : nodeEl(nodeId);
+      if (!el3 || busy() || el3 !== g && !el3.matches(":hover")) return;
       const box = wrap.getBoundingClientRect();
-      const r = el2.getBoundingClientRect();
+      const r = el3.getBoundingClientRect();
       const below = r.top - box.top < 34;
       openHint.classList.toggle("below", below);
       openHint.style.left = `${Math.round(r.left - box.left + r.width / 2)}px`;
@@ -16070,7 +16355,7 @@ function practiceRevise(nodes, message, members = []) {
   const add = text2.match(/^(?:then |and )?(?:add|also)\s+(?:a\s+)?(?:step\s+)?(?:to\s+|that\s+|which\s+)?(.{3,60})$/i);
   if (add) {
     const last = nodes.filter((n) => !nodes.some((m) => m.depends_on.includes(n.id))).pop();
-    const title = add[1].replace(/[.!]+$/, "").replace(/^\w/, (c) => c.toUpperCase());
+    const title = add[1].replace(/[.!]+$/, "").replace(/^\w/, (c2) => c2.toUpperCase());
     const id = uniqueName(slug(title).slice(0, 24) || "step", nodes.map((n) => n.id));
     return { nodes: [...nodes, task(id, title, last ? [last.id] : [])], reply: [`Added "${title}"${last ? ` after "${last.title}"` : ""}.`], did: [`Added "${title}"`] };
   }
@@ -16400,7 +16685,7 @@ function TemplatePicker({ builtins, groups, saved, value, onPick }) {
     ] }),
     jsx("div", { className: "dy-wfd-tpl-tabs", role: "tablist", "aria-label": "Template groups", onKeyDown: onTabKey, children: tabs.map((tab, index) => {
       const selected = current?.id === tab.id;
-      const count = countOf(tab);
+      const count2 = countOf(tab);
       return jsxs("button", {
         type: "button",
         role: "tab",
@@ -16412,7 +16697,7 @@ function TemplatePicker({ builtins, groups, saved, value, onPick }) {
         tabIndex: selected || !current && index === 0 ? 0 : -1,
         className: `dy-wfd-tpl-tab${selected ? " active" : ""}`,
         onClick: () => choose(tab.id),
-        children: [jsx("span", { children: tab.label }), jsx("span", { className: "dy-wfd-tpl-count", children: count === null ? "\u2026" : String(count) })]
+        children: [jsx("span", { children: tab.label }), jsx("span", { className: "dy-wfd-tpl-count", children: count2 === null ? "\u2026" : String(count2) })]
       }, tab.id);
     }) }),
     jsxs("div", {
@@ -18999,8 +19284,8 @@ function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpenLibrary
   const [dialog, setDialog] = useState(null);
   const [draft, setDraft] = useState(null);
   const draftRef = useRef(null);
-  const updateDraft = (change) => {
-    const next = typeof change === "function" ? change(draftRef.current) : change;
+  const updateDraft = (change2) => {
+    const next = typeof change2 === "function" ? change2(draftRef.current) : change2;
     draftRef.current = next;
     setDraft(next);
     return next;
@@ -19329,7 +19614,7 @@ function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpenLibrary
     for (const [id, check] of Object.entries(checks ?? {})) writeStepSettings(project.id, workflowName, id, { ...EMPTY_STEP, check });
   };
   const threadOf = (workflowName) => aiThreads[workflowName] ?? NO_THREAD;
-  const changeThread = (workflowName, change) => setAiThreads((all) => ({ ...all, [workflowName]: change(all[workflowName] ?? NO_THREAD) }));
+  const changeThread = (workflowName, change2) => setAiThreads((all) => ({ ...all, [workflowName]: change2(all[workflowName] ?? NO_THREAD) }));
   const closeDraft = (how) => {
     const d = draftRef.current;
     updateDraft(null);
@@ -19525,7 +19810,7 @@ function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpenLibrary
       nodes: draft ? draft.nodes : planRef.current.nodes,
       workflowTitle: current.name,
       thread: threadOf(current.name),
-      onThread: (change) => changeThread(current.name, change),
+      onThread: (change2) => changeThread(current.name, change2),
       pinned: aiPinned,
       onPin: pinAi,
       onApply: aiApply,
@@ -20529,14 +20814,14 @@ function movesFor(item, openBlockers = 0) {
   if (!from) return { targets: [], reason: "This item is not in a board column." };
   const epic = (item.type || "task") === "epic";
   let keys = (epic ? EPIC_MOVES : TASK_MOVES)[from] ?? [];
-  let reason = null;
+  let reason2 = null;
   if (!epic && from === "backlog" && openBlockers > 0) {
     keys = [];
-    reason = `Can't start yet: waiting on ${openBlockers} open ${openBlockers === 1 ? "blocker" : "blockers"}.`;
+    reason2 = `Can't start yet: waiting on ${openBlockers} open ${openBlockers === 1 ? "blocker" : "blockers"}.`;
   } else if (keys.length === 0) {
-    reason = from === "done" ? "Finished work stays in Done." : epic ? "Hermes does not move an epic from this column." : null;
+    reason2 = from === "done" ? "Finished work stays in Done." : epic ? "Hermes does not move an epic from this column." : null;
   }
-  return { targets: keys.map((key) => ({ key, label: STAGE_BY_KEY[key].label, status: dropStatusOf(key) })), reason };
+  return { targets: keys.map((key) => ({ key, label: STAGE_BY_KEY[key].label, status: dropStatusOf(key) })), reason: reason2 };
 }
 var typeLabel = (type) => {
   const value = String(type || "task");
@@ -20920,7 +21205,7 @@ function ViewsPanel({
         jsx("button", { type: "button", className: "dockyard-button small", onClick: () => setConfirming(null), children: "Cancel" })
       ] });
     } else {
-      const small = (label, icon, onClick, extra = {}) => jsxs("button", { type: "button", className: "dy-kb-icon-button", title: label, "aria-label": `${label} ${name}`, disabled: busy, onClick, ...extra, children: [jsx(Icon, { name: icon }), jsx("span", { children: label })] }, label);
+      const small = (label, icon2, onClick, extra = {}) => jsxs("button", { type: "button", className: "dy-kb-icon-button", title: label, "aria-label": `${label} ${name}`, disabled: busy, onClick, ...extra, children: [jsx(Icon, { name: icon2 }), jsx("span", { children: label })] }, label);
       actions = jsxs("div", { className: "dy-kb-row-actions", children: [
         isCurrent ? null : small("Open", "eye", () => onSelect(saved ? saved.name : null), { "data-view-open": name }),
         saved && mine ? small("Rename", "pencil", () => {
@@ -21004,9 +21289,9 @@ function KanbanScreen({ project, view, onRefresh, setWorkNotice, onOpenItem, onN
   const today = todayIso();
   const fresh = { kind: HELD, projectId: project.id, currentName: null, drafts: {} };
   const held = appliedView?.kind === HELD && appliedView.projectId === project.id ? appliedView : fresh;
-  const updateHeld = (change) => setAppliedView((previous) => {
+  const updateHeld = (change2) => setAppliedView((previous) => {
     const base = previous?.kind === HELD && previous.projectId === project.id ? previous : fresh;
-    return { ...base, ...change(base) };
+    return { ...base, ...change2(base) };
   });
   useEffect(() => {
     setViewList(view.views ?? []);
@@ -21585,37 +21870,37 @@ function buildPlan({ projectId, roadmap, initiatives, objectives, goals, milesto
 }
 function planActions(projectId) {
   const p = enc(projectId);
-  const quiet = true;
+  const quiet2 = true;
   return {
     // Checks are the initiative's validation contract. They go in `tests`,
     // which the approval cards ("Validate: …") and automatic completion read;
     // `steps` would replace the default board cards, so the form never sends it.
-    proposeInitiative: (form) => api(`/projects/${p}/initiatives`, { method: "POST", quiet, body: {
+    proposeInitiative: (form) => api(`/projects/${p}/initiatives`, { method: "POST", quiet: quiet2, body: {
       title: form.title.trim(),
       rationale: form.rationale.trim(),
       expected_outcome: form.expectedOutcome.trim(),
       risk: form.risk,
       ...form.checks?.trim() ? { validation_contract: { tests: form.checks.trim() } } : {}
     } }),
-    resubmitInitiative: (ref, form) => api(`/initiatives/${enc(ref)}/resubmit`, { method: "POST", quiet, body: {
+    resubmitInitiative: (ref, form) => api(`/initiatives/${enc(ref)}/resubmit`, { method: "POST", quiet: quiet2, body: {
       rationale: form.rationale.trim(),
       expected_outcome: form.expectedOutcome.trim(),
       risk: form.risk
     } }),
     // The proxy vouches for the signed-in person; the body never names them.
-    withdrawInitiative: (ref, reason) => api(`/initiatives/${enc(ref)}/withdraw`, { method: "POST", quiet, body: reason ? { reason } : {} }),
+    withdrawInitiative: (ref, reason2) => api(`/initiatives/${enc(ref)}/withdraw`, { method: "POST", quiet: quiet2, body: reason2 ? { reason: reason2 } : {} }),
     // Same body as the browser dashboard's "Complete with verified outcome".
-    completeInitiative: (ref) => api(`/initiatives/${enc(ref)}/complete`, { method: "POST", quiet, body: { verified: true, regressed: false } }),
-    createMilestone: (form) => api(`/projects/${p}/milestones`, { method: "POST", quiet, body: { name: form.title.trim(), due: form.due || null } }),
-    renameMilestone: (name, next) => api(`/projects/${p}/milestones/${enc(name)}/rename`, { method: "POST", quiet, body: { new_name: next.trim() } }),
-    updateMilestone: (name, patch) => api(`/projects/${p}/milestones/${enc(name)}`, { method: "PATCH", quiet, body: patch }),
-    archiveMilestone: (name) => api(`/projects/${p}/milestones/${enc(name)}/archive`, { method: "POST", quiet, body: {} }),
-    restoreMilestone: (name) => api(`/projects/${p}/milestones/${enc(name)}/restore`, { method: "POST", quiet, body: {} }),
-    deleteMilestone: (name) => api(`/projects/${p}/milestones/${enc(name)}`, { method: "DELETE", quiet, body: {} }),
-    milestoneDetail: (name) => api(`/projects/${p}/milestones/${enc(name)}`, { quiet }),
-    attachWork: (name, ref) => api(`/projects/${p}/milestones/${enc(name)}/attach`, { method: "POST", quiet, body: { ref } }),
-    detachWork: (name, ref) => api(`/projects/${p}/milestones/${enc(name)}/detach`, { method: "POST", quiet, body: { ref } }),
-    createObjective: (form) => api(`/projects/${p}/objectives`, { method: "POST", quiet, body: {
+    completeInitiative: (ref) => api(`/initiatives/${enc(ref)}/complete`, { method: "POST", quiet: quiet2, body: { verified: true, regressed: false } }),
+    createMilestone: (form) => api(`/projects/${p}/milestones`, { method: "POST", quiet: quiet2, body: { name: form.title.trim(), due: form.due || null } }),
+    renameMilestone: (name, next) => api(`/projects/${p}/milestones/${enc(name)}/rename`, { method: "POST", quiet: quiet2, body: { new_name: next.trim() } }),
+    updateMilestone: (name, patch) => api(`/projects/${p}/milestones/${enc(name)}`, { method: "PATCH", quiet: quiet2, body: patch }),
+    archiveMilestone: (name) => api(`/projects/${p}/milestones/${enc(name)}/archive`, { method: "POST", quiet: quiet2, body: {} }),
+    restoreMilestone: (name) => api(`/projects/${p}/milestones/${enc(name)}/restore`, { method: "POST", quiet: quiet2, body: {} }),
+    deleteMilestone: (name) => api(`/projects/${p}/milestones/${enc(name)}`, { method: "DELETE", quiet: quiet2, body: {} }),
+    milestoneDetail: (name) => api(`/projects/${p}/milestones/${enc(name)}`, { quiet: quiet2 }),
+    attachWork: (name, ref) => api(`/projects/${p}/milestones/${enc(name)}/attach`, { method: "POST", quiet: quiet2, body: { ref } }),
+    detachWork: (name, ref) => api(`/projects/${p}/milestones/${enc(name)}/detach`, { method: "POST", quiet: quiet2, body: { ref } }),
+    createObjective: (form) => api(`/projects/${p}/objectives`, { method: "POST", quiet: quiet2, body: {
       name: form.title.trim(),
       description: form.description.trim(),
       target: form.target.trim(),
@@ -21623,42 +21908,42 @@ function planActions(projectId) {
       evaluator_type: "manual",
       window: "30d"
     } }),
-    updateObjective: (id, form) => api(`/projects/${p}/objectives/${id}`, { method: "PATCH", quiet, body: {
+    updateObjective: (id, form) => api(`/projects/${p}/objectives/${id}`, { method: "PATCH", quiet: quiet2, body: {
       name: form.title.trim(),
       description: form.description.trim(),
       target: form.target.trim(),
       severity: form.severity
     } }),
-    archiveObjective: (id) => api(`/projects/${p}/objectives/${id}/archive`, { method: "POST", quiet, body: {} }),
-    removeObjective: (id) => api(`/projects/${p}/objectives/${id}`, { method: "DELETE", quiet, body: {} }),
-    evaluateObjective: (id) => api(`/projects/${p}/objectives/${id}/evaluate`, { method: "POST", quiet }),
-    createGoal: (form) => api(`/projects/${p}/goals`, { method: "POST", quiet, body: {
+    archiveObjective: (id) => api(`/projects/${p}/objectives/${id}/archive`, { method: "POST", quiet: quiet2, body: {} }),
+    removeObjective: (id) => api(`/projects/${p}/objectives/${id}`, { method: "DELETE", quiet: quiet2, body: {} }),
+    evaluateObjective: (id) => api(`/projects/${p}/objectives/${id}/evaluate`, { method: "POST", quiet: quiet2 }),
+    createGoal: (form) => api(`/projects/${p}/goals`, { method: "POST", quiet: quiet2, body: {
       title: form.title.trim(),
       description: form.description.trim(),
       objective_ids: form.objectiveIds
     } }),
-    updateGoal: (id, patch) => api(`/projects/${p}/goals/${enc(id)}`, { method: "PATCH", quiet, body: patch }),
-    orderGoals: (ids) => api(`/projects/${p}/goals/order`, { method: "PUT", quiet, body: { goal_ids: ids } }),
-    archiveGoal: (id) => api(`/projects/${p}/goals/${enc(id)}/archive`, { method: "POST", quiet, body: {} }),
-    restoreGoal: (id) => api(`/projects/${p}/goals/${enc(id)}/restore`, { method: "POST", quiet, body: {} }),
-    deleteGoal: (id) => api(`/projects/${p}/goals/${enc(id)}`, { method: "DELETE", quiet, body: {} }),
+    updateGoal: (id, patch) => api(`/projects/${p}/goals/${enc(id)}`, { method: "PATCH", quiet: quiet2, body: patch }),
+    orderGoals: (ids) => api(`/projects/${p}/goals/order`, { method: "PUT", quiet: quiet2, body: { goal_ids: ids } }),
+    archiveGoal: (id) => api(`/projects/${p}/goals/${enc(id)}/archive`, { method: "POST", quiet: quiet2, body: {} }),
+    restoreGoal: (id) => api(`/projects/${p}/goals/${enc(id)}/restore`, { method: "POST", quiet: quiet2, body: {} }),
+    deleteGoal: (id) => api(`/projects/${p}/goals/${enc(id)}`, { method: "DELETE", quiet: quiet2, body: {} }),
     // Batch L: the 0.4.0 link endpoints are retired (410). Placement is a PUT
     // of one parent on the child; a null parent unplaces it.
-    linkMilestone: (ref, milestoneId) => api(`/projects/${p}/milestones/${Number(milestoneId)}/initiative`, { method: "PUT", quiet, body: { parent_id: ref } }),
-    unlinkMilestone: (ref, milestoneId) => api(`/projects/${p}/milestones/${Number(milestoneId)}/initiative`, { method: "PUT", quiet, body: { parent_id: null } }),
+    linkMilestone: (ref, milestoneId) => api(`/projects/${p}/milestones/${Number(milestoneId)}/initiative`, { method: "PUT", quiet: quiet2, body: { parent_id: ref } }),
+    unlinkMilestone: (ref, milestoneId) => api(`/projects/${p}/milestones/${Number(milestoneId)}/initiative`, { method: "PUT", quiet: quiet2, body: { parent_id: null } }),
     // v42 unplacing helpers (names say what they do): a null parent unplaces.
-    unplaceMilestone: (milestoneId) => api(`/projects/${p}/milestones/${Number(milestoneId)}/initiative`, { method: "PUT", quiet, body: { parent_id: null } }),
-    unplaceObjective: (objectiveId) => api(`/projects/${p}/objectives/${Number(objectiveId)}/milestone`, { method: "PUT", quiet, body: { parent_id: null } }),
-    linkObjective: (ref, objectiveId) => api(`/projects/${p}/objectives/${Number(objectiveId)}/milestone`, { method: "PUT", quiet, body: { parent_id: Number(ref) } }),
-    unlinkObjective: (ref, objectiveId) => api(`/projects/${p}/objectives/${Number(objectiveId)}/milestone`, { method: "PUT", quiet, body: { parent_id: null } }),
+    unplaceMilestone: (milestoneId) => api(`/projects/${p}/milestones/${Number(milestoneId)}/initiative`, { method: "PUT", quiet: quiet2, body: { parent_id: null } }),
+    unplaceObjective: (objectiveId) => api(`/projects/${p}/objectives/${Number(objectiveId)}/milestone`, { method: "PUT", quiet: quiet2, body: { parent_id: null } }),
+    linkObjective: (ref, objectiveId) => api(`/projects/${p}/objectives/${Number(objectiveId)}/milestone`, { method: "PUT", quiet: quiet2, body: { parent_id: Number(ref) } }),
+    unlinkObjective: (ref, objectiveId) => api(`/projects/${p}/objectives/${Number(objectiveId)}/milestone`, { method: "PUT", quiet: quiet2, body: { parent_id: null } }),
     // A goal has one objective parent (v42): place it, or unplace it.
-    linkGoal: (goalId, objectiveId) => api(`/projects/${p}/goals/${enc(goalId)}/objective`, { method: "PUT", quiet, body: { parent_id: Number(objectiveId) } }),
-    unlinkGoal: (goalId) => api(`/projects/${p}/goals/${enc(goalId)}/objective`, { method: "PUT", quiet, body: { parent_id: null } }),
-    unplaceGoal: (goalId) => api(`/projects/${p}/goals/${enc(goalId)}/objective`, { method: "PUT", quiet, body: { parent_id: null } }),
-    saveMission: (text2) => api(`/projects/${p}/settings`, { method: "PATCH", quiet, body: { mission: text2.trim() } }),
-    archiveMission: () => api(`/projects/${p}/mission/archive`, { method: "POST", quiet, body: {} }),
-    removeMission: () => api(`/projects/${p}/mission`, { method: "DELETE", quiet, body: {} }),
-    freeze: () => api(`/projects/${p}/freeze`, { method: "POST", quiet, body: {} })
+    linkGoal: (goalId, objectiveId) => api(`/projects/${p}/goals/${enc(goalId)}/objective`, { method: "PUT", quiet: quiet2, body: { parent_id: Number(objectiveId) } }),
+    unlinkGoal: (goalId) => api(`/projects/${p}/goals/${enc(goalId)}/objective`, { method: "PUT", quiet: quiet2, body: { parent_id: null } }),
+    unplaceGoal: (goalId) => api(`/projects/${p}/goals/${enc(goalId)}/objective`, { method: "PUT", quiet: quiet2, body: { parent_id: null } }),
+    saveMission: (text2) => api(`/projects/${p}/settings`, { method: "PATCH", quiet: quiet2, body: { mission: text2.trim() } }),
+    archiveMission: () => api(`/projects/${p}/mission/archive`, { method: "POST", quiet: quiet2, body: {} }),
+    removeMission: () => api(`/projects/${p}/mission`, { method: "DELETE", quiet: quiet2, body: {} }),
+    freeze: () => api(`/projects/${p}/freeze`, { method: "POST", quiet: quiet2, body: {} })
   };
 }
 
@@ -21981,14 +22266,14 @@ function Confirm({ spec, onCancel, onDone }) {
   });
 }
 function ActionDialog({ spec, onCancel, onDone }) {
-  const [reason, setReason] = useState("");
+  const [reason2, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(null);
   const submit = async () => {
     setBusy(true);
     setFailure(null);
     try {
-      await spec.run(reason.trim());
+      await spec.run(reason2.trim());
       emitToast("success", spec.done);
       onDone();
     } catch (error) {
@@ -22012,7 +22297,7 @@ function ActionDialog({ spec, onCancel, onDone }) {
       spec.reasonLabel ? jsx(Field, { id, label: spec.reasonLabel, children: jsx("textarea", {
         id,
         rows: 2,
-        value: reason,
+        value: reason2,
         "data-plan-field": "reason",
         maxLength: 2e3,
         onChange: (event) => setReason(event.target.value)
@@ -22526,9 +22811,9 @@ function Row({ item, ui, selected }) {
     ]
   });
 }
-function SectionHead({ kind, count, ui, note }) {
+function SectionHead({ kind, count: count2, ui, note }) {
   return jsxs("header", { className: "dy-plan-section-head", children: [
-    jsxs("h3", { children: [jsx(KindGlyph, { kind }), PLURAL[kind], jsx("span", { className: "dy-plan-count", children: number(count) })] }),
+    jsxs("h3", { children: [jsx(KindGlyph, { kind }), PLURAL[kind], jsx("span", { className: "dy-plan-count", children: number(count2) })] }),
     note ? jsx("span", { className: "dy-plan-section-note", children: note }) : null,
     ui.readOnly ? null : jsx(Button, { small: true, action: `plan-new-${kind}`, onClick: () => ui.create(kind), children: kind === "initiative" ? "+ Propose" : "+ New" })
   ] });
@@ -22625,7 +22910,7 @@ function PlanScreen({ project, focus, onFocusConsumed, onOpenRoadmap }) {
       ],
       reasonLabel: "Reason",
       done: `Withdrew \u201C${item.title}\u201D.`,
-      run: (reason) => actions.withdrawInitiative(item.ref, reason)
+      run: (reason2) => actions.withdrawInitiative(item.ref, reason2)
     }),
     // Approved or in progress only. Same call as the browser dashboard's Complete.
     complete: (item) => {
@@ -22807,7 +23092,7 @@ function chatOutcomeMessage(profile, outcome) {
 // hermes_dockyard_plugin/desktop/src/project/attention.js
 var STALLED_AFTER_DAYS = 14;
 var PHASE_LABEL = { paused: "Paused", frozen: "Frozen", disabled: "Disabled", archived: "Archived" };
-var plural4 = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
+var plural4 = (count2, word) => `${count2} ${word}${count2 === 1 ? "" : "s"}`;
 function joinAnd(parts) {
   if (parts.length <= 1) return parts[0] ?? "";
   return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
@@ -22990,23 +23275,23 @@ function projectAttention({ project, portfolio, milestones = [], now = /* @__PUR
   else if (items.some((item) => item.kind === "approval")) state = ["review", "info", "Needs review"];
   else if (row.status === "idle") state = ["idle", "neutral", "Idle"];
   else state = ["on_track", "success", "On track"];
-  const count = (kind) => items.filter((item) => item.kind === kind).length;
+  const count2 = (kind) => items.filter((item) => item.kind === kind).length;
   const countable = [
     ["blocked", "blocked item"],
     ["overdue", "overdue item"],
     ["milestone", "overdue milestone"],
     ["approval", "approval"]
-  ].filter(([kind]) => count(kind) > 0);
+  ].filter(([kind]) => count2(kind) > 0);
   const sentences = [];
   if (state[0] === "unlinked") sentences.push("Hermes has no project for it, so its work cannot be shown");
   if (countable.length > 0) {
-    const total = countable.reduce((sum, [kind]) => sum + count(kind), 0);
-    sentences.push(`${joinAnd(countable.map(([kind, word]) => plural4(count(kind), word)))} ${total === 1 ? "needs" : "need"} you`);
+    const total = countable.reduce((sum, [kind]) => sum + count2(kind), 0);
+    sentences.push(`${joinAnd(countable.map(([kind, word]) => plural4(count2(kind), word)))} ${total === 1 ? "needs" : "need"} you`);
   }
-  if (count("stalled") > 0) sentences.push(`no work has moved for ${STALLED_AFTER_DAYS} days or more`);
+  if (count2("stalled") > 0) sentences.push(`no work has moved for ${STALLED_AFTER_DAYS} days or more`);
   const evidence = items.find((item) => item.kind === "evidence");
   if (evidence) sentences.push(String(evidence.title).replace(/^Evidence/, "evidence"));
-  if (count("project") > 0 && sentences.length === 0) sentences.push(state[0] === "disabled" ? "nothing runs until it is enabled" : "its lifecycle state needs a decision");
+  if (count2("project") > 0 && sentences.length === 0) sentences.push(state[0] === "disabled" ? "nothing runs until it is enabled" : "its lifecycle state needs a decision");
   let summary = sentences.join(" \xB7 ");
   if (!summary) {
     summary = state[0] === "idle" ? "nothing is in progress and no milestone is open" : PHASE_LABEL[state[0]] ? `the project is ${state[0]}` : "nothing needs you right now";
@@ -23250,7 +23535,7 @@ var sentence2 = (value) => {
   const words2 = String(value ?? "").replace(/[._]+/g, " ").replace(/\s+/g, " ").trim();
   return words2 ? words2[0].toUpperCase() + words2.slice(1) : "";
 };
-var plural5 = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
+var plural5 = (count2, word) => `${count2} ${word}${count2 === 1 ? "" : "s"}`;
 var effect = (label, tone) => ({ label, tone });
 var healthWord = (state) => HEALTH_WORD[state] ?? sentence2(state);
 var contradictions = (payload) => Array.isArray(payload.contradictions) ? payload.contradictions : [];
@@ -23280,13 +23565,13 @@ function describeHealth(payload) {
   const from = text(payload.from);
   const to = text(payload.to);
   const score = payload.score === null || payload.score === void 0 || payload.score === "" ? NaN : Number(payload.score);
-  let change = effect("Health changed", "neutral");
-  if (to && !from) change = effect("First reading", "neutral");
+  let change2 = effect("Health changed", "neutral");
+  if (to && !from) change2 = effect("First reading", "neutral");
   else if (to) {
     const before = HEALTH_ORDER.indexOf(from);
     const after = HEALTH_ORDER.indexOf(to);
-    if (before >= 0 && after >= 0 && after < before) change = effect("Health worse", to === "critical" ? "danger" : "warning");
-    else if (before >= 0 && after >= 0 && after > before) change = effect("Health better", "success");
+    if (before >= 0 && after >= 0 && after < before) change2 = effect("Health worse", to === "critical" ? "danger" : "warning");
+    else if (before >= 0 && after >= 0 && after > before) change2 = effect("Health better", "success");
   }
   return {
     kind: "health",
@@ -23297,7 +23582,7 @@ function describeHealth(payload) {
     // measurement, so no score is shown for it (unavailable is not zero). The
     // same goes for a healthy one without checks: the server's note says that.
     note: text(payload.note) ? text(payload.note) : Number.isFinite(score) && to && to !== "unknown" ? `Score ${score}` : "",
-    effect: change
+    effect: change2
   };
 }
 function describeWork(type, ref, payload, ctx) {
@@ -23452,7 +23737,7 @@ var fullTime = (ts) => {
   const at = Date.parse(ts ?? "");
   return Number.isNaN(at) ? "Time not recorded" : new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeStyle: "short" }).format(at);
 };
-var plural6 = (count, word) => `${number(count)} ${word}${count === 1 ? "" : "s"}`;
+var plural6 = (count2, word) => `${number(count2)} ${word}${count2 === 1 ? "" : "s"}`;
 function Impact({ row }) {
   return row.effect ? jsx(StatusTag, { tone: row.tone, label: row.effect.label }) : jsx("span", { className: "dy-act-none", children: "\u2014" });
 }
@@ -23532,14 +23817,14 @@ function ProjectActivityPanel({ project, view, onOpenItem }) {
       jsx("p", { children: "Events appear here when someone proposes, approves or rejects an initiative, assigns work, or when a stewardship check runs." })
     ] }) : jsxs("div", { className: "dy-act-tools", children: [
       jsx("div", { className: "dy-act-chips", role: "group", "aria-label": "Show", children: EVENT_FILTERS.map(([key, label]) => {
-        const count = key === "all" ? total : eventCount(rows.filter((row) => row.kind === key));
+        const count2 = key === "all" ? total : eventCount(rows.filter((row) => row.kind === key));
         return jsxs("button", {
           type: "button",
           className: "dy-act-chip",
           "aria-pressed": kind === key,
           "data-activity-filter": key,
           onClick: () => setKind(key),
-          children: [label, jsx("span", { children: number(count) })]
+          children: [label, jsx("span", { children: number(count2) })]
         }, key);
       }) }),
       jsx("input", {
@@ -24161,7 +24446,7 @@ function InboxRow({ item, selected, onSelect, onOpenProject }) {
       ]
     });
   }
-  const count = evidenceCount(item);
+  const count2 = evidenceCount(item);
   const danger = ["high", "critical"].includes(summary.risk);
   return jsxs("button", {
     type: "button",
@@ -24174,7 +24459,7 @@ function InboxRow({ item, selected, onSelect, onOpenProject }) {
     children: [
       jsx("span", { className: "dockyard-inbox-row-title", children: item.title }),
       jsx("span", { className: "dockyard-inbox-row-meta", children: `${summary.project}${summary.project && summary.meta ? " \xB7 " : ""}${summary.meta}` }),
-      jsx("span", { className: `dockyard-inbox-row-badge${danger ? " danger" : ""}`, children: count ? `${count} evidence` : summary.risk || "pending" })
+      jsx("span", { className: `dockyard-inbox-row-badge${danger ? " danger" : ""}`, children: count2 ? `${count2} evidence` : summary.risk || "pending" })
     ]
   });
 }
@@ -24771,7 +25056,7 @@ function NotificationSettings({ settings, busy, error, onSave }) {
   const desktop = channels.desktop ?? {};
   const discord = channels.discord ?? {};
   const discordOn = discord.enabled === true;
-  const quiet = value.quiet_hours ?? {};
+  const quiet2 = value.quiet_hours ?? {};
   const bypass = value.bypass_quiet_hours ?? ["approval_required"];
   const approvalsBypass = bypass.includes("approval_required");
   return jsxs("aside", { className: "dy-notif-settings", "data-notification-settings": "true", "aria-label": "Notification settings", children: [
@@ -24799,9 +25084,9 @@ function NotificationSettings({ settings, busy, error, onSave }) {
     jsx("p", { className: "dy-notif-override-link", "data-discord-note": true, children: "Discord alerts are posted by a scheduled job on this computer once it is set up. Until then nothing is sent." }),
     jsxs("div", { className: "dy-notif-setting", children: [
       jsx("label", { htmlFor: "dy-notif-quiet-start", children: "Quiet hours" }),
-      jsx("input", { id: "dy-notif-quiet-start", type: "time", value: quiet.start ?? "", disabled: busy, onChange: (e) => onSave({ quiet_hours: { ...quiet || {}, start: e.target.value, end: quiet.end ?? "" } }) }),
+      jsx("input", { id: "dy-notif-quiet-start", type: "time", value: quiet2.start ?? "", disabled: busy, onChange: (e) => onSave({ quiet_hours: { ...quiet2 || {}, start: e.target.value, end: quiet2.end ?? "" } }) }),
       jsx("span", { children: "\u2192" }),
-      jsx("input", { "aria-label": "Quiet hours end", type: "time", value: quiet.end ?? "", disabled: busy, onChange: (e) => onSave({ quiet_hours: { ...quiet || {}, start: quiet.start ?? "", end: e.target.value } }) })
+      jsx("input", { "aria-label": "Quiet hours end", type: "time", value: quiet2.end ?? "", disabled: busy, onChange: (e) => onSave({ quiet_hours: { ...quiet2 || {}, start: quiet2.start ?? "", end: e.target.value } }) })
     ] }),
     jsxs("div", { className: "dy-notif-setting", children: [
       jsx("input", { id: "dy-notif-bypass", type: "checkbox", checked: approvalsBypass, disabled: busy, onChange: (e) => {
@@ -25143,18 +25428,18 @@ function ConfirmDeliveredDialog({ projectId, ref, title, onClose, onDone }) {
   });
 }
 function WaiveDialog({ kind, itemId, itemLabel, projectId, onClose, onDone }) {
-  const [reason, setReason] = useState("");
+  const [reason2, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   useDialogFocusManager("[data-rm-waive-dialog] .dy-rm-modal");
-  const ready = reason.trim().length >= 4;
+  const ready = reason2.trim().length >= 4;
   const submit = async () => {
     setBusy(true);
     setError(null);
     try {
       await api(
         `/projects/${encodeURIComponent(projectId)}/waivers/${encodeURIComponent(kind)}/${encodeURIComponent(itemId)}`,
-        { method: "PUT", body: { reason: reason.trim() } }
+        { method: "PUT", body: { reason: reason2.trim() } }
       );
       emitToast("success", `\u201C${itemLabel}\u201D is marked no longer required.`);
       onDone();
@@ -25188,7 +25473,7 @@ function WaiveDialog({ kind, itemId, itemLabel, projectId, onClose, onDone }) {
           jsx("textarea", {
             rows: 3,
             "data-rm-waive-reason": true,
-            value: reason,
+            value: reason2,
             onInput: (event) => setReason(event.target.value),
             onChange: (event) => setReason(event.target.value),
             placeholder: "e.g. delivered under the old plan; not required for this initiative"
@@ -26064,6 +26349,698 @@ function RoadmapView({ initialScope = "all", onOpen, onRefresh }) {
   ] });
 }
 
+// hermes_dockyard_plugin/desktop/src/views/daily-check-bits.js
+function el2(tag, props, ...children) {
+  const { key, ...rest } = props ?? {};
+  if (!children.length) return jsx(tag, rest, key);
+  return children.length === 1 ? jsx(tag, { ...rest, children: children[0] }, key) : jsxs(tag, { ...rest, children }, key);
+}
+var c = (...names) => names.filter(Boolean).map((name) => `dy-dc-${name}`).join(" ");
+var count = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+var newsOf = (day2) => [day2.new && count(day2.new, "new problem"), day2.reminders && count(day2.reminders, "reminder")].filter(Boolean).join(" and ");
+var icon = (name) => el2(Icon, { name });
+var often = (time) => time < "12:00" ? "every morning" : "every day";
+var TextLink = ({ onClick, action, children, disabled = false }) => el2("button", { type: "button", className: c("textlink"), "data-action": action, disabled, onClick }, children);
+var Out = ({ href, button = false, primary = false, children }) => href ? el2("a", { className: button ? `dockyard-button${primary ? " primary" : ""}` : c("textlink"), href, target: "_blank", rel: "noopener noreferrer" }, children) : null;
+var Back = ({ onBack }) => el2("div", { className: c("back") }, el2(TextLink, { action: "daily-back", onClick: onBack }, "Back"));
+var Switch = ({ name, on, onChange, disabled = false }) => el2("button", {
+  type: "button",
+  role: "switch",
+  className: c("switch-on"),
+  "aria-label": name,
+  "aria-checked": Boolean(on),
+  disabled,
+  onClick: () => onChange(!on)
+});
+function Mini({ days }) {
+  const runs = [...String(days ?? "").matchAll(/0+|1+/g)].map((run) => run[0]);
+  return el2("span", { className: c("mini"), "aria-hidden": true }, runs.map((run, index) => el2("i", { key: index, className: run[0] === "1" ? c("bad") : void 0, style: { flexGrow: run.length } })));
+}
+var reason = (error) => {
+  const text2 = String(error?.message ?? error).replace(/^\d{3}:\s*/, "");
+  return text2.charAt(0).toUpperCase() + text2.slice(1);
+};
+async function change(path, method, body, done) {
+  try {
+    await api(`/daily-check${path}`, { method, body, quiet: true });
+  } catch (error) {
+    emitToast("danger", reason(error));
+    return false;
+  }
+  if (done) emitToast("success", done);
+  return true;
+}
+
+// hermes_dockyard_plugin/desktop/src/views/daily-check-today.js
+var ICONS = { build: "hammer", reply: "message-circle", account: "credit-card", own: "square-check-big", untested: "circle-help" };
+var keyOf = (item) => String(item.id ?? item.key);
+var homeOf = (item) => item.repo ?? item.project;
+var together = (items) => [...items.reduce((all, item) => all.set(homeOf(item), [...all.get(homeOf(item)) ?? [], item]), /* @__PURE__ */ new Map()).values()];
+var tagOf = (item) => item.tag ?? (item.task ? item.task.state === "done" ? "Task done" : item.task.bot ? `Task: ${item.task.bot_name}` : "Task made" : null);
+var shortOf = (item) => item.task?.wrong ? item.kind === "reply" ? "The draft isn\u2019t posted yet" : "The task is done, but it still fails" : item.short;
+function Strip({ page, onDay, draw }) {
+  const [over, setOver] = useState(null);
+  const days = page.strip, chosen = days.findIndex((day2) => day2.day === page.day);
+  const says = (day2) => `${day2.name}: ${newsOf(day2) || (day2.looked ? "nothing new" : "not checked")}${day2.state ? `, ${day2.open} open` : ""}`;
+  const there = (day2) => Boolean(day2.state) || day2.day === page.today;
+  const move = (event) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, Home: 1, End: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    let to = { Home: 0, End: days.length - 1 }[event.key] ?? chosen + step;
+    while (days[to] && !there(days[to])) to += step;
+    if (!days[to] || to === chosen) return;
+    onDay(days[to].day);
+    event.currentTarget.children[to].focus();
+  };
+  const news = days.filter(newsOf).length, calm = days.filter((day2) => day2.looked && !newsOf(day2)).length;
+  const missed = days.filter((day2) => !day2.looked && !newsOf(day2) && day2.day !== page.today).length, shown = over ?? (page.day === page.today ? null : days[chosen]);
+  return el2(
+    "section",
+    { className: c("past"), "aria-label": "The last 60 days" },
+    el2(
+      "div",
+      { className: c("bars", draw && "draw"), role: "radiogroup", "aria-label": "Go back to a day", onKeyDown: move, onMouseLeave: () => setOver(null) },
+      days.map((day2, index) => el2("button", {
+        key: day2.day,
+        type: "button",
+        role: "radio",
+        "aria-checked": index === chosen,
+        "aria-label": says(day2),
+        tabIndex: index === chosen ? 0 : -1,
+        disabled: !there(day2),
+        "data-day": day2.day,
+        className: newsOf(day2) ? c("new") : day2.looked ? void 0 : c("missed"),
+        style: { "--dc-at": index },
+        onClick: () => onDay(day2.day),
+        onMouseEnter: () => setOver(day2),
+        onFocus: () => setOver(day2),
+        onBlur: () => setOver(null)
+      }))
+    ),
+    el2(
+      "div",
+      { className: c("ends"), "aria-hidden": true },
+      days.map((day2, index) => day2.day.endsWith("-01") && index < days.length - 6 ? el2("span", { key: day2.day, style: { left: `${index / days.length * 100}%` } }, day2.name.split(" ").at(-1).slice(0, 3)) : null),
+      el2("span", { style: { right: 0 } }, "today")
+    ),
+    el2("p", null, shown ? says(shown) : el2(Fragment, null, "The last 60 days: ", el2("span", { className: c("key", "new") }, `${news} with something new`), " ", el2("span", { className: c("key") }, `${calm} quiet`), missed ? ` ${missed} not checked` : null))
+  );
+}
+function Row3({ item, chosen, onPick, at, sub = false }) {
+  const tag = tagOf(item);
+  return el2(
+    "li",
+    { className: c("enter"), style: { "--dc-at": at } },
+    el2(
+      "button",
+      { type: "button", className: c("row", sub && "sub"), "aria-current": chosen, "data-problem": keyOf(item), onClick: () => onPick(item) },
+      sub ? null : icon(item.fixed ? "check" : ICONS[item.kind]),
+      sub ? null : el2("strong", null, item.project),
+      el2("span", { className: c("age") }, item.fixed ? "" : item.since),
+      el2("span", { className: c("is") }, tag ? el2("span", { className: c("tag", tag === "New" && "new") }, tag) : null, shortOf(item))
+    )
+  );
+}
+function List({ page, item, onPick, onProjects }) {
+  let at = 0;
+  const row = (one, sub) => el2(Row3, { key: keyOf(one), item: one, chosen: one === item, onPick, at: at++, sub });
+  const { fine, total } = page.counts;
+  return el2(
+    "div",
+    { className: c("list") },
+    page.sections.map((section3) => el2(
+      "section",
+      { key: section3.name, "data-section": section3.name },
+      el2("h2", null, el2("span", null, section3.name)),
+      el2("ul", null, together(section3.items).map((same2) => same2.length === 1 ? row(same2[0], false) : el2(
+        "li",
+        { key: homeOf(same2[0]), className: c("same", "enter"), style: { "--dc-at": at } },
+        el2("div", { className: c("name") }, icon("folder"), el2("span", null, same2[0].project)),
+        el2("ul", null, same2.map((one) => row(one, true)))
+      )))
+    )),
+    el2("div", { className: c("fine") }, fine ? `${count(fine, "project")} ${fine === 1 ? "is" : "are"} fine` : null, el2(TextLink, { action: "daily-projects", onClick: onProjects }, `See all ${total}`))
+  );
+}
+var Said = ({ title, lines, plain: plain2 = false }) => el2("div", { className: c("said") }, el2("p", null, title), el2("pre", { className: plain2 ? c("text") : void 0 }, lines));
+function Task({ item, bots, can, act }) {
+  const { task: task2 } = item, path = `/problems/${item.id}/task`;
+  const give = (bot, done) => act(path, "PUT", { bot }, done);
+  const answer = task2.result ? el2(Said, { title: { stuck: `${task2.bot_name} asks`, review: `${task2.bot_name} says` }[task2.state] ?? (item.kind === "reply" ? "The draft" : `${task2.bot_name ?? "The task"} says`), lines: task2.result, plain: true }) : null;
+  if (task2.wrong) {
+    return el2(
+      "div",
+      { className: c("ready") },
+      icon("clipboard-list"),
+      el2("div", null, el2("strong", null, task2.text), item.fix ? ` ${item.fix.title} ${item.fix.text}` : ""),
+      item.fix ? el2(Out, { href: item.fix.url, button: true, primary: true }, "Look at the fix") : null,
+      el2(
+        "div",
+        { style: { gridColumn: "2 / -1" } },
+        answer,
+        el2(
+          "div",
+          { className: c("acts"), style: { marginTop: 8, gap: "4px 22px" } },
+          task2.bot ? el2(TextLink, { action: "daily-task-again", disabled: !can, onClick: () => give(task2.bot, `${task2.bot_name} has it again.`) }, "Open the task again") : null,
+          el2(Out, { href: item.url }, "Open on GitHub")
+        )
+      )
+    );
+  }
+  const back = { queued: "Take it back", working: "Stop and take it back", stuck: "Take it back" }[task2.state];
+  const rule = ["waiting", "queued", "working"].includes(task2.state) ? item.kind === "reply" ? "A bot can only draft the answer. You post it." : `The problem stays in this list until ${item.closes}.` : "";
+  return el2("div", { className: c("do") }, el2("div", { className: c("task"), "data-task": task2.state }, icon("clipboard-list"), el2(
+    "div",
+    null,
+    el2("strong", null, task2.title),
+    el2("p", null, [task2.text, rule].filter(Boolean).join(" ")),
+    answer,
+    el2(
+      "div",
+      { className: c("acts") },
+      task2.state === "waiting" ? el2(
+        "select",
+        { "aria-label": "Give this task to a bot", disabled: !can || !bots.length, value: "", onChange: (event) => give(event.target.value, `${bots.find((bot) => bot.id === event.target.value)?.name} has it.`) },
+        el2("option", { value: "" }, bots.length ? "Give it to\u2026" : "No bots to give it to"),
+        bots.map((bot) => el2("option", { key: bot.id, value: bot.id }, bot.name))
+      ) : null,
+      task2.state === "waiting" ? el2(TextLink, { action: "daily-task-undo", disabled: !can, onClick: () => act(path, "DELETE", void 0, "The task is gone.") }, "Undo") : null,
+      back ? el2(TextLink, { action: "daily-task-back", disabled: !can, onClick: () => give(null, "Nobody has it now.") }, back) : null,
+      el2(Out, { href: item.url }, "Open on GitHub")
+    )
+  )));
+}
+function Actions({ item, bots, can, act, onAside }) {
+  const [choosing, setChoosing] = useState(false);
+  const path = `/problems/${item.id}`;
+  if (item.task) return el2(Task, { item, bots, can, act });
+  if (item.aside) {
+    return el2("div", { className: c("do") }, el2("p", null, item.aside_text), el2(
+      "div",
+      { className: c("acts"), style: { marginTop: 12 } },
+      el2(Button, { action: "daily-bring-back", disabled: !can, onClick: () => act(`${path}/aside`, "DELETE", void 0, "It is back in the list."), children: "Bring it back" })
+    ));
+  }
+  const aside = (how) => () => act(`${path}/aside`, "PUT", { how }, "Put aside.").then((worked) => {
+    if (worked) onAside();
+  });
+  const stop = { build: "Stop checking builds in this project", reply: "Stop checking for replies in this project" }[item.kind];
+  return el2(
+    "div",
+    { className: c("do") },
+    el2(
+      "div",
+      { className: c("acts") },
+      item.can_task ? el2(Button, { action: "daily-make-task", variant: item.fix?.ready ? "" : "primary", disabled: !can, onClick: () => act(`${path}/task`, "POST", void 0, "Task made. It waits here until you give it to a bot."), children: "Make a task" }) : null,
+      el2(Button, { action: "daily-aside", disabled: !can, data: { "aria-expanded": choosing }, onClick: () => setChoosing(!choosing), children: "Put aside\u2026" }),
+      item.kind === "account" ? null : el2(Out, { href: item.url }, "Open on GitHub")
+    ),
+    choosing ? el2(
+      "div",
+      { className: c("choices") },
+      el2("button", { type: "button", onClick: aside("quiet") }, "It\u2019s fine like this", el2("span", null, "Quiet until it gets fixed and breaks again")),
+      el2("button", { type: "button", onClick: aside("week") }, "Ask me again in a week"),
+      stop ? el2("button", { type: "button", onClick: aside("never") }, stop) : null
+    ) : item.can_task ? el2("small", null, "The task gets everything on this page. Nothing starts until you give it to a bot.") : null
+  );
+}
+function More({ item, now, deep, onDeep }) {
+  const { details, story } = item, wrong = details.filter((row) => row.text || row.lines.length);
+  if (!wrong.length && !story.length && now) return null;
+  const said = (row) => row.lines.length ? el2(Said, { title: "The last lines before it stopped", lines: row.lines.join("\n") }) : null;
+  return el2(
+    "details",
+    { className: c("more"), open: deep, onToggle: (event) => onDeep(event.currentTarget.open) },
+    el2("summary", null, "Details"),
+    wrong.length === 1 && details.length === 1 ? el2(Fragment, null, el2("h3", null, "What goes wrong"), el2("p", null, wrong[0].text), said(wrong[0])) : null,
+    details.length > 1 ? el2(Fragment, null, el2("h3", null, "What goes wrong"), el2("ul", { className: c("each") }, details.map((row, index) => el2("li", { key: index }, el2("strong", null, row.name), el2("p", null, row.text), said(row))))) : null,
+    story.length ? el2(Fragment, null, el2("h3", null, "How it went"), el2("ol", { className: c("story") }, story.map((step, index) => el2("li", { key: index, className: step.bad ? c("bad") : void 0 }, el2("time", null, step.when), el2("span", null, step.text))))) : null,
+    now ? null : el2("p", { style: { marginTop: 22 } }, el2(Out, { href: item.url }, "Open on GitHub"))
+  );
+}
+function Detail({ item, page, now, deep, onDeep, onList, onProject, onAside, reload }) {
+  const can = page.can_write;
+  const act = async (path, method, body, done) => {
+    const worked = await change(path, method, body, done);
+    reload();
+    return worked;
+  };
+  const top = el2(
+    Fragment,
+    null,
+    el2("div", { className: c("to-list") }, el2(TextLink, { action: "daily-to-list", onClick: onList }, "Back to the list")),
+    el2("div", { className: c("of") }, icon(ICONS[item.kind]), item.repo ? el2(TextLink, { action: "daily-project", onClick: () => onProject(item.repo) }, item.project) : el2("span", null, item.project)),
+    el2("h2", null, item.title),
+    el2("p", { className: c("facts") }, item.facts)
+  );
+  if (item.kind === "untested") return el2("article", { className: c("page") }, top, el2("div", { className: c("do") }, el2("div", { className: c("acts") }, el2(Out, { href: item.url, button: true }, "Open on GitHub"))));
+  if (item.fixed) {
+    return el2("article", { className: c("page") }, top, item.task && item.task.state !== "done" ? el2(
+      "div",
+      { className: c("ready") },
+      icon("clipboard-list"),
+      el2("div", null, el2("strong", null, "Its task is still open."), " Close it if there is nothing left to do."),
+      el2(Button, { action: "daily-task-close", disabled: !can, onClick: () => act(`/problems/${item.id}/task/close`, "POST", void 0, "Task closed."), children: "Close the task" })
+    ) : null);
+  }
+  const [only] = item.about;
+  return el2(
+    "article",
+    { className: c("page") },
+    top,
+    item.kind === "account" ? el2(
+      Fragment,
+      null,
+      el2("h3", null, "Projects it hits"),
+      el2("p", null, item.projects),
+      el2("div", { className: c("ready") }, icon("credit-card"), el2("div", null, el2("strong", null, "Only you can fix this."), " It is in your GitHub billing settings."), el2(Out, { href: item.url, button: true, primary: true }, "Open GitHub billing"))
+    ) : null,
+    item.fix && !item.task?.wrong ? el2(
+      "div",
+      { className: c("ready") },
+      icon(item.fix.ready ? "git-pull-request" : "git-branch"),
+      el2("div", null, el2("strong", null, item.fix.title), ` ${item.fix.text}`),
+      el2(Out, { href: item.fix.url, button: true, primary: item.fix.ready }, item.fix.ready ? "Look at the fix" : "Open it")
+    ) : null,
+    item.about.length === 1 ? el2(Fragment, null, el2("h3", null, "What it is about"), el2(Said, { title: `${only.by} wrote${only.files ? ` \xB7 ${count(only.files, "file")} changed` : ""}`, lines: [only.title, only.text].filter(Boolean).join("\n\n"), plain: true })) : null,
+    item.about.length > 1 ? el2(Fragment, null, el2("h3", null, "What it is about"), el2("ul", { className: c("each") }, item.about.map((row) => el2("li", { key: row.number }, el2("strong", null, `#${row.number} `), row.title)))) : null,
+    now ? el2(Actions, { item, bots: page.bots, can, act, onAside }) : null,
+    el2(More, { item, now, deep, onDeep })
+  );
+}
+function Today({ page, here, adjust, go, reload }) {
+  const [deep, setDeep] = useState(false);
+  const items = page.sections.flatMap((section3) => section3.items), listed = items.find((one) => keyOf(one) === here.problem);
+  const came = !listed && here.ask && here.ask === here.problem, item = listed ?? (came ? page.asked : items[0]);
+  const now = page.day === page.today, can = page.can_write, busy = page.running, { off, fine, total } = page.counts, all = now && total > 0 && fine === total;
+  const day2 = (to) => adjust({ day: to === page.today ? null : to, problem: null, first: false });
+  const run = async () => {
+    if (await change("/run", "POST")) reload();
+  };
+  const on = async () => {
+    if (await change("/settings", "PATCH", { on: true }, "The daily check is on again.")) reload();
+  };
+  return el2(
+    "div",
+    { "data-opened": Boolean(here.opened) },
+    el2(
+      "header",
+      { className: c("head", "with-past") },
+      el2("h1", null, page.headline),
+      el2(
+        "div",
+        { className: c("acts") },
+        now ? el2(Button, { action: "daily-run", disabled: !can || !page.on || Boolean(busy), onClick: run, children: busy ? busy.total ? `Checking ${busy.done} of ${busy.total}\u2026` : "Checking\u2026" : "Check now" }) : el2(Button, { action: "daily-today", variant: "primary", onClick: () => day2(page.today), children: "Back to today" }),
+        el2(Button, { action: "daily-settings", onClick: () => go({ screen: "settings" }), children: "Settings" })
+      ),
+      el2("p", null, page.summary),
+      el2(Strip, { page, onDay: day2, draw: here.first })
+    ),
+    page.error ? el2("p", { className: c("notice"), role: "status" }, el2("span", null, `Couldn\u2019t check today. ${page.error.message}`), el2(TextLink, { action: "daily-retry", disabled: !can, onClick: run }, "Try again")) : null,
+    page.on ? null : el2("p", { className: c("notice"), role: "status" }, el2("span", null, "The daily check is switched off, so this is what it said last."), el2(TextLink, { action: "daily-on", disabled: !can, onClick: on }, "Switch it on")),
+    el2(
+      "div",
+      { className: c("split", here.opened && "opened") },
+      el2(List, { page, item, onPick: (one) => adjust({ problem: keyOf(one), opened: true }), onProjects: () => go({ screen: "projects" }) }),
+      item ? el2(Detail, { key: `${page.day}:${keyOf(item)}`, item, page, now, deep, onDeep: setDeep, reload, onList: () => adjust({ opened: false }), onProject: (repo) => go({ screen: "project", repo }), onAside: () => adjust({ problem: null, opened: false }) }) : came ? el2("article", { className: c("page") }, el2("p", { role: "status" }, "Looking for it\u2026")) : el2("article", { className: c("page") }, el2("h2", null, all ? "Every project is fine" : "Nothing to look at here"), el2("p", { className: c("facts") }, all ? "There is nothing to look at here." : off ? "Some checks are switched off, in the settings or on a project\u2019s page." : null))
+    )
+  );
+}
+function Going({ page, reload }) {
+  const { done = 0, total = 0, label = "" } = page.running ?? {};
+  if (!page.running && page.error) {
+    return el2(
+      "section",
+      { className: c("page", "going"), style: { marginTop: 26 } },
+      el2("h2", null, "The first check didn\u2019t work"),
+      el2("p", { className: c("facts") }, page.error.message),
+      el2("div", { className: c("do") }, el2(Button, { action: "daily-retry", variant: "primary", disabled: !page.can_write, onClick: async () => {
+        if (await change("/run", "POST")) reload();
+        else emitToast("danger", "Try again in a moment.");
+      }, children: "Try again" }))
+    );
+  }
+  return el2(
+    "section",
+    { className: c("page", "going"), style: { marginTop: 26 } },
+    el2("h2", null, "Checking your projects"),
+    el2("div", { className: c("meter"), role: "progressbar", "aria-label": "Checking your projects", "aria-valuemin": 0, "aria-valuemax": total || 1, "aria-valuenow": done }, el2("i", { style: { width: `${total ? done / total * 100 : 0}%` } })),
+    el2("output", null, label || "Asking GitHub\u2026")
+  );
+}
+
+// hermes_dockyard_plugin/desktop/src/views/daily-check-setup.js
+var FIRST = 8;
+var quiet = { fontSize: 14, color: "var(--dc-quiet)" };
+function useAnswer(path, again = () => false) {
+  const [answer, setAnswer] = useState(null);
+  const [error, setError] = useState(null);
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    let current = true;
+    let timer = null;
+    api(`/daily-check${path}`).then((got) => {
+      if (!current) return;
+      setAnswer(got);
+      setError(null);
+      if (again(got)) timer = window.setTimeout(() => setVersion((n) => n + 1), 900);
+    }, (failure) => {
+      if (current) setError(failure);
+    });
+    return () => {
+      current = false;
+      window.clearTimeout(timer);
+    };
+  }, [path, version]);
+  return [answer, error, () => setVersion((n) => n + 1), setAnswer];
+}
+function Start({ page, onBack, onBegun, onLeave }) {
+  const [listed, error, reload] = useAnswer("/projects", (got) => got.search.state === "searching");
+  const [picked, setPicked] = useState(null);
+  const [all, setAll] = useState(false);
+  const [typed, setTime] = useState(null);
+  const time = typed ?? page.settings.time;
+  const [busy, setBusy] = useState(false);
+  const state = listed?.search.state, again = page.on || page.looked;
+  const find = async () => {
+    if (await change("/find", "POST")) reload();
+  };
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!listed || asked.current) return;
+    asked.current = true;
+    if (listed.can_write && state !== "searching") find();
+  }, [listed]);
+  if (error) return el2(ErrorState, { error, onRetry: reload });
+  const own = (listed?.projects ?? []).filter((project) => !project.fork), forks = (listed?.projects ?? []).filter((project) => project.fork);
+  const chosen = picked ?? new Set((again ? [...own, ...forks].filter((project) => project.watched) : own).map((project) => project.repo));
+  const flip = (repo) => {
+    const next = new Set(chosen);
+    if (!next.delete(repo)) next.add(repo);
+    setPicked(next);
+  };
+  const ticked = own.filter((project) => chosen.has(project.repo)).length, without = own.filter((project) => !project.has_builds).length;
+  const begin = async () => {
+    setBusy(true);
+    if (await change("/start", "POST", { projects: [...chosen], time })) onBegun();
+    else setBusy(false);
+  };
+  const pick2 = (project) => el2("li", { key: project.repo }, el2(
+    "label",
+    null,
+    el2("input", { type: "checkbox", checked: chosen.has(project.repo), onChange: () => flip(project.repo) }),
+    el2("strong", { title: project.repo }, project.name),
+    el2("small", null, project.worked_on)
+  ));
+  const list = own.length || forks.length ? el2(
+    Fragment,
+    null,
+    el2(
+      "div",
+      { className: c("pick-head") },
+      el2("h3", null, `${count(own.length, "project")} you worked on lately`),
+      el2(TextLink, { action: "daily-tick", onClick: () => setPicked(/* @__PURE__ */ new Set([...ticked < own.length ? own.map((project) => project.repo) : [], ...forks.map((project) => project.repo).filter((repo) => chosen.has(repo))])) }, ticked < own.length ? "Tick all" : "Untick all")
+    ),
+    el2("div", { className: c("cols"), "aria-hidden": true }, el2("span", null, "Project"), el2("span", null, "Last worked on")),
+    el2("ul", { className: c("picks") }, (all ? own : own.slice(0, FIRST)).map(pick2)),
+    all || own.length <= FIRST ? null : el2("p", { style: { marginTop: 10 } }, el2(TextLink, { action: "daily-show-all", onClick: () => setAll(true) }, `Show the other ${own.length - FIRST}`)),
+    forks.length ? el2("details", { style: { marginTop: 20 } }, el2("summary", null, `${count(forks.length, "copy", "copies")} of other people\u2019s projects (forks), left out`), el2("ul", { className: c("picks"), style: { marginTop: 8 } }, forks.map(pick2))) : null,
+    state === "searching" ? el2("p", { role: "status", style: { ...quiet, marginTop: 14 } }, "Looking for new projects\u2026") : state === "failed" ? el2("p", { role: "alert", style: { ...quiet, marginTop: 14 } }, `New projects couldn\u2019t be looked up. ${listed.search.message}`) : null
+  ) : state === "failed" ? el2(Fragment, null, el2("h3", { style: { marginTop: 0 } }, "Your projects can\u2019t be read yet"), el2("p", { role: "alert" }, listed.search.message), el2("div", { className: c("do") }, el2(Button, { action: "daily-find", onClick: find, children: "Try again" }))) : state === "done" ? el2(Fragment, null, el2("h3", { style: { marginTop: 0 } }, "No projects found"), el2("p", null, "You haven\u2019t worked on a project on GitHub in the last 45 days.")) : el2("p", { role: "status", style: quiet }, "Reading your projects from GitHub\u2026");
+  return el2(
+    Fragment,
+    null,
+    again ? el2(Back, { onBack }) : null,
+    el2("header", { className: c("head") }, el2(
+      "div",
+      null,
+      el2("h1", null, again ? "Which projects should I check?" : "Shall I check on your projects every morning?"),
+      el2("p", null, again ? "A new project of yours joins by itself. You can change that in the settings." : "You hear from me when something breaks, or when somebody is waiting for you: here in the app, and on Discord if you like. On quiet days you hear nothing.")
+    )),
+    el2(
+      "div",
+      { className: c("first") },
+      el2("section", { className: c("page"), "aria-label": "Your projects" }, list),
+      el2(
+        "section",
+        { className: c("page"), "aria-label": "What it does" },
+        el2("h3", { style: { marginTop: 0 } }, "What gets checked"),
+        el2(
+          "ul",
+          { className: c("two-things") },
+          el2("li", null, icon("hammer"), el2("span", null, el2("b", null, "Builds. "), "GitHub tests your changes. Did the newest test on the main branch pass?")),
+          el2("li", null, icon("message-circle"), el2("span", null, el2("b", null, "Replies. "), `Has somebody waited more than ${page.settings.wait_days} days for your answer?`))
+        ),
+        without ? el2("p", { style: { ...quiet, marginTop: 12 } }, `${without} of these projects ${without === 1 ? "has" : "have"} no builds, so there it only looks for replies.`) : null,
+        el2("h3", null, "What it needs"),
+        el2(
+          "ul",
+          { className: c("two-things") },
+          el2("li", null, icon("eye"), el2("span", null, "It only reads. It uses the GitHub sign-in this computer already has, and changes nothing there.")),
+          el2("li", null, icon("zap-off"), el2("span", null, "No AI, so it costs nothing to run."))
+        ),
+        el2("label", { className: c("when") }, often(time) === "every morning" ? "Every morning at" : "Every day at", el2("input", { type: "time", value: time, onChange: (event) => setTime(event.target.value || "07:00") })),
+        el2("p", { style: { ...quiet, margin: "-10px 0 20px" } }, "If this computer is off then, it checks as soon as it is on again."),
+        el2(
+          "div",
+          { className: c("acts") },
+          el2(Button, { action: "daily-start", variant: "primary", disabled: busy || !chosen.size || !listed?.can_write, onClick: begin, children: `Check ${count(chosen.size, "project")} ${often(time)}` }),
+          again ? null : el2(TextLink, { action: "daily-not-now", onClick: onLeave }, "Not now")
+        ),
+        el2("p", { style: { ...quiet, marginTop: 14 } }, again ? "It checks them right away." : "The first check starts right away. It also shows you what happened in the last 60 days.")
+      )
+    )
+  );
+}
+function Projects({ onBack, go }) {
+  const [listed, error, reload] = useAnswer("/projects");
+  const [find, setFind] = useState("");
+  if (error) return el2(ErrorState, { error, onRetry: reload });
+  if (!listed) return el2(LoadingState, {});
+  const watched = listed.projects.filter((project) => project.watched), shown = watched.filter((project) => project.repo.toLowerCase().includes(find.trim().toLowerCase()));
+  return el2(
+    Fragment,
+    null,
+    el2(Back, { onBack }),
+    el2(
+      "header",
+      { className: c("head") },
+      el2("div", null, el2("h1", null, count(watched.length, "project")), el2("p", null, "Each strip is 60 days. The bright part shows when something was wrong.")),
+      el2("div", { className: c("acts") }, el2(Button, { action: "daily-pick", onClick: () => go({ screen: "start" }), children: "Add or remove projects" }))
+    ),
+    el2("div", { className: c("find") }, el2("input", { type: "search", placeholder: "Find a project", "aria-label": "Find a project", value: find, onChange: (event) => setFind(event.target.value) })),
+    shown.length ? el2("ul", { className: c("all") }, shown.map((project) => el2("li", { key: project.repo }, el2(
+      "button",
+      { type: "button", className: c("line"), "data-repo": project.repo, onClick: () => go({ screen: "project", repo: project.repo }) },
+      el2("strong", { title: project.repo }, project.name),
+      el2(Mini, { days: project.strip }),
+      el2("span", { className: c("word", project.builds_bad && "bad") }, project.builds),
+      el2("span", { className: c("word", project.waiting_bad && "bad") }, project.waiting)
+    )))) : el2("p", { style: quiet }, "No project has that name.")
+  );
+}
+function Project({ repo, onBack, onProblem }) {
+  const path = `/projects/${repo.split("/").map(encodeURIComponent).join("/")}`;
+  const [project, error, reload] = useAnswer(path);
+  if (error) return el2(ErrorState, { error, onRetry: reload });
+  if (!project) return el2(LoadingState, {});
+  const set = async (body, done) => {
+    if (await change(path, "PUT", body, done)) reload();
+  };
+  const checked = (name, key, text2) => {
+    const off = project.off[key], here = project.skip.includes(key);
+    return el2("li", { key }, el2("strong", null, name), el2(
+      "p",
+      null,
+      `${off ?? text2} `,
+      project.watched && (here || !off) ? el2(TextLink, { action: `daily-${here ? "check" : "skip"}-${key}`, disabled: !project.can_write, onClick: () => set({ [key]: here }) }, here ? "Check them again" : "Stop checking them") : null
+    ));
+  };
+  return el2(
+    Fragment,
+    null,
+    el2(Back, { onBack }),
+    el2("header", { className: c("head") }, el2("div", null, el2("h1", null, project.name), el2("p", null, project.about ?? "No description on GitHub.")), el2("div", { className: c("acts") }, el2(Out, { href: project.url, button: true }, "Open on GitHub"))),
+    el2(
+      "section",
+      { className: c("page") },
+      el2("h3", { style: { marginTop: 0 } }, project.problems.length ? "What is wrong" : project.state.title),
+      project.problems.length ? el2("ul", { className: c("list") }, project.problems.map((problem) => el2("li", { key: problem.id }, el2(
+        "button",
+        { type: "button", className: c("row"), "data-problem": problem.id, onClick: () => onProblem(String(problem.id)) },
+        icon(problem.kind === "reply" ? "message-circle" : "hammer"),
+        el2("strong", null, problem.title),
+        el2("span", { className: c("age") }, problem.since),
+        el2("span", { className: c("is") }, problem.facts)
+      )))) : el2("p", null, project.state.text),
+      el2("h3", null, "What gets checked"),
+      el2(
+        "ul",
+        { className: c("each") },
+        checked("Builds", "builds", project.builds_named.length ? `${count(project.builds_named.length, "build")}: ${project.builds_named.join(", ")}.` : project.has_builds ? "No build has run lately." : "This project has no builds on GitHub."),
+        checked("Replies", "replies", `${project.waiting}.`)
+      ),
+      el2("h3", null, "The last 60 days"),
+      el2(Mini, { days: project.strip }),
+      el2("p", { style: { ...quiet, marginTop: 8, fontSize: 13.5 } }, el2("span", { className: c("key", "wrong") }, "something was wrong"), " ", el2("span", { className: c("key", "ok") }, "nothing found")),
+      el2("div", { className: c("do") }, el2(
+        TextLink,
+        { action: "daily-watch", disabled: !project.can_write, onClick: () => set({ watched: !project.watched }, project.watched ? `${project.name} is not checked any more.` : `${project.name} is checked from the next daily check on.`) },
+        project.watched ? "Stop checking this project" : "Check this project again"
+      ))
+    )
+  );
+}
+function Example({ page }) {
+  const news = page.strip.filter(newsOf), [picked, setPicked] = useState(null);
+  const day2 = picked ?? news.at(-1)?.day, [told] = useAnswer(day2 ? `?day=${day2}` : "");
+  if (!news.length) return el2("aside", { className: c("message") }, el2("p", null, "There was no news in the last 60 days, so there is no message to show."));
+  const items = told?.day === day2 ? told.message : [];
+  return el2(
+    "aside",
+    { className: c("message") },
+    el2("p", null, "The message you would have got on ", el2("select", { "aria-label": "Pick a day", value: day2, onChange: (event) => setPicked(event.target.value) }, news.map((one) => el2("option", { key: one.day, value: one.day }, one.name)))),
+    items.length ? el2("div", { className: c("bubble") }, el2("b", null, `Project Stewardship: ${count(items.length, "new problem")}`), el2("ul", null, items.map((item, index) => el2("li", { key: index }, `${item.project}: ${item.text}`)))) : null,
+    el2("p", { style: { marginTop: 14 } }, `That is one of ${count(news.length, "message")} in 60 days.`)
+  );
+}
+function Settings({ page, reload, onBack, go, onOpenSettings }) {
+  const [settings, setSettings] = useState(page.settings);
+  const line = useRef(Promise.resolve()), pending = useRef(0), waitDays = useRef(null);
+  useEffect(() => {
+    if (pending.current) return;
+    setSettings(page.settings);
+    if (waitDays.current && !waitDays.current.matches(":focus")) waitDays.current.value = page.settings.wait_days;
+  }, [page]);
+  const save2 = (patch) => {
+    setSettings((now) => ({ ...now, ...patch, checks: { ...now.checks, ...patch.checks }, tell: { ...now.tell, ...patch.tell } }));
+    pending.current += 1;
+    line.current = line.current.then(async () => {
+      await change("/settings", "PATCH", patch);
+      pending.current -= 1;
+      if (!pending.current) reload();
+    });
+  };
+  const can = page.can_write;
+  const item = (name, text2, control) => el2("li", null, el2("div", null, el2("strong", null, name), el2("p", null, text2)), control);
+  const flip = (name, on, patch) => el2(Switch, { name, on, disabled: !can, onChange: (value) => save2(patch(value)) });
+  return el2(
+    Fragment,
+    null,
+    el2(Back, { onBack }),
+    el2(
+      "header",
+      { className: c("head") },
+      el2("div", null, el2("h1", null, "What gets checked"), el2("p", null, `${count(page.counts?.total ?? 0, "project")}, ${often(settings.time)}. Changes are saved right away.`)),
+      el2("div", { className: c("acts") }, el2(Button, { action: "daily-pick", onClick: () => go({ screen: "start" }), children: "Add or remove projects" }))
+    ),
+    el2(
+      "div",
+      { className: c("settings") },
+      el2(
+        "div",
+        null,
+        el2("h3", null, "Checks"),
+        el2(
+          "ul",
+          { className: c("set") },
+          item("Builds", "The newest build on the main branch passes. A build that GitHub never started doesn\u2019t count.", flip("Builds", settings.checks.builds, (builds) => ({ checks: { builds } }))),
+          item("Replies", el2(Fragment, null, "Nobody has waited longer than ", el2("input", {
+            ref: waitDays,
+            type: "number",
+            min: 1,
+            max: 60,
+            defaultValue: settings.wait_days,
+            "aria-label": "Days",
+            disabled: !can,
+            style: { width: 66, minHeight: 32 },
+            onChange: (event) => {
+              const days = Number(event.target.value);
+              if (Number.isInteger(days) && days >= 1 && days <= 60) save2({ wait_days: days });
+            },
+            onBlur: (event) => {
+              event.target.value = settings.wait_days;
+            }
+          }), " days for your answer."), flip("Replies", settings.checks.replies, (replies) => ({ checks: { replies } }))),
+          item("New projects", "A new project of yours joins by itself. Copies of other people\u2019s projects don\u2019t.", flip("New projects", settings.follow_new, (follow) => ({ follow_new: follow })))
+        ),
+        el2("h3", null, "When"),
+        el2(
+          "ul",
+          { className: c("set") },
+          item(often(settings.time) === "every morning" ? "Every morning" : "Every day", "If this computer is off then, it checks as soon as it is on again.", el2("input", { type: "time", value: settings.time, "aria-label": "Time", disabled: !can, onChange: (event) => {
+            if (event.target.value) save2({ time: event.target.value });
+          } }))
+        ),
+        el2("h3", null, "How you hear about it"),
+        el2(
+          "ul",
+          { className: c("set") },
+          item("In the app", "On this tab and in Notifications.", el2("span", { style: quiet }, "Always on")),
+          item("Pop-up on this computer", "Only when something is new.", flip("Pop-up", settings.tell.popup, (popup) => ({ tell: { popup } }))),
+          item("Discord", el2(Fragment, null, "Only when something is new, in the channel your other alerts use. ", el2(TextLink, { action: "daily-discord", onClick: onOpenSettings }, "How to set that up")), flip("Discord", settings.tell.discord, (discord) => ({ tell: { discord } })))
+        ),
+        el2("p", { style: { marginTop: 20 } }, el2(TextLink, { action: settings.on ? "daily-off" : "daily-on", disabled: !can, onClick: () => save2({ on: !settings.on }) }, settings.on ? "Switch the daily check off" : "Switch the daily check on"))
+      ),
+      el2("div", null, el2("h3", null, "Example"), el2(Example, { page }))
+    )
+  );
+}
+
+// hermes_dockyard_plugin/desktop/src/views/daily-check.js
+var NARROW = 1e3;
+function DailyCheckView({ problem: wanted = null, onOpenSettings, onLeave }) {
+  const problem = /^\d+$/.test(wanted ?? "") ? String(wanted) : null;
+  const [trail, setTrail] = useState([{ screen: "today", problem, ask: problem, opened: Boolean(problem) }]);
+  const here = trail.at(-1);
+  const go = (next) => setTrail((all) => [...all, next]);
+  const back = () => setTrail((all) => all.length > 1 ? all.slice(0, -1) : [{ screen: "today" }]);
+  const adjust = (patch) => setTrail((all) => [...all.slice(0, -1), { ...all.at(-1), ...patch }]);
+  const [page, setPage] = useState(null);
+  const [error, setError] = useState(null);
+  const [version, setVersion] = useState(0);
+  const reload = () => setVersion((n) => n + 1);
+  const asked = [here.day && `day=${here.day}`, here.first && "first=true", here.ask && `problem=${here.ask}`].filter(Boolean).join("&");
+  useEffect(() => {
+    let current = true;
+    api(`/daily-check${asked ? `?${asked}` : ""}`).then((got) => {
+      if (current) {
+        setPage(got);
+        setError(null);
+      }
+    }, (failure) => {
+      if (current) setError(failure);
+    });
+    return () => {
+      current = false;
+    };
+  }, [asked, version, here.screen]);
+  const running = Boolean(page?.running), ran = useRef(false);
+  const atWork = page?.sections.some(({ items }) => items.some(({ task: task2 }) => ["queued", "working"].includes(task2?.state)));
+  useEffect(() => {
+    if (ran.current && !running && page?.looked && !here.first) emitToast(page.error ? "danger" : "success", page.error ? "The check didn\u2019t work." : `Checked. ${page.headline}.`);
+    ran.current = running;
+    if (!running && !atWork) return void 0;
+    const timer = window.setTimeout(reload, running ? 1500 : 1e4);
+    return () => window.clearTimeout(timer);
+  }, [page, error]);
+  const root = useRef(null), seen = useRef(null);
+  useEffect(() => {
+    const narrow = (root.current?.clientWidth ?? 0) <= NARROW, spot = `${trail.length}:${narrow && Boolean(here.opened)}`;
+    if (seen.current !== null && seen.current !== spot) root.current?.scrollIntoView({ block: "start" });
+    seen.current = spot;
+  }, [trail]);
+  const begun = () => {
+    setTrail([{ screen: "today", first: !page.looked }]);
+    setPage({ ...page, on: true, running: page.running ?? { done: 0, total: 0, label: "" } });
+    reload();
+  };
+  const content = !page ? error ? el2(ErrorState, { error, onRetry: reload }) : el2(LoadingState, {}) : here.screen === "projects" ? el2(Projects, { onBack: back, go }) : here.screen === "project" ? el2(Project, { key: here.repo, repo: here.repo, onBack: back, onProblem: (id) => go({ screen: "today", problem: id, ask: id, opened: true }) }) : here.screen === "settings" ? el2(Settings, { page, reload, onBack: back, go, onOpenSettings }) : here.screen === "start" || !page.on && !page.looked ? el2(Start, { page, onBack: back, onBegun: begun, onLeave }) : !page.looked ? el2(Going, { page, reload }) : el2(Today, { page, here, adjust, go, reload });
+  const stale = page && error ? el2("p", { className: c("notice"), role: "alert" }, el2("span", null, `This couldn\u2019t be read just now, so it may be out of date. ${reason(error)}`), el2(TextLink, { action: "daily-reload", onClick: reload }, "Try again")) : null;
+  return el2("div", { className: "dy-dc", ref: root, "data-daily-check": here.screen }, stale, content);
+}
+
 // hermes_dockyard_plugin/desktop/src/data/scope.js
 var ownerOf = (item) => item?.project ?? item?.project_id ?? null;
 var keepFor = (projectId) => (item) => ownerOf(item) === projectId;
@@ -26238,6 +27215,8 @@ function DashboardPage({ inboxCss = "" } = {}) {
   const [roadmap, setRoadmap] = useState({ scope: "all", version: 0 });
   const showRoadmap = (scope) => setRoadmap(({ version }) => ({ scope, version: version + 1 }));
   const [dashboardHomeVersion, setDashboardHomeVersion] = useState(0);
+  const [daily, setDaily] = useState({ problem: null, version: 0 });
+  const showDaily = (problem = null) => setDaily(({ version }) => ({ problem, version: version + 1 }));
   const [onboarding, setOnboarding] = useState(null);
   const openNewProject = () => setOnboarding("new");
   const openOnboardExisting = () => setOnboarding("existing");
@@ -26341,7 +27320,7 @@ function DashboardPage({ inboxCss = "" } = {}) {
       setLoadScope(nextLoadScope);
     }
     setError(null);
-    const loader = isAll && (ONE_PROJECT_TABS[tab] || tab === "workflows") ? async () => ({}) : tab === "workflows-library" ? async () => ({ workflows: (await api("/workflow-library")).workflows ?? [] }) : tab === "dashboard" ? loadDashboardData : tab === "roadmap" ? async () => ({}) : tab === "settings" ? loadAppSettingsData : tab === "project" || tab === "workflows" ? () => loadProjectData(selectedProject) : tab === "backlog" ? () => loadBacklogData(selectedProject) : tab === "teams" ? () => loadTeamsData(selectedProject) : tab === "inbox" ? loadInboxData : async () => api("/notifications?limit=200");
+    const loader = isAll && (ONE_PROJECT_TABS[tab] || tab === "workflows") ? async () => ({}) : tab === "workflows-library" ? async () => ({ workflows: (await api("/workflow-library")).workflows ?? [] }) : tab === "dashboard" ? loadDashboardData : tab === "roadmap" || tab === "daily" ? async () => ({}) : tab === "settings" ? loadAppSettingsData : tab === "project" || tab === "workflows" ? () => loadProjectData(selectedProject) : tab === "backlog" ? () => loadBacklogData(selectedProject) : tab === "teams" ? () => loadTeamsData(selectedProject) : tab === "inbox" ? loadInboxData : async () => api("/notifications?limit=200");
     const loading = loader();
     if (!selectedProject) rememberedProject();
     askAppearance();
@@ -26404,6 +27383,7 @@ function DashboardPage({ inboxCss = "" } = {}) {
     if (next === "roadmap" && opts.roadmapScope) setSelectedProject(opts.roadmapScope === "all" ? ALL_PROJECTS : opts.roadmapScope);
     if (next === "roadmap") showRoadmap(opts.roadmapScope ?? selectedProject);
     if (next === "dashboard") setDashboardHomeVersion((value) => value + 1);
+    if (next === "daily") showDaily();
     setTab(next);
   };
   const requestTab = (next, opts = {}) => {
@@ -26416,7 +27396,7 @@ function DashboardPage({ inboxCss = "" } = {}) {
     setPendingNav(null);
     setDirtyProject(null);
     dirtySaver.current = null;
-    setVisit((count) => count + 1);
+    setVisit((count2) => count2 + 1);
     nav?.go();
   };
   const saveThenNavigate = async () => {
@@ -26465,6 +27445,7 @@ function DashboardPage({ inboxCss = "" } = {}) {
       if (target.entryView !== void 0) setProjectEntryView(target.entryView);
       if (target.workRef !== void 0) setPendingWorkRef(target.workRef);
       if (target.backlogPreset) setBacklogPreset({ ...target.backlogPreset, at: Date.now() });
+      if (target.tab === "daily") showDaily(target.problem);
       setTab(target.tab);
     };
     leaving(target.tab === "project" ? `project:${target.project}` : `tab:${target.tab}`, go);
@@ -26547,6 +27528,8 @@ function DashboardPage({ inboxCss = "" } = {}) {
         }
       }, `roadmap:${roadmapScope}:${roadmap.version}`)
     ] });
+  } else if (tab === "daily") {
+    content = jsx(DailyCheckView, { problem: daily.problem, onOpenSettings: () => requestTab("settings"), onLeave: () => requestTab("dashboard") }, `daily:${daily.version}`);
   } else if (tab === "backlog") {
     content = jsx(BacklogView, { view: payload, onRefresh: refresh, preset: backlogPreset?.projectId === selectedProject ? backlogPreset : null });
   } else if (tab === "teams") {
@@ -26640,11 +27623,11 @@ function surfacePopup(item) {
     action: { label: "Open Project Stewardship", onClick: openDockyard }
   });
 }
-function surfaceMore(count) {
+function surfaceMore(count2) {
   host2.notify({
     id: "dockyard-notification-more",
     kind: "info",
-    title: `and ${count} more notification${count === 1 ? "" : "s"}`,
+    title: `and ${count2} more notification${count2 === 1 ? "" : "s"}`,
     message: "See them all in Project Stewardship Notifications.",
     action: { label: "Open Project Stewardship", onClick: openDockyard }
   });

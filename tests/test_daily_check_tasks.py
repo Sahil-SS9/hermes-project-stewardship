@@ -194,6 +194,18 @@ def test_a_reminder_stays_with_its_day_and_ends_when_the_task_is_opened_again(br
     assert [(row["day"], row["new"]) for row in then["strip"] if row["reminders"]] == [("2026-12-28", 0), ("2026-12-30", 0)], "the later one leaves the earlier one alone"
 
 
+def test_the_example_of_a_day_with_a_reminder_is_the_message_that_went_out(broken, gh):
+    build = the(broken, "build")
+    broken.make_task(build, actor="owner")
+    broken.give_task(build, "octacon", actor="owner")
+    broken.board.finish("t_1", "Done.")
+    gh.run("me/shop", "CI", ago(-0.5), "failure")
+    later(broken, days=1)
+    later(broken, days=1)
+    row, = alerts(broken)
+    assert View(broken).day("2026-12-28")["message"] == [{"project": "shop", "text": row["title"]}] and "failed again" in row["title"]
+
+
 def test_a_task_given_again_while_the_check_looks_at_it_is_not_lost(broken, gh, monkeypatch):
     build = the(broken, "build")
     broken.make_task(build, actor="owner")
@@ -406,7 +418,7 @@ def test_popup_and_discord_have_their_own_switches(broken, gh):
     engine = broken.alerts
     assert {row["title"] for row in engine.popups()["popups"]} == {"The build “Pages” fails. It stops at “Run tests”.", "bob has waited 5 days for your reply."}
     text = discord_message(engine.discord_due())
-    assert text.startswith("**Project Stewardship**: 2 new alerts") and "blog: The build “Pages” fails." in text
+    assert text.startswith("**Project Stewardship**: 2 new problems\n- **blog**: ") and "- **blog**: The build “Pages” fails." in text and "HIGH" not in text
     broken.change({"tell": {"popup": False}}, actor="owner")
     assert engine.popups()["popups"] == [] and len(engine.discord_due()) == 2
     broken.change({"tell": {"popup": True, "discord": False}}, actor="owner")

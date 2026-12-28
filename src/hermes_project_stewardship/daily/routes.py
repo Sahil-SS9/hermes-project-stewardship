@@ -36,7 +36,9 @@ class SettingsRequest(_Strict):
 
 
 class ProjectRequest(_Strict):
-    watched: bool
+    watched: Optional[bool] = None
+    builds: Optional[bool] = None
+    replies: Optional[bool] = None
 
 
 class AsideRequest(_Strict):
@@ -67,8 +69,8 @@ def install(router: APIRouter, check: DailyCheck, *, authority: Callable[[str], 
         return True
 
     @router.get("/daily-check")
-    def daily_check(day: Optional[str] = None, first: bool = False):
-        return {**answered(lambda: view.day(day, first=first)), "can_write": may_write()}
+    def daily_check(day: Optional[str] = None, first: bool = False, problem: Optional[int] = None):
+        return {**answered(lambda: view.day(day, first=first, problem=problem)), "can_write": may_write()}
 
     @router.get("/daily-check/projects")
     def daily_projects():
@@ -107,8 +109,14 @@ def install(router: APIRouter, check: DailyCheck, *, authority: Callable[[str], 
     @router.put("/daily-check/projects/{owner}/{name}")
     def daily_watch(owner: str, name: str, body: ProjectRequest):
         actor = authority(WRITE_CAPABILITY)
-        answered(lambda: check.watch(f"{owner}/{name}", body.watched, actor=actor))
-        return view.project(f"{owner}/{name}")
+        repo = f"{owner}/{name}"
+        for one in ("builds", "replies"):
+            wanted = getattr(body, one)
+            if wanted is not None:
+                answered(lambda one=one, wanted=wanted: check.switch(repo, one, wanted, actor=actor))
+        if body.watched is not None:
+            answered(lambda: check.watch(repo, bool(body.watched), actor=actor))
+        return answered(lambda: view.project(repo))
 
     @router.put("/daily-check/problems/{problem_id}/aside")
     def daily_aside(problem_id: int, body: AsideRequest):

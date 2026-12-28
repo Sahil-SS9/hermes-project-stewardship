@@ -90,6 +90,8 @@ export function resolveDeepLink({
     return { tab: 'dashboard' }
   }
 
+  if (screen === 'daily-check') return { tab: 'daily', problem: objectId || null, notice: null }
+
   if (screen === 's5') return { tab: 'teams' }
   return { tab: 'dashboard' }
 }

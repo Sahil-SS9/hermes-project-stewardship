@@ -2067,8 +2067,8 @@ async function testKeyboardTabsAndNames() {
     fleetTab.dispatchEvent(new runtime.dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     await wait(30);
   });
-  assert.equal(doc.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute('data-tab'), 'project', 'ArrowRight did not select the next tab');
-  assert.equal(doc.activeElement?.getAttribute('data-tab'), 'project', 'keyboard tab navigation did not move focus');
+  assert.equal(doc.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute('data-tab'), 'daily', 'ArrowRight did not select the next tab');
+  assert.equal(doc.activeElement?.getAttribute('data-tab'), 'daily', 'keyboard tab navigation did not move focus');
   for (const button of doc.querySelectorAll('button')) {
     assert(button.textContent.trim().length > 0 || button.getAttribute('aria-label'), 'button has no accessible name');
   }

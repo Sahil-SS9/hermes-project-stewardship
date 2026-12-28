@@ -792,6 +792,17 @@ def test_a_setting_changed_while_a_look_is_saved_does_not_spoil_the_day(broken, 
     assert broken.db.day("2027-01-01")["state"] == "done" and keys(broken) == ["me/shop|build", "me/shop|reply|ana"]
 
 
+def test_one_check_off_and_on_again_for_one_project_changes_nothing(broken):
+    before = broken.db.open_now()
+    broken.switch("me/shop", "builds", False, actor="owner")
+    assert keys(broken) == ["me/shop|reply|ana"]
+    broken.switch("me/shop", "builds", True, actor="owner")
+    assert broken.db.open_now() == before
+    broken.aside(the(broken, "me/shop|build"), "never", actor="owner")
+    broken.switch("me/shop", "builds", True, actor="owner")
+    assert broken.db.open_now() == before, "and it is not put aside any more"
+
+
 @pytest.mark.parametrize("patch", [{"time": "7:00"}, {"time": "24:00"}, {"time": 7}, {"wait_days": 0}, {"wait_days": True}, {"wait_days": 61}, {"on": "yes"}, {"checks": {"x": True}}, {"other": 1}])
 def test_a_setting_that_makes_no_sense_is_refused(broken, patch):
     before = broken.settings()
@@ -860,6 +871,42 @@ def test_the_first_check_shows_what_it_would_have_said(tmp_path, gh):
     assert then["headline"] == "1 new problem on Saturday 28 November" and names(then) == {"New on 28 November": ["shop"], "Still open": ["old"]}
     assert names(View(check).day("2026-12-08"))["Fixed since yesterday"] == ["shop"]
     assert View(check).day(first=True)["headline"] == "1 problem in 2 projects"
+
+
+def test_who_comes_for_a_problem_that_is_over_learns_what_became_of_it(tmp_path, gh):
+    for name in ("shop", "blog", "site"):
+        gh.run(gh.repo(name), "CI", ago(5), "failure")
+    check = daily(tmp_path, gh)
+    check.run()
+    shop, blog, site = (check.db.open_now()[f"me/{name}|build"]["id"] for name in ("shop", "blog", "site"))
+    gh.run("me/shop", "CI", ago(-0.5))
+    later(check, days=1)
+    check.watch("me/site", False, actor="owner")
+    later(check, days=3)
+    view = View(check)
+    assert view.day(problem=blog)["asked"] is None, "it is in the list"
+    over = view.day(problem=shop)["asked"]
+    assert over["title"] == "“CI” passes again" and over["facts"].endswith("because the check passed. That was on 28 December.") and over["fixed"]
+    assert view.day(problem=site)["asked"]["title"] == "This isn’t checked any more"
+    assert view.day(problem=999)["asked"]["title"] == "This problem isn’t in the list any more"
+
+
+def test_the_message_of_a_day_keeps_what_was_fixed_before_the_evening(tmp_path, gh):
+    gh.run(gh.repo("shop"), "CI", ago(5))
+    check = daily(tmp_path, gh)
+    check.run()
+    gh.run("me/shop", "CI", ago(-0.5), "failure")
+    later(check, days=1)
+    gh.run("me/shop", "CI", ago(-1.05))
+    later(check, hours=2)
+    page = View(check).day("2026-12-28")
+    assert names(page) == {"Fixed since yesterday": ["shop"]} and page["strip"][-1]["new"] == 1
+    assert page["message"] == [{"project": "shop", "text": "The build “CI” fails. It stops at “Run tests”."}]
+    gh.run("me/shop", "Docs", ago(-1.5), "failure")
+    later(check, days=1)
+    gh.run("me/shop", "Lint", ago(-2.5), "failure")
+    later(check, days=1)
+    assert [row["text"] for row in View(check).day("2026-12-29")["message"]] == ["The build “Docs” fails. It stops at “Run tests”."], "as it was then, not as it is now"
 
 
 def test_an_earlier_day_shows_what_was_true_then(tmp_path, gh):
