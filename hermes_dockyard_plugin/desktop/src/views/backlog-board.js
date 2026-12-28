@@ -487,7 +487,7 @@ export function BacklogBoard(ctx) {
           jsx(Button, { action: 'close-create-backlog-item', ariaLabel: 'Close create item dialog', disabled: createSaving, onClick: () => setCreateOpen(false), children: 'Close' }),
         ]}),
         jsxs('div', { className: 'dockyard-create-body', children: [
-          jsxs('p', { className: 'dockyard-create-context', children: [jsx('span', { className: 'dockyard-status-dot status-backlog', 'aria-hidden': true }), 'Starts in Backlog · Sahil is recorded as creator'] }),
+          jsxs('p', { className: 'dockyard-create-context', children: [jsx('span', { className: 'dockyard-status-dot status-backlog', 'aria-hidden': true }), 'Waits in the Backlog until you give it to a bot'] }),
           jsxs('div', { className: 'dockyard-settings-grid dockyard-create-fields', children: [
           jsxs('label', { className: 'dockyard-field dockyard-field-wide field-required', children: [jsx('span', { children: 'Title' }), jsx('input', { 'data-create-field': 'title', value: createForm.title, onInput: (event) => updateCreate('title', event.target.value), onChange: (event) => updateCreate('title', event.target.value), placeholder: 'Describe the delivery outcome' })] }),
           jsxs('label', { className: 'dockyard-field dockyard-field-wide', children: [jsx('span', { children: 'Description (optional)' }), jsx('textarea', { rows: 3, 'data-create-field': 'body', value: createForm.body, onChange: (event) => updateCreate('body', event.target.value), placeholder: 'Describe the outcome and acceptance criteria…' })] }),
@@ -506,7 +506,8 @@ export function BacklogBoard(ctx) {
             ...(view.bots ?? []).map((bot) => jsx('option', { value: bot.id, children: bot.name || bot.id }, bot.id)),
           ]}),
           // The note sits under the field it explains (Sahil 04/10).
-          createForm.assignee === UNASSIGNED ? jsx('small', { className: 'create-help', 'data-create-help': 'unassigned', children: 'No bot will pick this up until it is assigned.' }) : null,
+          createForm.assignee === UNASSIGNED ? jsx('small', { className: 'create-help', 'data-create-help': 'unassigned', children: 'No bot will pick this up until it is assigned.' })
+            : createForm.assignee && !['epic', 'gate'].includes(createForm.type) ? jsx('small', { className: 'create-help', 'data-create-help': 'starts', children: `${ownerLabel(createForm.assignee)} starts on it as soon as you create it.` }) : null,
           ] }),
           jsxs('label', { className: 'dockyard-field', children: [jsx('span', { className: 'field-optional-hint', children: 'Initiative' }), jsx('select', { 'data-create-field': 'initiative', value: createForm.initiative, onChange: (event) => updateCreate('initiative', event.target.value), children: [
             jsx('option', { value: '', children: 'No initiative' }, 'none'),

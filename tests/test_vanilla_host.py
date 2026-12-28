@@ -44,7 +44,7 @@ def test_vanilla_host_provisions_project_board_and_task(tmp_path: Path, monkeypa
 
     assert result["status"] == "complete"
     assert project["board_slug"] == "demo"
-    assert task["status"] == "triage"
+    assert task["status"] == "backlog"
     assert host.get_task(task["id"], board="demo")["task"]["id"] == task["id"]
 
 
@@ -62,13 +62,94 @@ def native_host(tmp_path, monkeypatch):
     return host
 
 
-def test_backlog_is_native_triage_and_cannot_be_claimed(native_host):
-    task = native_host.create_task(title="Parked", assignee="default")
+def hermes_looks(host):
+    """One look of Hermes's gateway with its default settings: what its AI would take, and what a bot would get."""
+    from hermes_cli.kanban_decompose import list_triage_ids
+
+    with host._kanban() as (kb, conn, _):
+        kb.recompute_ready(conn)
+        ready = [task.id for task in kb.list_tasks(conn, status="ready")]
+        return {"for the AI": list_triage_ids(), "for a bot": ready}
+
+
+@pytest.fixture(params=["this Hermes", "0.21.0 to 0.21.2"])
+def each_hermes(request, native_host, monkeypatch):
+    """The older ones make the same card without a note that it was blocked."""
+    if request.param != "this Hermes":
+        with native_host._kanban() as (kb, _, _):
+            create = kb.create_task
+
+            def without_a_note(conn, **card):
+                task_id = create(conn, **card)
+                conn.execute("DELETE FROM task_events WHERE task_id=? AND kind='blocked'", (task_id,))
+                return task_id
+
+            monkeypatch.setattr(kb, "create_task", without_a_note)
+            monkeypatch.setattr(kb, "VALID_INITIAL_STATUSES", {"running", "blocked"})
+    return native_host
+
+
+def test_nothing_starts_a_backlog_card_before_somebody_does(each_hermes):
+    host = each_hermes
+    task, epic = host.create_task(title="An idea", assignee="default"), host.create_epic(title="A group of ideas")
+    for _ in range(2):
+        assert hermes_looks(host) == {"for the AI": [], "for a bot": []}
+    with host._kanban() as (kb, conn, _):
+        assert kb.get_task(conn, task["id"]).status in kb.VALID_STATUSES
+        assert kb.claim_task(conn, task["id"], claimer="proof") is None
+    assert [task["status"], host.get_task(task["id"])["task"]["status"], host.list_tasks()["items"][0]["status"]] == ["backlog"] * 3
+    assert [epic["status"], host.get_epic(epic["id"])["status"]] == ["backlog"] * 2
+    assert host.transition_task(task["id"], "backlog")["status"] == "backlog", "it is there already"
+    assert host.transition_task(task["id"], "ready")["status"] == "ready"
+    assert hermes_looks(host) == {"for the AI": [], "for a bot": [task["id"]]}
+
+
+def test_a_card_that_waits_can_be_finished_right_away(native_host):
+    task, epic = native_host.create_task(title="Not needed any more"), native_host.create_epic(title="Done anyway")
+    assert native_host.transition_task(task["id"], "done", summary="no longer needed")["status"] == "done"
+    assert native_host.update_epic(epic["id"], status="done")["status"] == "done"
+
+
+def test_what_cannot_be_finished_yet_goes_on_waiting(each_hermes):
+    first, then = (each_hermes.create_task(title=title, assignee="default")["id"] for title in ("First", "Then"))
+    each_hermes.link_tasks(first, then)
+    with pytest.raises(HostError, match="transition"):
+        each_hermes.transition_task(then, "done", summary="too early")
+    each_hermes.transition_task(first, "done", summary="finished")
+    assert hermes_looks(each_hermes) == {"for the AI": [], "for a bot": []}
+    assert each_hermes.get_task(then)["task"]["status"] == "backlog"
+
+
+def test_a_card_somebody_blocked_is_not_in_the_backlog(native_host):
+    ours = [native_host.create_task(title=title)["id"] for title in ("Blocked by hand", "Gave up")]
+    for task_id in ours:
+        native_host.transition_task(task_id, "ready")
+    native_host.block_task(ours[0], reason="Which colour?")
     with native_host._kanban() as (kb, conn, _):
-        row = kb.get_task(conn, task["id"])
-        assert row.status in kb.VALID_STATUSES
-        assert row.status == "triage"
-        assert kb.claim_task(conn, row.id, claimer="proof") is None
+        conn.execute("UPDATE tasks SET status='blocked' WHERE id=?", (ours[1],))  # as Hermes does after too many crashes, without a note
+        conn.commit()
+        theirs = kb.create_task(conn, title="Asks for a person", initial_status="blocked")
+    states = {task["title"]: task["status"] for task in native_host.list_tasks()["items"]}
+    assert states == {"Blocked by hand": "blocked", "Gave up": "blocked", "Asks for a person": "blocked"}
+    assert native_host.get_task(theirs)["task"]["status"] == "blocked"
+    with pytest.raises(HostError, match="transition"):
+        native_host.transition_task(ours[0], "backlog")
+
+
+def test_waiting_is_no_reason_for_a_block(native_host):
+    task = native_host.create_task(title="Parked")["id"]
+    assert "blocked" not in [event["kind"] for event in native_host.get_task_events(task)]
+    native_host.transition_task(task, "ready")
+    native_host.block_task(task, reason="Which colour?")
+    assert [event["payload"]["reason"] for event in native_host.get_task_events(task) if event["kind"] == "blocked"] == ["Which colour?"]
+
+
+def test_what_an_earlier_version_left_in_triage_still_works(native_host):
+    with native_host._kanban() as (kb, conn, _):
+        old = [kb.create_task(conn, title=f"Old {n}", tenant="dockyard:task", triage=True) for n in range(2)]
+    assert native_host.transition_task(old[0], "backlog")["status"] == "triage"
+    assert native_host.transition_task(old[0], "ready")["status"] == "ready"
+    assert native_host.transition_task(old[1], "done", summary="no longer needed")["status"] == "done"
 
 
 def test_claim_review_complete_preserves_native_events_and_run_history(native_host):
@@ -95,7 +176,7 @@ def test_claim_review_complete_preserves_native_events_and_run_history(native_ho
         assert row.current_run_id is None
         assert row.claim_lock is None
         kinds = {event.kind for event in kb.list_events(conn, task["id"])}
-        assert {"created", "specified", "assigned", "claimed", "review_requested", "completed"} <= kinds
+        assert {"created", "assigned", "claimed", "review_requested", "completed"} <= kinds
 
 
 def test_idempotent_create_never_rewinds_completed_work(native_host):
@@ -259,8 +340,7 @@ def test_create_epic_never_uses_status_sql_and_is_not_claimable(native_host):
     with native_host._kanban() as (kb, conn, _):
         row = kb.get_task(conn, epic["id"])
         # grouping epics must never sit in a claimable execution state
-        assert row.status in ("triage", "todo", "ready", "review", "done", "blocked")
-        assert row.status != "running"
+        assert row.status in ("backlog", "blocked")
         assert row.claim_lock is None and row.claim_expires is None
         # native events only — the row must carry a real created event
         kinds = [event.kind for event in kb.list_events(conn, epic["id"])]
@@ -300,11 +380,7 @@ def test_epic_parent_ownership_gates_children_and_epic_cannot_be_child_work(nati
         assert kb.get_task(conn, child["id"]).status == "todo"
         kb.recompute_ready(conn)
         assert kb.get_task(conn, child["id"]).status == "todo"  # epic not done -> gated
-    with pytest.raises(HostError, match="transition was rejected"):
-        # An epic that has never been specified cannot be closed natively.
-        native_host.update_epic(epic["id"], status="done")
-    native_host.transition_task(epic["id"], "ready", summary="epic specified")
-    native_host.transition_task(epic["id"], "done", summary="epic closed")
+    native_host.update_epic(epic["id"], status="done")
     with native_host._kanban() as (kb, conn, _):
         kb.recompute_ready(conn)
         assert kb.get_task(conn, child["id"]).status == "ready"

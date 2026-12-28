@@ -1622,7 +1622,8 @@ async function testBacklogCreateFormValidationAndReadback() {
   await runtime.click('[data-action="open-create-backlog-item"]');
   const form = doc.querySelector('[data-create-backlog-item]');
   assert(form, 'create backlog item form is missing');
-  assert.match(form.textContent, /Sahil.*creator/i, 'creator attribution is not shown separately');
+  assert.match(form.textContent, /Waits in the Backlog until you give it to a bot/, 'the form does not say what happens to a new item');
+  assert(!/Sahil/.test(form.textContent), 'the form names a person who need not be the one using it');
   assert(form.querySelector('[data-create-field="assignee"]'), 'assignee selector is missing');
   assert(form.querySelector('[data-create-field="initiative"]'), 'initiative selector is missing');
   assert(form.querySelector('[data-create-field="rank"]'), 'initial rank field is missing');
@@ -1641,7 +1642,10 @@ async function testBacklogCreateFormValidationAndReadback() {
   await runtime.click('[data-action="open-create-backlog-item"]');
 
   await runtime.setValue('[data-create-field="title"]', 'Verify retry idempotency');
+  await runtime.setValue('[data-create-field="assignee"]', '__unassigned__');
+  assert(!doc.querySelector('[data-create-help="starts"]'), 'nobody starts on an unassigned item');
   await runtime.setValue('[data-create-field="assignee"]', 'quan-bot');
+  assert.match(doc.querySelector('[data-create-help="starts"]').textContent, / starts on it as soon as you create it\.$/);
   await runtime.setValue('[data-create-field="initiative"]', 'INI-DEMO-2');
   await runtime.setValue('[data-create-field="rank"]', '1');
   await runtime.setValue('[data-create-field="reason"]', 'x');

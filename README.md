@@ -47,7 +47,7 @@ Upgrading from 0.3.0? Export a backup first and read the [upgrade notes](CHANGEL
 
 - **Dashboard:** every project's health, the work in progress, what is blocked, and what needs you now.
 - **Projects:** each project has Overview, Vision (goals and objectives, with their evidence), Planning, Kanban, Workflows, Activity, Content, Reports, Memory and Settings.
-- **Roadmap** across all your projects, and a **Backlog** with bulk import, bulk reassignment and in-place edits.
+- **Roadmap** across all your projects, and a **Backlog** with bulk import, bulk reassignment and in-place edits. A new item waits there until you give it to a bot.
 - **Approval Inbox:** every decision waiting on you, with the evidence behind it.
 - **Daily check:** once a day it looks at every GitHub project you watch and tells you only what changed: a build that fails, somebody who is waiting for your answer, or a test of your own that fails. One press makes a task, which waits until you give it to a bot. No AI. [How it works](docs/guides/daily-check.md)
 - **Notifications** with pop-ups, plus optional **Discord alerts** through the Discord bot your Hermes already runs.

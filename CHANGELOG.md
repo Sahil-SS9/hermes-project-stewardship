@@ -21,6 +21,14 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   README says how to install it in a second profile and how to update it then.
 
 ### Changed
+- Nothing in the Backlog starts by itself any more. A new item, an epic and a
+  workflow step wait: an item until you give it to a bot, a step until its turn
+  comes. With Hermes's default settings its AI used to rewrite and start all of
+  them within about a minute, also items nobody had given to a bot and steps that
+  should have asked you first. Giving an item to a bot starts it right away, and
+  the app says so before you save. So do making an item for a bot and approving an
+  initiative for one. Hermes's own board shows a waiting card under Blocked,
+  unless your Hermes has a Backlog there.
 - A healthy project without objectives now says "0 checks configured, health not
   verified" next to "Healthy": in the app, the activity feed, chat, the command
   line, notices and what a bot reads. It used to look the same as a project whose
@@ -49,6 +57,8 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   drafted the steps. Plain code reads their names and order from the file.
 
 ### Fixed
+- The form for a new Backlog item names no creator any more. It gave everybody the
+  same name.
 - A workflow you open just after the Workflows screen appears no longer stays
   empty. A late answer about the workflow you had just left wiped its steps.
 - Two people can edit one planning board. If somebody else saved it while you

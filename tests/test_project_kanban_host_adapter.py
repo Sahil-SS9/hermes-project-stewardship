@@ -288,7 +288,8 @@ def test_adapter_binds_existing_project_board_and_creates_canonical_task():
     assert call["created_by"] == "dockyard"
     assert call["idempotency_key"].startswith("dockyard-card:")
     assert adapter.host.transition_calls == [
-        (task_id, "review", {"board": "alpha", "force_review": True})
+        (task_id, "ready", {"board": "alpha"}),
+        (task_id, "review", {"board": "alpha", "force_review": True}),
     ]
 
 
@@ -314,6 +315,16 @@ def test_adapter_card_creation_is_idempotent_and_move_uses_host_transition():
     # Hermes Kanban refuses evidence-free completions; the adapter must send one.
     assert done_payload["summary"].strip()
     assert len(host.transition_calls) == 2
+
+
+def test_a_host_that_finishes_from_the_backlog_is_not_asked_to_start_the_card_first():
+    host = FakeProjectKanbanHost()
+    host.finishes_from_backlog = True
+    adapter = _adapter_type()(host)
+    board_id = adapter.ensure_board("project-1", "alpha")
+    card = adapter.add_card(board_id, kanban.BoardCard(title="Not needed any more", description=""))
+    adapter.move_card(board_id, card, "done")
+    assert [status for _, status, _ in host.transition_calls] == ["done"]
 
 
 def test_adapter_exposes_project_scoped_canonical_work_service_operations():

@@ -21,6 +21,9 @@ _BOARD_CLAIMED_MESSAGE = (
 )
 _PROVISION_LOCK = threading.Lock()  # one provisioning at a time in this process
 MAX_PAGE_SIZE = 500
+_BACKLOG = frozenset({"backlog", "triage"})  # nobody has started it; triage is where the app put it up to 0.5.8
+_OVER = frozenset({"done", "archived"})
+_WAITS = "initial_status"  # Hermes's own note for a card that was made in ``blocked``
 _PROFILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 _TASK_KINDS = {"task", "bug", "spike", "subtask", "gate", "epic"}
 _METHODS = {
@@ -58,6 +61,8 @@ def _page(items: list[dict[str, Any]], limit: int, offset: int = 0) -> dict[str,
 
 class ProjectKanbanHost:
     """Small compatibility layer; Hermes remains owner of both canonical stores."""
+
+    finishes_from_backlog = True  # other hosts want a card to be ready first (host_adapter.py _ready_first)
 
     def __init__(self, *, hermes_home: str | Path, board: str = "default", **_kwargs) -> None:
         self.hermes_home = Path(hermes_home)
@@ -549,14 +554,68 @@ class ProjectKanbanHost:
             record["parent_task_id"] = parent if parent in existing else None
         return records
 
+    @staticmethod
+    def _with_backlog(conn, records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Say ``backlog`` for a card that waits since ``_add_card`` made it, whichever state this Hermes keeps it in.
+
+        Hermes notes how a card was made and why it is blocked, so one that somebody blocked, that gave up, or that
+        was made outside Project Stewardship stays ``blocked``.
+        """
+        blocked = {str(record["id"]): record for record in records if record.get("status") == "blocked"}
+        waiting: set[str] = set()
+        for start in range(0, len(blocked), 500):
+            chunk = list(blocked)[start:start + 500]
+            for task_id, kind, payload in conn.execute(
+                "SELECT task_id, kind, payload FROM task_events WHERE kind IN ('created', 'blocked', 'unblocked')"
+                f" AND task_id IN ({','.join('?' * len(chunk))}) ORDER BY id", chunk,
+            ):
+                note = json.loads(payload or "{}") or {}
+                if kind == "created":
+                    if note.get("status") == "blocked" and str(note.get("tenant") or "").startswith("dockyard:"):
+                        waiting.add(task_id)
+                elif kind == "unblocked" or note.get("reason") != _WAITS:
+                    waiting.discard(task_id)
+        for task_id in waiting:
+            blocked[task_id].update(status="backlog", initial_status="backlog")
+        return records
+
     def _full_record(self, conn, board: str, task: Any) -> dict[str, Any]:
-        return self._with_parents(conn, board, [self._task_record(task)])[0]
+        return self._with_parents(conn, board, self._with_backlog(conn, [self._task_record(task)]))[0]
 
     @staticmethod
     def _native_status(status: str) -> str:
-        # Project Stewardship's backlog/todo vocabulary maps to vanilla's triage/ready
-        # vocabulary. Never write fork-only statuses into the host database.
-        return {"backlog": "triage", "todo": "ready"}.get(status, status)
+        return "ready" if status == "todo" else status
+
+    # ---- a card that waits for a person
+
+    @staticmethod
+    def _add_card(kb: Any, conn: Any, *, waits: bool, **card: Any) -> str:
+        """Make a card; one that ``waits`` is not started by anything before somebody moves it.
+
+        It doesn't wait in ``triage``: with Hermes's default settings an AI rewrites and starts whatever is there.
+        ``blocked`` is the state Hermes keeps for a person. A Hermes with a ``backlog`` of its own has a better one.
+        """
+        if not waits:
+            return kb.create_task(conn, **card)
+        if "backlog" in kb.VALID_INITIAL_STATUSES:
+            return kb.create_task(conn, initial_status="backlog", **card)
+        with kb.write_txn(conn):
+            task_id = kb.create_task(conn, initial_status="blocked", **card)
+            if conn.execute("SELECT 1 FROM task_events WHERE task_id=? AND kind='blocked'", (task_id,)).fetchone() is None:
+                # Hermes 0.21.0 to 0.21.2 doesn't note it, and would release the card with its next look.
+                kb._append_event(conn, task_id, "blocked", {"reason": _WAITS})
+        return task_id
+
+    @staticmethod
+    def _release(kb: Any, conn: Any, task: Any) -> bool:
+        """Let Hermes have a card that waits, or that somebody blocked. It is ready then, or waits for the cards before it."""
+        if task.status == "blocked":
+            return kb.unblock_task(conn, task.id)
+        if task.status == "triage":
+            return kb.specify_triage_task(conn, task.id)
+        moved = kb.transition_task(conn, task.id, "todo")  # a Hermes with a backlog of its own has this as well
+        kb.recompute_ready(conn)
+        return moved
 
     def get_task(self, task_id: str, *, board: str | None = None) -> dict[str, Any]:
         with self._kanban(board) as (kb, conn, selected):
@@ -576,7 +635,7 @@ class ProjectKanbanHost:
         with self._kanban(board) as (kb, conn, selected):
             items = [self._task_record(task) for task in kb.list_tasks(conn, include_archived=False)]
             items = [item for item in items if (item["task_kind"] == "epic") is epic]
-            self._with_parents(conn, selected, items)
+            self._with_parents(conn, selected, self._with_backlog(conn, items))
         return _page(items, limit, offset)
 
     def list_tasks(self, *, board: str | None = None, limit: int = 100, offset: int = 0) -> dict[str, Any]:
@@ -594,7 +653,7 @@ class ProjectKanbanHost:
     ) -> dict[str, Any]:
         if task_kind not in _TASK_KINDS - {"epic"}:
             raise HostError("validation_error", "canonical work type is not supported")
-        if initial_status not in {"backlog", "triage", "todo", "ready", "review", "done", "blocked"}:
+        if initial_status not in {"backlog", "todo", "ready", "review", "done"}:
             raise HostError("validation_error", "canonical task status is invalid")
         with self._kanban(board) as (kb, conn, selected):
             if parent_task_id and kb.get_task(conn, parent_task_id) is None:
@@ -607,11 +666,10 @@ class ProjectKanbanHost:
                 ).fetchone()
             if existing:
                 return self._full_record(conn, selected, kb.get_task(conn, str(existing["id"])))
-            task_id = kb.create_task(
-                conn, title=title, body=body, assignee=assignee, created_by=created_by,
+            task_id = self._add_card(
+                kb, conn, waits=initial_status == "backlog",
+                title=title, body=body, assignee=assignee, created_by=created_by,
                 tenant=f"dockyard:{task_kind}",
-                initial_status="blocked" if initial_status == "blocked" else "running",
-                triage=self._native_status(initial_status) == "triage",
                 idempotency_key=idempotency_key, board=selected, project_id=project_id,
             )
             if parent_task_id:
@@ -635,18 +693,16 @@ class ProjectKanbanHost:
         with self._kanban(board) as (kb, conn, selected):
             if parent_epic_id and kb.get_task(conn, parent_epic_id) is None:
                 raise HostError("epic_not_found", "canonical parent epic was not found")
-            # Epics are grouping records, never claimable agent work: they are
-            # created in triage and only ever closed through native completion.
-            epic_id = kb.create_task(
-                conn, title=title, body=description, created_by="dockyard",
-                tenant="dockyard:epic", triage=True, board=selected,
+            # Epics are grouping records, never claimable agent work: they wait
+            # like a Backlog item and are only ever closed through native completion.
+            epic_id = self._add_card(
+                kb, conn, waits=True, title=title, body=description, created_by="dockyard",
+                tenant="dockyard:epic", board=selected,
             )
             if parent_epic_id:
                 self._work_parents.set(selected, epic_id, str(parent_epic_id))
-            if status == "done":
-                if not kb.specify_triage_task(conn, epic_id) or not kb.complete_task(conn, epic_id, summary="epic created as closed"):
-                    raise HostError("transition_conflict", "canonical task transition was rejected")
-            return self._full_record(conn, selected, kb.get_task(conn, epic_id))
+            epic = self._full_record(conn, selected, kb.get_task(conn, epic_id))
+        return self.transition_task(epic_id, "done", board=board, summary="epic created as closed") if status == "done" else epic
 
     def transition_task(
         self, task_id: str, status: str, *, board: str | None = None,
@@ -661,8 +717,17 @@ class ProjectKanbanHost:
             if task.current_run_id is not None and expected_run_id != task.current_run_id:
                 if not (native_status == "review" and force_review):
                     raise HostError("transition_conflict", "transition requires ownership of the current claim")
+            if status == "backlog":
+                record = self._full_record(conn, selected, task)
+                if record["status"] not in _BACKLOG:
+                    raise HostError("transition_conflict", "canonical task transition is not supported")
+                return record
             if native_status == "done":
                 try:
+                    # Hermes finishes no card from its backlog. One that comes after an open card is refused, and goes on waiting.
+                    before = [kb.get_task(conn, one) for one in kb.parent_ids(conn, task_id)]
+                    if task.status in _BACKLOG and all(one is None or one.status in _OVER for one in before):
+                        self._release(kb, conn, task)
                     completed = kb.complete_task(
                         conn, task_id, result=_kwargs.get("result"),
                         summary=_kwargs.get("summary"), expected_run_id=expected_run_id,
@@ -682,11 +747,8 @@ class ProjectKanbanHost:
                     expected_run_id=expected_run_id, force=force_review,
                 ):
                     raise HostError("transition_conflict", "canonical task transition was rejected")
-            elif native_status == "ready" and task.status == "triage":
-                if not kb.specify_triage_task(conn, task_id):
-                    raise HostError("transition_conflict", "canonical task transition was rejected")
-            elif native_status == "ready" and task.status == "blocked":
-                if not kb.unblock_task(conn, task_id):
+            elif native_status == "ready" and task.status in {*_BACKLOG, "blocked"}:
+                if not self._release(kb, conn, task):
                     raise HostError("transition_conflict", "canonical task transition was rejected")
             elif native_status != task.status:
                 raise HostError("transition_conflict", "canonical task transition is not supported")
@@ -760,11 +822,8 @@ class ProjectKanbanHost:
             fields["parent_task_id"] = changes["parent_epic_id"]  # None clears
         result = self.update_task(epic_id, board=board, **fields)
         if "status" in changes:
-            if changes["status"] == "done":
-                with self._kanban(board) as (kb, conn, _):
-                    task = kb.get_task(conn, epic_id)
-                if task is None or task.status != "triage":
-                    raise HostError("transition_conflict", "epic is not in its native triage lane")
+            if changes["status"] == "done" and result["status"] not in _BACKLOG:
+                raise HostError("transition_conflict", "epic is not in the backlog")
             closing = changes["status"] == "done"
             result = self.transition_task(
                 epic_id, "done" if closing else "ready", board=board,
@@ -860,7 +919,8 @@ class ProjectKanbanHost:
 
         Returns vanilla's own ``task_events`` rows via kb.list_events — the
         durable lifecycle evidence (created/claimed/completed/blocked, each
-        with its run id) that observation is built from.
+        with its run id) that observation is built from. Hermes's note that a
+        card was made waiting is no block, so it is left out.
         """
         with self._kanban(board) as (kb, conn, _):
             if kb.get_task(conn, task_id) is None:
@@ -874,4 +934,5 @@ class ProjectKanbanHost:
                 "run_id": e.run_id,
             }
             for e in events
+            if not (e.kind == "blocked" and (e.payload or {}).get("reason") == _WAITS)
         ]

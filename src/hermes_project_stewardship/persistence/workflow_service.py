@@ -36,7 +36,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any, Mapping, Sequence
 
-from .canonical_work_service import CanonicalWorkPort, dockyard_status
+from .canonical_work_service import UNSTARTED, CanonicalWorkPort, dockyard_status
 from ..kanban.host_adapter import MISSING_LINK_CODES, KanbanAdapterError
 from .store import Store, iso
 
@@ -46,9 +46,6 @@ MAX_LOOP_ITERATIONS = 10            # bounded repeat of a single node
 MAX_PROPOSAL_NODES = 5              # agent-proposed nodes applied without human approval
 MAX_REVISIONS_PER_RUN = 10          # total revisions (auto or approved) per run
 BRANCH_STATUSES = frozenset({"done", "blocked"})
-# Host words for a card nobody has picked up yet (Hermes "triage" is
-# Project Stewardship's To do). Only such a card is handed to its bot.
-_UNSTARTED = frozenset({"triage", "backlog"})
 _REASON_LIMIT = 500
 _TICK_LEASE_KEY = "workflows.tick_lease"
 _TICK_STATUS_KEY = "workflows.tick"
@@ -1105,7 +1102,7 @@ class WorkflowService:
             raw = str(record(node_id).get("status") or "")
             if not raw:
                 continue  # unreadable now; look again next time
-            if raw not in _UNSTARTED:
+            if raw not in UNSTARTED:  # only a card nobody has started is handed to its bot
                 handed[node_id] = ref
                 continue
             if not all(tasks.get(dep) and word(dep) == "done" for dep in gating(node)):
@@ -1114,7 +1111,7 @@ class WorkflowService:
                 self.port.transition_work(project_id, kind_of(node), ref, "in_progress")
             except Exception as exc:
                 records.pop(ref, None)
-                if str(record(node_id).get("status") or "") in _UNSTARTED:
+                if str(record(node_id).get("status") or "") in UNSTARTED:
                     refused = refused or exc
                     continue
                 # Someone else moved it first: it has been handed over.

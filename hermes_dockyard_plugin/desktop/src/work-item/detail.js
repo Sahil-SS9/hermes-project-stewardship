@@ -120,7 +120,7 @@ export function WorkItemDetail({ item, projectId, profiles, initiatives = [], on
   // lifetime/identity guard (round-5 regression): an obsolete response — one
   // for an unmounted drawer, a different item, or a superseded load — must
   // never rebase the currently open drawer's draft.
-  const loadDetail = (ref, guard) => {
+  const loadDetail = (ref, guard, keepEdits = false) => {
     if (!item) return Promise.resolve(null)
     return api(`/projects/${encodeURIComponent(projectId || item.project_id)}/work-items/${encodeURIComponent(ref)}`)
       .then((result) => {
@@ -129,7 +129,8 @@ export function WorkItemDetail({ item, projectId, profiles, initiatives = [], on
         const record = rebaseFromDetail(result)
         // Rebase the draft onto canonical state, preserving any in-flight
         // text the owner is still typing only when no mutation just happened.
-        if (record && !busy) setDraft((current) => (current ? { ...record } : current))
+        const edits = (current) => (keepEdits ? Object.fromEntries(Object.entries(current).filter(([field, value]) => value !== baseline?.[field])) : {})
+        if (record && !busy) setDraft((current) => (current ? { ...record, ...edits(current) } : current))
         return result
       })
       .catch((failure) => {
@@ -240,7 +241,7 @@ export function WorkItemDetail({ item, projectId, profiles, initiatives = [], on
         method: 'POST', body: { dependency_ref: depRef.trim() },
       })
       setDepRef('')
-      await loadDetail(item.ref)
+      await loadDetail(item.ref, undefined, true) // a new blocker saves nothing else, so what is typed stays
       setFeedback('Dependency added.')
       await onRefresh?.()
     } catch (failure) {
@@ -266,6 +267,9 @@ export function WorkItemDetail({ item, projectId, profiles, initiatives = [], on
   // that clears the value (assignee, due date). Backend-supported only.
   const clearDue = () => { if (!busy && draft?.due) setDraft({ ...draft, due: '' }) }
   const clearAssignee = () => { if (!busy && draft?.assignee) setDraft({ ...draft, assignee: '' }) }
+  // Giving a waiting item to a bot starts it, so say that before Save.
+  const newBot = item?.starts_when_given && draft?.assignee !== (baseline?.assignee ?? '') ? draft?.assignee : ''
+  const starter = newBot && ((profiles ?? []).find((profile) => (profile.slug || profile.id || profile.name) === newBot)?.display_name || newBot)
   return jsx('section', {
     className: 'dockyard-modal-layer',
     'data-work-item-detail-layer': true,
@@ -329,7 +333,7 @@ export function WorkItemDetail({ item, projectId, profiles, initiatives = [], on
               jsx('option', { value: '', children: 'Unassigned' }, 'none'),
               ...(profiles ?? []).filter((profile) => profile.slug || profile.id || profile.name).map((profile) => { const value = profile.slug || profile.id || profile.name; return jsx('option', { value, disabled: profile.available === false && value !== draft?.assignee, children: profile.display_name || profile.name || value }, value) }),
               draft?.assignee && !(profiles ?? []).some((profile) => (profile.slug || profile.id || profile.name) === draft.assignee) ? jsx('option', { value: draft.assignee, children: `${draft.assignee} (current)` }, 'current-assignee') : null,
-            ] })] }),
+            ] }), starter ? jsx('small', { className: 'create-help', 'data-starter': newBot, children: `${starter} starts on it ${(detail?.dependencies ?? []).some((one) => one.status !== 'done') ? 'when what blocks it is done' : 'as soon as you save'}.` }) : null] }),
             jsxs('label', { className: 'dockyard-field', children: [jsx('span', { className: 'field-optional-hint', children: 'Initiative' }), jsx('select', { 'aria-label': 'Initiative', value: draft?.initiative_ref ?? '', onChange: (event) => setDraft({ ...draft, initiative_ref: event.target.value }), children: [
               jsx('option', { value: '', children: 'No initiative' }, 'none'),
               ...initiatives.map((initiative) => jsx('option', { value: initiative.ref, children: `${initiative.ref} / ${initiative.title}` }, initiative.ref)),

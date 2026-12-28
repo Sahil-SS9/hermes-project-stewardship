@@ -1,11 +1,10 @@
 """One press makes a task, and nothing starts until somebody gives it to a bot.
 
 The tasks have a board of their own in Hermes, "Daily check", because most watched projects are not set up in Project
-Stewardship and have no board. A new task is parked, the state Hermes keeps for a person. Every other state starts by
-itself: with Hermes's default settings an AI picks up whatever is new, and a default bot takes whatever is ready.
+Stewardship and have no board. A new task waits there like an item in the app's Backlog (kanban/vanilla_host.py).
 
-A task is parked once in its life. Hermes hands one that is parked again to that same AI, so taking a task back from a
-bot replaces it with a fresh one.
+A task waits once in its life. Hermes hands one that is blocked a second time to an AI, so taking a task back from a bot
+replaces it with a fresh one.
 """
 from __future__ import annotations
 
@@ -20,15 +19,15 @@ from .errors import DailyCheckError, NotThere
 logger = logging.getLogger(__name__)
 
 BOARD, BOARD_NAME = "daily-check", "Daily check"
-PARKED = "blocked"
-_WITH_A_BOT = {PARKED: "stuck", "running": "working", "review": "review"}
+WAITS = "backlog"
+_WITH_A_BOT = {"blocked": "stuck", "running": "working", "review": "review"}
 
 
 def state_of(status: str, bot: Optional[str]) -> str:
     """``waiting``, ``queued``, ``working``, ``stuck``, ``review`` or ``done``, from Hermes's own word for it."""
     if status == "done":
         return "done"
-    return _WITH_A_BOT.get(status, "queued") if bot else "waiting"
+    return _WITH_A_BOT.get(status, "queued") if bot and status != WAITS else "waiting"
 
 
 class TaskBoard:
@@ -61,17 +60,17 @@ class TaskBoard:
             return []
 
     def make(self, *, title: str, body: str, key: str, by: str) -> str:
-        """A parked task; the same ``key`` gives the same task until it is dropped."""
+        """A task that waits; the same ``key`` gives the same task until it is dropped."""
 
         def ask(host: ProjectKanbanHost) -> str:
             host.ensure_board(BOARD, name=BOARD_NAME, description="Tasks made from the daily check of your GitHub projects.")
-            made = host.create_task(title=title, body=body, created_by=by, initial_status=PARKED, idempotency_key=key, board=BOARD)
+            made = host.create_task(title=title, body=body, created_by=by, initial_status=WAITS, idempotency_key=key, board=BOARD)
             return str(made["id"])
 
         return self._ask(ask)
 
     def give(self, task_id: str, bot: str) -> None:
-        """Hand a parked task to a bot. Hermes starts it by itself from here."""
+        """Hand a task that waits to a bot. Hermes starts it by itself from here."""
 
         def ask(host: ProjectKanbanHost) -> None:
             host.assign_task(task_id, bot, board=BOARD)

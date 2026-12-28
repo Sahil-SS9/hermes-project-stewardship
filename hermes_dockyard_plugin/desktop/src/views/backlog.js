@@ -345,9 +345,10 @@ function ProjectBacklogView({ view, onRefresh, preset }) {
     if (!item) return
     if ((item.type || 'task') === 'epic') { flashCell(ref, 'assignee', 'Epics are never assigned — assign one of its children instead.'); return }
     try {
-      await api(`/projects/${encodeURIComponent(project.id)}/work-items/${encodeURIComponent(ref)}/assign`, { method: 'POST', body: { assignee_id: bot || null } })
+      const given = await api(`/projects/${encodeURIComponent(project.id)}/work-items/${encodeURIComponent(ref)}/assign`, { method: 'POST', body: { assignee_id: bot || null } })
       setCellError(null)
-      emitToast('success', bot ? `${item.title} → ${bot}` : `${item.title} is now unassigned.`)
+      const starts = item.starts_when_given && { ready: 'now', todo: 'when what blocks it is done' }[given?.canonical_status]
+      emitToast('success', !bot ? `${item.title} is now unassigned.` : starts ? `${ownerLabel(bot)} starts on ${item.title} ${starts}.` : `${item.title} → ${bot}`)
       onRefresh()
     } catch (failure) {
       flashCell(ref, 'assignee', String(failure?.message ?? failure).replace(/^\d+:\s*/, '').slice(0, 130))
@@ -554,7 +555,8 @@ function ProjectBacklogView({ view, onRefresh, preset }) {
       }
       const created = await api(`/projects/${encodeURIComponent(project.id)}/backlog/items`, { method: 'POST', body })
       setCreateOpen(false)
-      emitToast('success', `${created.ref || 'Work item'} created and added to the backlog.`)
+      const name = created.ref || 'Work item'
+      emitToast('success', created.status === 'in_progress' ? `${name} created. ${ownerLabel(created.assignee)} starts on it now.` : `${name} created and added to the backlog.`)
       onRefresh()
     } catch (failure) {
       setCreateError(String(failure?.message ?? failure))

@@ -16,12 +16,12 @@ export const DONE_STATUSES = Object.freeze(['done', 'complete', 'completed'])
 export const isDone = (status) => DONE_STATUSES.includes(status)
 
 // Five columns. Every Hermes status reaches one of them through the backend
-// (persistence/canonical_work_service.py _CANONICAL_STATUS): Backlog = triage
-// or todo, In progress = ready, scheduled or running, Review = review,
+// (persistence/canonical_work_service.py _CANONICAL_STATUS): Backlog = backlog,
+// triage or todo, In progress = ready, scheduled or running, Review = review,
 // Blocked = blocked, Done = done. There is no catch-all column: an item whose
 // status no column lists is named in a notice above the board instead.
 export const STAGES = Object.freeze([
-  { key: 'backlog', label: 'Backlog', statuses: ['backlog'], hint: 'Not started' },
+  { key: 'backlog', label: 'Backlog', statuses: ['backlog'], hint: 'Waits until somebody gives it to a bot' },
   { key: 'active', label: 'In progress', statuses: ['in_progress', 'executing', 'active'], hint: 'Being worked on' },
   { key: 'review', label: 'Review', statuses: ['in_review', 'review'], hint: 'Waiting for a check' },
   { key: 'blocked', label: 'Blocked', statuses: ['blocked'], hint: 'Stopped until something changes' },

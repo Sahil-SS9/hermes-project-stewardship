@@ -89,7 +89,7 @@ def test_phase5_complete_multistep_execution_on_pinned_vanilla(tmp_path, monkeyp
             adapter.transition_work(project_id, "task", build["id"], "in_review")
             adapter.transition_work(project_id, "task", build["id"], "done")
             # Dependency gating: review is still not executable until claimed.
-            assert adapter.get_work(project_id, "gate", review["id"])["status"] == "triage"
+            assert adapter.get_work(project_id, "gate", review["id"])["status"] == "backlog"
             adapter.transition_work(project_id, "gate", review["id"], "in_progress")
             adapter.transition_work(project_id, "gate", review["id"], "in_review")
             adapter.transition_work(project_id, "gate", review["id"], "done")
@@ -97,7 +97,7 @@ def test_phase5_complete_multistep_execution_on_pinned_vanilla(tmp_path, monkeyp
             advanced = service.advance(project_id, "release", "native-run-1")
             assert advanced["node_states"]["ship"] == "taken"
             ship_id = advanced["tasks"]["ship"]
-            assert adapter.get_work(project_id, "task", ship_id)["status"] == "triage"
+            assert adapter.get_work(project_id, "task", ship_id)["status"] == "backlog"
             adapter.transition_work(project_id, "task", ship_id, "in_progress")
             adapter.transition_work(project_id, "task", ship_id, "in_review")
             adapter.transition_work(project_id, "task", ship_id, "done")

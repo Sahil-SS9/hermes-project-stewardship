@@ -8210,13 +8210,14 @@ function WorkItemDetail({ item, projectId, profiles, initiatives = [], onClose, 
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [item, onClose, isDirty]);
-  const loadDetail = (ref, guard) => {
+  const loadDetail = (ref, guard, keepEdits = false) => {
     if (!item) return Promise.resolve(null);
     return api(`/projects/${encodeURIComponent(projectId || item.project_id)}/work-items/${encodeURIComponent(ref)}`).then((result) => {
       if (guard && !guard.current.alive) return result;
       setDetail(result);
       const record = rebaseFromDetail(result);
-      if (record && !busy) setDraft((current) => current ? { ...record } : current);
+      const edits = (current) => keepEdits ? Object.fromEntries(Object.entries(current).filter(([field, value]) => value !== baseline?.[field])) : {};
+      if (record && !busy) setDraft((current) => current ? { ...record, ...edits(current) } : current);
       return result;
     }).catch((failure) => {
       if (!guard || guard.current.alive) {
@@ -8325,7 +8326,7 @@ function WorkItemDetail({ item, projectId, profiles, initiatives = [], onClose, 
         body: { dependency_ref: depRef.trim() }
       });
       setDepRef("");
-      await loadDetail(item.ref);
+      await loadDetail(item.ref, void 0, true);
       setFeedback("Dependency added.");
       await onRefresh?.();
     } catch (failure) {
@@ -8354,6 +8355,8 @@ function WorkItemDetail({ item, projectId, profiles, initiatives = [], onClose, 
   const clearAssignee = () => {
     if (!busy && draft?.assignee) setDraft({ ...draft, assignee: "" });
   };
+  const newBot = item?.starts_when_given && draft?.assignee !== (baseline?.assignee ?? "") ? draft?.assignee : "";
+  const starter = newBot && ((profiles ?? []).find((profile) => (profile.slug || profile.id || profile.name) === newBot)?.display_name || newBot);
   return jsx("section", {
     className: "dockyard-modal-layer",
     "data-work-item-detail-layer": true,
@@ -8438,7 +8441,7 @@ function WorkItemDetail({ item, projectId, profiles, initiatives = [], onClose, 
                 return jsx("option", { value, disabled: profile.available === false && value !== draft?.assignee, children: profile.display_name || profile.name || value }, value);
               }),
               draft?.assignee && !(profiles ?? []).some((profile) => (profile.slug || profile.id || profile.name) === draft.assignee) ? jsx("option", { value: draft.assignee, children: `${draft.assignee} (current)` }, "current-assignee") : null
-            ] })] }),
+            ] }), starter ? jsx("small", { className: "create-help", "data-starter": newBot, children: `${starter} starts on it ${(detail?.dependencies ?? []).some((one) => one.status !== "done") ? "when what blocks it is done" : "as soon as you save"}.` }) : null] }),
             jsxs("label", { className: "dockyard-field", children: [jsx("span", { className: "field-optional-hint", children: "Initiative" }), jsx("select", { "aria-label": "Initiative", value: draft?.initiative_ref ?? "", onChange: (event) => setDraft({ ...draft, initiative_ref: event.target.value }), children: [
               jsx("option", { value: "", children: "No initiative" }, "none"),
               ...initiatives.map((initiative) => jsx("option", { value: initiative.ref, children: `${initiative.ref} / ${initiative.title}` }, initiative.ref)),
@@ -9558,7 +9561,7 @@ function BacklogBoard(ctx) {
             jsx(Button, { action: "close-create-backlog-item", ariaLabel: "Close create item dialog", disabled: createSaving, onClick: () => setCreateOpen(false), children: "Close" })
           ] }),
           jsxs("div", { className: "dockyard-create-body", children: [
-            jsxs("p", { className: "dockyard-create-context", children: [jsx("span", { className: "dockyard-status-dot status-backlog", "aria-hidden": true }), "Starts in Backlog \xB7 Sahil is recorded as creator"] }),
+            jsxs("p", { className: "dockyard-create-context", children: [jsx("span", { className: "dockyard-status-dot status-backlog", "aria-hidden": true }), "Waits in the Backlog until you give it to a bot"] }),
             jsxs("div", { className: "dockyard-settings-grid dockyard-create-fields", children: [
               jsxs("label", { className: "dockyard-field dockyard-field-wide field-required", children: [jsx("span", { children: "Title" }), jsx("input", { "data-create-field": "title", value: createForm.title, onInput: (event) => updateCreate("title", event.target.value), onChange: (event) => updateCreate("title", event.target.value), placeholder: "Describe the delivery outcome" })] }),
               jsxs("label", { className: "dockyard-field dockyard-field-wide", children: [jsx("span", { children: "Description (optional)" }), jsx("textarea", { rows: 3, "data-create-field": "body", value: createForm.body, onChange: (event) => updateCreate("body", event.target.value), placeholder: "Describe the outcome and acceptance criteria\u2026" })] }),
@@ -9582,7 +9585,7 @@ function BacklogBoard(ctx) {
                   ...(view.bots ?? []).map((bot) => jsx("option", { value: bot.id, children: bot.name || bot.id }, bot.id))
                 ] }),
                 // The note sits under the field it explains (Sahil 04/10).
-                createForm.assignee === UNASSIGNED2 ? jsx("small", { className: "create-help", "data-create-help": "unassigned", children: "No bot will pick this up until it is assigned." }) : null
+                createForm.assignee === UNASSIGNED2 ? jsx("small", { className: "create-help", "data-create-help": "unassigned", children: "No bot will pick this up until it is assigned." }) : createForm.assignee && !["epic", "gate"].includes(createForm.type) ? jsx("small", { className: "create-help", "data-create-help": "starts", children: `${ownerLabel(createForm.assignee)} starts on it as soon as you create it.` }) : null
               ] }),
               jsxs("label", { className: "dockyard-field", children: [jsx("span", { className: "field-optional-hint", children: "Initiative" }), jsx("select", { "data-create-field": "initiative", value: createForm.initiative, onChange: (event) => updateCreate("initiative", event.target.value), children: [
                 jsx("option", { value: "", children: "No initiative" }, "none"),
@@ -9921,9 +9924,10 @@ function ProjectBacklogView({ view, onRefresh, preset }) {
       return;
     }
     try {
-      await api(`/projects/${encodeURIComponent(project.id)}/work-items/${encodeURIComponent(ref)}/assign`, { method: "POST", body: { assignee_id: bot || null } });
+      const given = await api(`/projects/${encodeURIComponent(project.id)}/work-items/${encodeURIComponent(ref)}/assign`, { method: "POST", body: { assignee_id: bot || null } });
       setCellError(null);
-      emitToast("success", bot ? `${item.title} \u2192 ${bot}` : `${item.title} is now unassigned.`);
+      const starts = item.starts_when_given && { ready: "now", todo: "when what blocks it is done" }[given?.canonical_status];
+      emitToast("success", !bot ? `${item.title} is now unassigned.` : starts ? `${ownerLabel(bot)} starts on ${item.title} ${starts}.` : `${item.title} \u2192 ${bot}`);
       onRefresh();
     } catch (failure) {
       flashCell(ref, "assignee", String(failure?.message ?? failure).replace(/^\d+:\s*/, "").slice(0, 130));
@@ -10140,7 +10144,8 @@ function ProjectBacklogView({ view, onRefresh, preset }) {
       };
       const created = await api(`/projects/${encodeURIComponent(project.id)}/backlog/items`, { method: "POST", body });
       setCreateOpen(false);
-      emitToast("success", `${created.ref || "Work item"} created and added to the backlog.`);
+      const name = created.ref || "Work item";
+      emitToast("success", created.status === "in_progress" ? `${name} created. ${ownerLabel(created.assignee)} starts on it now.` : `${name} created and added to the backlog.`);
       onRefresh();
     } catch (failure) {
       setCreateError(String(failure?.message ?? failure));
@@ -20792,7 +20797,7 @@ function WorkTable({ columns, items, groups, className, emptyText }) {
 var DONE_STATUSES = Object.freeze(["done", "complete", "completed"]);
 var isDone = (status) => DONE_STATUSES.includes(status);
 var STAGES = Object.freeze([
-  { key: "backlog", label: "Backlog", statuses: ["backlog"], hint: "Not started" },
+  { key: "backlog", label: "Backlog", statuses: ["backlog"], hint: "Waits until somebody gives it to a bot" },
   { key: "active", label: "In progress", statuses: ["in_progress", "executing", "active"], hint: "Being worked on" },
   { key: "review", label: "Review", statuses: ["in_review", "review"], hint: "Waiting for a check" },
   { key: "blocked", label: "Blocked", statuses: ["blocked"], hint: "Stopped until something changes" },

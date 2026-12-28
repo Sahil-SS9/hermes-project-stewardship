@@ -455,7 +455,8 @@ class KanbanBridge:
         n = max(len(steps), 1)
         for i, step in enumerate(steps):
             idx = min(i * len(self.WORKFLOW_COLUMNS) // n, len(self.WORKFLOW_COLUMNS) - 1)
-            column = self.WORKFLOW_COLUMNS[idx]
+            # Approving it for a bot is what starts the work; a card in "todo" waits until somebody gives it to one.
+            column = "doing" if i == 0 and assignee else self.WORKFLOW_COLUMNS[idx]
             card_ids.append(
                 self.adapter.add_card(
                     board_id,

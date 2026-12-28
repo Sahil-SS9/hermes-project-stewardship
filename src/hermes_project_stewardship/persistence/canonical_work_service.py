@@ -6,6 +6,7 @@ own governance metadata around those canonical records.
 """
 from __future__ import annotations
 from datetime import date
+import logging
 import math
 
 from typing import Any, Protocol
@@ -15,9 +16,13 @@ from .canonical_work_store import CanonicalWorkMetadataStore
 from .service import ServiceError, StewardshipService
 from .store import Store
 
+logger = logging.getLogger(__name__)
+
 
 class CanonicalWorkPort(Protocol):
     """Backend-neutral canonical work operations consumed by Project Stewardship."""
+
+    def assignable_profiles(self) -> list[str]: ...
 
     def create_work(
         self,
@@ -88,8 +93,6 @@ class CanonicalWorkPort(Protocol):
 
 _CANONICAL_STATUS = {
     "backlog": "backlog",
-    # Upstream Hermes has no "backlog": the host saves a Backlog item as
-    # "triage" (kanban/vanilla_host.py _native_status), so read it back as one.
     "triage": "backlog",
     "todo": "backlog",
     "ready": "in_progress",
@@ -102,6 +105,8 @@ _CANONICAL_STATUS = {
     "active": "backlog",
 }
 _UNSET = object()
+# Host words for an item nobody has started ("triage" is where the app saved it up to 0.5.8).
+UNSTARTED = frozenset({"backlog", "triage"})
 
 
 def dockyard_status(status: Any) -> str | None:
@@ -214,6 +219,7 @@ class CanonicalWorkService:
             view["evidence_refs"] = list(planning.get("evidence_refs") or [])
             view["estimate_days"] = planning.get("estimate_days")
             view["due"] = planning.get("due")
+            view["starts_when_given"] = self._starts_when_given(view)
             output.append(view)
         return output
 
@@ -665,6 +671,33 @@ class CanonicalWorkService:
             )
         return view
 
+    @staticmethod
+    def _starts_when_given(item: dict[str, Any]) -> bool:
+        """Whether an item waits in the Backlog for just that: a bot. Nothing else takes it from there
+        (kanban/vanilla_host.py), so what somebody has given to a bot must not stay there.
+
+        An epic or a sign-off is no work for a bot. A workflow hands over the steps that have one when their turn comes;
+        a step without waits for a person, who can give it to one.
+        """
+        handed_over = item.get("assignee") and str(item.get("created_by") or "").startswith("dockyard-workflow")
+        return item["canonical_status"] in UNSTARTED and item["kind"] not in {"epic", "gate"} and not handed_over
+
+    def _is_bot(self, assignee: str | None) -> bool:
+        """Whether Hermes starts tasks for this assignee. It may be a person."""
+        try:
+            return bool(assignee) and assignee in self.port.assignable_profiles()
+        except Exception as error:  # a host that can't say who its bots are starts none
+            logger.info("Which bots there are is not known: %s", error)
+            return False
+
+    def _start(self, project_id: str, item: dict[str, Any], *, before: str | None) -> dict[str, Any]:
+        """Start an item that a bot was just given, or take it back: half given, it would look as if the bot had it."""
+        try:
+            return self.port.transition_work(project_id, item["kind"], item["ref"], "in_progress")
+        except Exception:
+            self.port.assign_work(project_id, item["kind"], item["ref"], before)
+            raise
+
     def assign_item(
         self,
         project_id: str,
@@ -673,17 +706,23 @@ class CanonicalWorkService:
         *,
         actor: Actor,
     ) -> dict[str, Any]:
-        self._require_project(project_id)
+        """Give an item to somebody, or to nobody. A bot starts on it right away."""
+        phase = self._require_project(project_id).get("phase")
         current = self.get(project_id, ref)
         if current is None:
             raise ValueError(f"no such canonical work item {ref}")
         clean = assignee.strip() if isinstance(assignee, str) and assignee.strip() else None
+        starts = current["starts_when_given"] and self._is_bot(clean)
+        if starts and phase != "active":
+            raise ValueError(f"project {project_id} is {phase}; resume it before giving work to a bot")
         updated = self.port.assign_work(
             project_id,
             current["kind"],
             ref,
             clean,
         )
+        if starts:
+            updated = self._start(project_id, current, before=current.get("assignee"))
         view = self._overlay_items(project_id, [self._view(updated)])[0]
         self._audit(
             project_id=project_id,
@@ -692,6 +731,14 @@ class CanonicalWorkService:
             subject=ref,
             detail={"from": current.get("assignee"), "to": clean},
         )
+        if starts:
+            self._audit(
+                project_id=project_id,
+                actor=actor,
+                action="workitem.transition",
+                subject=ref,
+                detail={"from": current["status"], "to": view["status"]},
+            )
         return view
 
     def add_dependency(
@@ -896,6 +943,14 @@ class CanonicalWorkService:
                 "canonical": True,
             },
         )
+        if view["starts_when_given"] and self._is_bot(view.get("assignee")):
+            try:
+                started = self._start(project_id, view, before=None)
+            except Exception:
+                logger.exception("%s was made, but its bot could not start on it; it has no assignee now", view["ref"])
+                view["assignee"] = None
+            else:
+                view = self._overlay_items(project_id, [self._view(started)])[0]
         return view, entry
 
     def backlog_add(

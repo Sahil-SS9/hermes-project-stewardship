@@ -62,7 +62,7 @@ The running application is authoritative. Use:
 | Onboarding | `POST /onboard` | Canonical Hermes project/board first; Project Stewardship governance second |
 | Membership and team | `GET /projects/{id}/members`, `GET /projects/{id}/team`, `POST /projects/{id}/members`, `DELETE /projects/{id}/members/{slug}`, `POST .../lead`, `POST .../state`, `POST .../relink` | Project Stewardship membership store; requires a verified principal holding `membership_admin` or `lead_transfer` |
 | Transfers and operations | `POST /projects/{id}/transfers/preview`, `POST .../transfers/execute`, `POST .../reassignments`, `GET /operations/{op_id}`, `POST /operations/{op_id}/retry` | Durable Project Stewardship saga journal plus conditional canonical Kanban writes and readback; requires `bulk_reassignment` |
-| Work | list/create/detail/edit/assign/transition/dependency routes under `/projects/{id}/work-items` | Canonical Hermes Kanban plus Project Stewardship planning metadata |
+| Work | list/create/detail/edit/assign/transition/dependency routes under `/projects/{id}/work-items`. Assigning an item to a bot starts it when the item says `starts_when_given` | Canonical Hermes Kanban plus Project Stewardship planning metadata |
 | Backlog | list, queue and rerank routes under `/projects/{id}/backlog` | Canonical work plus Project Stewardship rank/reason metadata |
 | Goals and planning | `/projects/{id}/goals` (create/edit/order/archive/restore), `/projects/{id}/milestones` (archive/restore/rename/attach/detach) | Project Stewardship planning metadata |
 | Saved Views | `GET/PUT /projects/{id}/views` | Project Stewardship presentation metadata |

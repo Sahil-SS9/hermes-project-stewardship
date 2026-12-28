@@ -96,8 +96,7 @@ class Lane:
             conn.close()
 
     def status(self, card):
-        with self.conn() as conn:
-            return self.kb.get_task(conn, card).status
+        return self.world.adapter.host.get_task(card, board=self.board)["task"]["status"]
 
     def body(self, card):
         with self.conn() as conn:
@@ -156,12 +155,12 @@ def test_run_hands_the_first_step_to_its_bot_and_later_steps_wait_their_turn(lan
     lane.run(step("plan"), step("build", ["plan"]), step("ship", ["build"]))
     plan, build, ship = lane.card("plan"), lane.card("build"), lane.card("ship")
     assert lane.goes_to_its_bot(plan)
-    assert lane.status(build) == "triage" and lane.status(ship) == "triage"
+    assert lane.status(build) == "backlog" and lane.status(ship) == "backlog"
 
     lane.bot_finishes(plan)
     lane.tick()
     assert lane.goes_to_its_bot(build)
-    assert lane.status(ship) == "triage"
+    assert lane.status(ship) == "backlog"
 
     lane.bot_finishes(build)
     lane.tick()
@@ -217,7 +216,7 @@ def test_steps_after_a_loop_follow_the_latest_round(lane):
     lane.tick()
     second = lane.card("fix")
     assert lane.parents(review) == {second}            # bug 2: moved to the latest round
-    assert lane.status(review) == "triage"
+    assert lane.status(review) == "backlog"
 
     lane.bot_finishes(second)
     lane.tick()
@@ -241,7 +240,7 @@ def test_a_loop_that_gives_up_starts_its_if_stuck_step_and_flags_the_run(lane):
     assert tell_me is not None and lane.state("tell-me") == "taken"
     assert last not in lane.parents(tell_me)           # bug 7: never gated on the stuck card
     assert lane.goes_to_its_bot(tell_me)
-    assert lane.status(lane.card("review")) == "triage"
+    assert lane.status(lane.card("review")) == "backlog"
     escalations = lane.stored()[0]["escalations"]
     assert [e["node_id"] for e in escalations] == ["fix"]
     lane.tick()
@@ -285,7 +284,7 @@ def test_steps_after_a_branch_wait_for_it_and_are_skipped_with_it(lane):
     assert alert and follow_up
     assert lane.parents(follow_up) == {alert}
     assert lane.goes_to_its_bot(alert)
-    assert lane.status(follow_up) == "triage"
+    assert lane.status(follow_up) == "backlog"
     lane.bot_finishes(alert)
     lane.tick()
     assert lane.goes_to_its_bot(follow_up)
@@ -309,12 +308,12 @@ def test_sign_offs_ask_me_first_and_unassigned_steps_wait_for_a_person(lane):
     lane.bot_finishes(lane.card("draft"))
     lane.tick()
     lane.tick()
-    assert lane.status(lane.card("sign-off")) == "triage"
-    assert lane.status(lane.card("tidy")) == "triage"
+    assert lane.status(lane.card("sign-off")) == "backlog"
+    assert lane.status(lane.card("tidy")) == "backlog"
     lane.person_signs_off(lane.card("sign-off"))
     lane.tick()
     publish = lane.card("publish")
-    assert lane.status(publish) == "triage"            # bug 9: asks first, even on its turn
+    assert lane.status(publish) == "backlog"            # bug 9: asks first, even on its turn
     seen = {n["node_id"]: n["ask_first"] for n in lane.service.runs(lane.pid, lane.name)[0]["nodes"]}
     assert seen == {"draft": False, "sign-off": False, "publish": True, "tidy": False}
     lane.world.adapter.transition_work(lane.pid, "task", publish, "in_progress")
@@ -337,7 +336,7 @@ def test_the_timer_leaves_paused_and_switched_off_work_alone_but_move_on_now_sti
     lane.world.svc.pause(lane.pid)
     summary = lane.tick()
     assert any("paused" in s["reason"] for s in summary["skipped"])
-    assert lane.status(lane.card("build")) == "triage"
+    assert lane.status(lane.card("build")) == "backlog"
     lane.service.advance(lane.pid, lane.name, lane.key)          # Move on now (a person)
     assert lane.goes_to_its_bot(lane.card("build"))
 
@@ -347,7 +346,7 @@ def test_the_timer_leaves_paused_and_switched_off_work_alone_but_move_on_now_sti
     lane.switch_off("other")
     summary = lane.tick()
     assert any("disabled" in s["reason"] for s in summary["skipped"])
-    assert lane.status(lane.card("build")) == "triage"
+    assert lane.status(lane.card("build")) == "backlog"
     with pytest.raises(ValueError, match="disabled"):
         lane.service.advance(lane.pid, "other", lane.key)
 
@@ -362,7 +361,7 @@ def test_the_timer_also_leaves_frozen_projects_and_switched_off_workflows_alone(
                                    actor="test", interface="test")
     lane.world.svc.freeze(lane.pid)
     assert any("frozen" in s["reason"] for s in lane.tick()["skipped"])
-    assert lane.status(lane.card("build")) == "triage"
+    assert lane.status(lane.card("build")) == "backlog"
 
 
 def test_the_timer_does_not_drive_runs_started_before_this_change(lane):
@@ -375,7 +374,7 @@ def test_the_timer_does_not_drive_runs_started_before_this_change(lane):
     lane.bot_finishes(lane.card("plan"))
     summary = lane.tick()
     assert any("before" in s["reason"] for s in summary["skipped"])
-    assert lane.status(lane.card("build")) == "triage"
+    assert lane.status(lane.card("build")) == "backlog"
     lane.service.advance(lane.pid, lane.name, lane.key)
     assert lane.goes_to_its_bot(lane.card("build"))
 
@@ -422,7 +421,7 @@ def test_a_step_the_board_refuses_does_not_stop_the_others(lane):
     assert first["new_failures"] and not second["new_failures"]   # said once, not every minute
     assert lane.goes_to_its_bot(lane.card("docs"))                # the other step still went
     assert lane.stored()[0]["handed"].get("docs") == lane.card("docs")   # and the pass was saved
-    assert lane.status(build) == "triage"
+    assert lane.status(build) == "backlog"
     lane.tick()
     assert lane.goes_to_its_bot(build)
 
@@ -451,7 +450,7 @@ def test_the_run_view_only_ever_sees_dockyard_words(lane):
     lane.run(step("plan"), step("build", ["plan"]))
     lane.bot_claims(lane.card("plan"))                 # the board says "running"
     seen = {node["node_id"]: node["status"] for node in lane.service.runs(lane.pid, lane.name)[0]["nodes"]}
-    assert seen == {"plan": "in_progress", "build": "backlog"}   # bug 10: not running/triage
+    assert seen == {"plan": "in_progress", "build": "backlog"}   # bug 10: not running
     timeline = lane.service.timeline(lane.pid, lane.name, lane.key)
     words = {event["to_status"] for event in timeline["events"]}
     assert words <= CANONICAL_STATUSES | {"waiting"}, words

@@ -94,7 +94,7 @@ def test_a_task_goes_to_a_bot_back_and_to_another(broken):
     assert item(broken, "build")["task"]["text"] == "Octacon has it and starts soon." and len(broken.board.tasks) == 1
     broken.give_task(build, None, actor="owner")
     assert item(broken, "build")["task"]["state"] == "waiting"
-    assert [task["state"] for task in broken.board.tasks.values()] == ["dropped", "waiting"], "a task is parked once in its life"
+    assert [task["state"] for task in broken.board.tasks.values()] == ["dropped", "waiting"], "a task waits once in its life"
     broken.give_task(build, "octacon", actor="owner")
     broken.give_task(build, "quan", actor="owner")
     assert [(task["bot"], task["state"]) for task in broken.board.tasks.values()] == [("octacon", "dropped"), ("octacon", "dropped"), ("quan", "queued")]
@@ -295,7 +295,7 @@ def test_closing_a_task_that_a_bot_still_has_stops_the_bot(broken, gh):
     assert broken.board.tasks["t_1"]["state"] == "dropped"
 
 
-@pytest.mark.parametrize("status, bot, state", [("blocked", None, "waiting"), ("triage", None, "waiting"), ("ready", None, "waiting"), ("blocked", "a", "stuck"), ("ready", "a", "queued"),
+@pytest.mark.parametrize("status, bot, state", [("backlog", None, "waiting"), ("backlog", "a", "waiting"), ("ready", None, "waiting"), ("blocked", "a", "stuck"), ("ready", "a", "queued"),
                                                 ("todo", "a", "queued"), ("running", "a", "working"), ("review", "a", "review"), ("done", None, "done"), ("something new", "a", "queued")])
 def test_every_state_of_hermes_has_a_word(status, bot, state):
     assert state_of(status, bot) == state

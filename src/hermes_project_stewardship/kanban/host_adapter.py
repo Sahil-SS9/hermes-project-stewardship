@@ -291,6 +291,10 @@ class ProjectKanbanHostAdapter(KanbanAdapter):
                 fields={"column": column},
             ) from None
 
+    def _ready_first(self, current_status: Any) -> bool:
+        """Whether this host only finishes a card that somebody has started."""
+        return current_status in {"backlog", "triage", "todo"} and not getattr(self.host, "finishes_from_backlog", False)
+
     @staticmethod
     def _idempotency_key(board_id: str, card: BoardCard) -> str:
         payload = json.dumps(
@@ -527,7 +531,7 @@ class ProjectKanbanHostAdapter(KanbanAdapter):
                     board=board,
                 )
                 return self.get_work(project_id, kind, item_id)
-            if target == "done" and current_status in {"backlog", "triage", "todo"}:
+            if target == "done" and self._ready_first(current_status):
                 self.host.transition_task(item_id, "ready", board=board)
             options: dict[str, Any] = {"board": board}
             if target == "review":
@@ -731,10 +735,9 @@ class ProjectKanbanHostAdapter(KanbanAdapter):
             if current_status != status:
                 options: dict[str, Any] = {"board": board_id}
                 if status == "review":
-                    # Canonical path from a fresh triage card is
-                    # triage -> ready -> review; the native host refuses
-                    # triage -> review directly (even forced).
-                    if current_status == "triage":
+                    # A fresh card gets there through ready; the native
+                    # host refuses the direct way, even forced.
+                    if current_status in {"backlog", "triage"}:
                         task = self.host.transition_task(
                             str(task.get("id") or ""),
                             "ready",
@@ -774,7 +777,7 @@ class ProjectKanbanHostAdapter(KanbanAdapter):
             current_status = task.get("status", task.get("initial_status"))
             if current_status == status:
                 return
-            if status == "done" and current_status in {"backlog", "triage", "todo"}:
+            if status == "done" and self._ready_first(current_status):
                 self.host.transition_task(card_id, "ready", board=board_id)
             if status == "done":
                 options["summary"] = _DONE_EVIDENCE

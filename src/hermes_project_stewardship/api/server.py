@@ -2310,6 +2310,7 @@ def create_app(
             "id": item["id"],
             "type": item["type"],
             "title": item["title"],
+            "status": item["status"],
             "assignee": item.get("assignee"),
             "created_by": item.get("created_by"),
             "initiative_ref": item.get("initiative_ref"),

@@ -203,7 +203,7 @@ class FakeBoard:
 
     def give(self, number: str, bot: str) -> None:
         self._up()
-        assert self.tasks[number]["state"] == "waiting" and self.tasks[number]["bot"] is None, "only a parked task that nobody has can be given"
+        assert self.tasks[number]["state"] == "waiting" and self.tasks[number]["bot"] is None, "only a task that waits and that nobody has can be given"
         self.tasks[number] |= {"bot": bot, "state": "queued"}
 
     def drop(self, number: str) -> None:
