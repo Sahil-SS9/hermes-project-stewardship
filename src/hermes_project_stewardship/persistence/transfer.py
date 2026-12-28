@@ -158,8 +158,21 @@ class TransferSaga:
             return "started"
         if holder != to_profile:
             return f"it is held by {holder or 'nobody'} now, so it was left as it is"
+        # The take-back is a conditional write re-checked by the host at the moment it
+        # writes: who holds it, that it has not started, and the revision this snapshot
+        # was read at. A change made after the snapshot is a conflict, never overwritten.
+        guard = {
+            "expect_assignee": to_profile,
+            "allow_unassigned": False,
+            "eligible_statuses": sorted(_UNSTARTED_HOST),
+            "claim_lock_absent": True,
+            "expected_revision": int(now.get("revision") or 0),
+        }
         try:
-            self.host.assign_work(project_id, kind, item_id, from_profile)
+            self.host.assign_task_if_unchanged(item_id, to_profile, from_profile or None, guard)
+        except TaskStateConflict as conflict:
+            return (f"it changed while the bot was being taken back "
+                    f"({getattr(conflict, 'reason', str(conflict))[:120]}); it was left as it is")
         except Exception as back_error:  # noqa: BLE001
             return f"the take-back also failed: {str(back_error)[:200]} (assignee may still be {to_profile})"
         return f"taken back to {from_profile or 'nobody'}"
@@ -503,7 +516,7 @@ class TransferSaga:
             try:
                 guard = self._conditional_guard(
                     item_id, from_profile=from_profile, to_profile=to_profile,
-                    expected_revision=int(row["revision"] or 0),
+                    expected_revision=int(current.get("revision") or row["revision"] or 0),
                 )
                 self.host.assign_task_if_unchanged(item_id, from_profile, to_profile, guard)
                 record = self._readback(item_id)

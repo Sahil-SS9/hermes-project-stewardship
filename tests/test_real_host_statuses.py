@@ -269,3 +269,39 @@ def test_each_move_lands_in_a_board_column(real_host):
         "done": "done",
         "blocked": "blocked",
     }
+
+
+def test_a_take_back_through_the_real_adapter_leaves_a_newer_holder_alone(real_host, monkeypatch):
+    """The reviewer's race, through the real adapter: somebody else takes the card between the
+    snapshot and the take-back. The conditional take-back must conflict, never overwrite."""
+    from hermes_project_stewardship.persistence.transfer import TransferSaga
+
+    world, pid = real_host
+    ref = new_item(world, pid, "Raced over")["ref"]
+    world.work.assign_item(pid, ref, "gone", actor=HUMAN)
+    state = {"armed": False}
+    real_get = world.adapter.get_task
+
+    def get_task(task_id, *args, **kwargs):
+        snapshot = real_get(task_id, *args, **kwargs)
+        if state["armed"]:
+            state["armed"] = False
+            world.adapter.assign_work(pid, "task", ref, "another")
+        return snapshot
+
+    def failing_transition(project_id, kind, item_id, status):
+        state["armed"] = True
+        raise RuntimeError("the board is busy")
+
+    monkeypatch.setattr(world.adapter, "get_task", get_task)
+    monkeypatch.setattr(world.adapter, "transition_work", failing_transition)
+    record = world.adapter.get_work(pid, "task", ref)
+    outcome = TransferSaga(world.store, world.adapter).execute(
+        op_id="op-race", idempotency_key="k-race", project_id=pid,
+        from_profile="gone", to_profile=BOT,
+        items=[{"id": ref, "kind": "task", "status": record["status"],
+                "revision": int(record.get("revision") or 0)}],
+    )
+    assert outcome["state"] == "failed", outcome
+    assert "left as it is" in outcome["failed_items"][0]["detail"]
+    assert world.adapter.get_work(pid, "task", ref)["assignee"] == "another", "the newer holder survived"

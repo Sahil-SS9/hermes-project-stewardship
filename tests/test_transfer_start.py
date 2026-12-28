@@ -32,12 +32,18 @@ class Host:
 
     def assign_task_if_unchanged(self, task_id, from_profile, to_profile, guard):
         record = self.items[task_id]
-        if str(record.get("assignee") or "") != from_profile:
+        if self.break_take_back and to_profile not in self.bots:
+            raise RuntimeError("could not take it back")
+        if str(record.get("assignee") or "") != str(guard.get("expect_assignee", from_profile)):
             raise TaskStateConflict(f"assignee_changed:{record.get('assignee')}")
         if str(record.get("status") or "") not in guard["eligible_statuses"]:
             raise TaskStateConflict("claimed_or_running")
+        if int(record.get("revision") or 0) != int(guard.get("expected_revision", record.get("revision") or 0)):
+            raise TaskStateConflict("revision_changed")
         record["assignee"] = to_profile
         record["revision"] = int(record.get("revision") or 0) + 1
+        if to_profile not in self.bots:
+            self.taken_back.append((task_id, to_profile))
         return dict(record)
 
     def assign_work(self, project_id, kind, item_id, assignee):
@@ -201,6 +207,61 @@ def test_a_workflow_hand_over_recorded_in_the_bindings_is_not_started(store, clo
     outcome = run(store, clock, host, [item(created_by=None)])
     assert outcome["state"] == "completed"
     assert host.started == []
+
+
+def test_a_change_made_after_the_snapshot_is_not_taken_back():
+    """The reviewer's probe: who holds it changes between the readback and the take-back."""
+
+    class ConcurrentHost(Host):
+        def get_task(self, *args, **kwargs):
+            snapshot = super().get_task(*args, **kwargs)
+            self.items["t1"].update(assignee="third", revision=3)
+            return snapshot
+
+    host = ConcurrentHost({"t1": item(assignee="new", revision=2)})
+    saga = TransferSaga(None, host, clock=lambda: 0)
+    detail = saga._after_failed_start("demo", "task", "t1", "new", "gone")
+    assert "left as it is" in detail
+    assert host.items["t1"]["assignee"] == "third", "somebody else's assignment survived"
+    assert host.items["t1"]["revision"] == 3
+
+
+def test_a_start_made_after_the_snapshot_stops_the_take_back():
+    class StartsMeanwhile(Host):
+        def get_task(self, *args, **kwargs):
+            snapshot = super().get_task(*args, **kwargs)
+            self.items["t1"].update(status="ready", revision=3)
+            return snapshot
+
+    host = StartsMeanwhile({"t1": item(assignee="new", revision=2)})
+    saga = TransferSaga(None, host, clock=lambda: 0)
+    detail = saga._after_failed_start("demo", "task", "t1", "new", "gone")
+    assert "left as it is" in detail and "claimed_or_running" in detail
+    assert host.items["t1"]["status"] == "ready" and host.items["t1"]["assignee"] == "new"
+
+
+def test_a_take_back_that_conflicts_keeps_the_other_holder_and_a_retry_leaves_it(store, clock, enabled):
+    class ConcurrentHost(Host):
+        def transition_work(self, *args, **kwargs):
+            raise RuntimeError("the board is busy")
+
+        def get_task(self, task_id, *args, **kwargs):
+            snapshot = super().get_task(task_id, *args, **kwargs)
+            if self.items[task_id].get("assignee") == "new":
+                self.items[task_id].update(assignee="third", revision=3)
+            return snapshot
+
+    host = ConcurrentHost({"t1": item()})
+    saga = TransferSaga(store, host, clock=clock)
+    outcome = saga.execute(
+        op_id="op-race", idempotency_key="k-race", project_id="demo",
+        from_profile="gone", to_profile="new", items=[item()])
+    assert outcome["state"] == "failed"
+    assert "left as it is" in outcome["failed_items"][0]["detail"]
+    assert host.items["t1"]["assignee"] == "third", "somebody else's assignment survived"
+    retried = saga.retry("op-race")
+    assert host.items["t1"]["assignee"] == "third", "a retry took work off somebody else"
+    assert retried["completed_items"] == 0, "the retry claims work it never took"
 
 
 def test_a_retry_does_not_start_the_same_item_twice(store, clock, enabled):
