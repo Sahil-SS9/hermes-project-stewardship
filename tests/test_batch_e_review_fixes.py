@@ -176,29 +176,27 @@ def test_bug2_plugin_tool_proposal_notifies(env):
     assert len(approvals(c, "pb")) == 1
 
 
-def test_bug2_all_proposing_constructions_wired():
-    """Guard: every production StewardshipService( construction that can
-    propose or decide goes through the shared wiring function. Read-only
-    constructions are named here as explicit exceptions."""
-    from pathlib import Path
-    root = Path(__file__).parents[1]
-    read_only_exceptions = {
-        # reads settings / reports only; never proposes or decides
-        "src/hermes_project_stewardship/persistence/dockyard_service.py",
-        # read-only projection over the same store; proposals flow through
-        # the wired service constructed by the host
-        "src/hermes_project_stewardship/persistence/canonical_work_service.py",
-        # read-only convenience store used by desktop dev tooling
-        "hermes_dockyard_plugin/desktop/disposable-backend.py",
-        # P's plan documents: uploads/reads project content; never proposes
-        # or decides initiatives
-        "src/hermes_project_stewardship/persistence/canvas_plan_document.py",
-        # the daily check's own alerts: reads the notification settings only
-        "src/hermes_project_stewardship/daily/service.py",
-        # the bulk transfer reads which project it moves work on only; never
-        # proposes or decides
-        "src/hermes_project_stewardship/persistence/transfer.py",
-    }
+_READ_ONLY_CONSTRUCTIONS = {
+    # reads settings / reports only; never proposes or decides
+    "src/hermes_project_stewardship/persistence/dockyard_service.py",
+    # read-only projection over the same store; proposals flow through
+    # the wired service constructed by the host
+    "src/hermes_project_stewardship/persistence/canonical_work_service.py",
+    # read-only convenience store used by desktop dev tooling
+    "hermes_dockyard_plugin/desktop/disposable-backend.py",
+    # P's plan documents: uploads/reads project content; never proposes
+    # or decides initiatives
+    "src/hermes_project_stewardship/persistence/canvas_plan_document.py",
+    # the daily check's own alerts: reads the notification settings only
+    "src/hermes_project_stewardship/daily/service.py",
+    # the bulk transfer reads which project it moves work on only; never
+    # proposes or decides
+    "src/hermes_project_stewardship/persistence/transfer.py",
+}
+
+
+def _unwired_constructions(root):
+    """Production StewardshipService( constructions that skip the shared wiring."""
     offenders = []
     for py in root.rglob("*.py"):
         rel = py.relative_to(root).as_posix()
@@ -209,15 +207,58 @@ def test_bug2_all_proposing_constructions_wired():
         if not (rel.startswith("src/") or rel.startswith("hermes_dockyard_plugin/")
                 or rel.startswith("examples/")):
             continue
-        if rel in read_only_exceptions:
+        if rel in _READ_ONLY_CONSTRUCTIONS:
             continue
         text = py.read_text(encoding="utf-8", errors="replace")
         if "StewardshipService(" not in text:
             continue
         if "wire_notification_stack" not in text:
             offenders.append(rel)
+    return offenders
+
+
+def test_bug2_all_proposing_constructions_wired():
+    """Guard: every production StewardshipService( construction that can
+    propose or decide goes through the shared wiring function. Read-only
+    constructions are named here as explicit exceptions."""
+    from pathlib import Path
+    offenders = _unwired_constructions(Path(__file__).parents[1])
     assert offenders == [], (
         f"StewardshipService constructions missing notification wiring: {offenders}")
+
+
+def test_bug2_the_guard_still_catches_an_unwired_proposing_path(tmp_path):
+    """Positive control: a production file that constructs the service without wiring is reported."""
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "proposes.py").write_text(
+        "from .service import StewardshipService\n"
+        "def make(store):\n    return StewardshipService(store)\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "src" / "wired.py").write_text(
+        "from .service import StewardshipService\n"
+        "from .events.notifications import wire_notification_stack\n"
+        "def make(store):\n    svc = StewardshipService(store)\n    return wire_notification_stack(store, svc)\n",
+        encoding="utf-8",
+    )
+    assert _unwired_constructions(tmp_path) == ["src/proposes.py"]
+
+
+def test_bug2_the_guard_names_read_only_files_one_by_one():
+    """No blanket exemption: every entry is one explicit file path, never a pattern or directory."""
+    for entry in _READ_ONLY_CONSTRUCTIONS:
+        assert not any(ch in entry for ch in "*?[]"), entry
+        assert not entry.endswith("/"), entry
+
+
+def test_bug2_the_transfer_exception_is_only_a_settings_read():
+    """The transfer is exempt because its one construction only reads settings; it never proposes or decides."""
+    from pathlib import Path
+    import re
+    text = (Path(__file__).parents[1] / "src/hermes_project_stewardship/persistence/transfer.py").read_text(encoding="utf-8")
+    constructions = re.findall(r"StewardshipService\([^)]*\)(\.\w+)?", text)
+    assert constructions, "the exception is stale: transfer.py no longer constructs StewardshipService"
+    assert all(method == ".settings" for method in constructions), constructions
 
 
 # --------------------------------------------------------------------- #

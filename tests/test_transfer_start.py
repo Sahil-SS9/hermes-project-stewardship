@@ -5,6 +5,8 @@ bot, an unstarted card and no workflow handover — and a failed start takes the
 """
 from __future__ import annotations
 
+import pytest
+
 from hermes_project_stewardship.dockyard import Actor, ActorKind
 from hermes_project_stewardship.persistence.transfer import TaskStateConflict, TransferSaga
 
@@ -19,6 +21,8 @@ class Host:
         self.taken_back: list[tuple[str, str]] = []
         self.break_start = False
         self.break_take_back = False
+        self.lose_reply_on_start = False
+        self.someone_else_on_failed_start = None
 
     def assignable_profiles(self):
         return sorted(self.bots)
@@ -45,9 +49,13 @@ class Host:
 
     def transition_work(self, project_id, kind, item_id, status):
         if self.break_start:
+            if self.someone_else_on_failed_start:
+                self.items[item_id]["assignee"] = self.someone_else_on_failed_start
             raise RuntimeError("the board is busy")
         self.started.append((item_id, status))
         self.items[item_id]["status"] = "ready"
+        if self.lose_reply_on_start:
+            raise RuntimeError("the reply was lost")
         return dict(self.items[item_id])
 
 
@@ -101,14 +109,110 @@ def test_a_sign_off_is_not_started(store, clock, enabled):
     assert host.started == []
 
 
-def test_a_paused_project_transfers_without_starting(store, clock, enabled):
+@pytest.mark.parametrize("off", ["pause", "freeze", "disable"])
+def test_a_project_that_cannot_run_work_refuses_to_give_a_bot_any(store, clock, enabled, off):
+    """Giving a bot work starts it: a paused, frozen or disabled project must refuse before any write."""
+    from hermes_project_stewardship.persistence.service import ServiceError, StewardshipService
+
+    svc = StewardshipService(store)
+    getattr(svc, off)(enabled)
+    host = Host({"t1": item()})
+    with pytest.raises(ServiceError, match="resume it before giving work to a bot"):
+        run(store, clock, host, [item()])
+    assert host.items["t1"]["assignee"] == "gone", "nothing was taken from the old holder"
+    assert host.started == [] and host.taken_back == []
+    journal = store._conn.execute("SELECT COUNT(*) AS n FROM operation_journal").fetchone()
+    assert journal["n"] == 0, "nothing was journalled"
+    getattr(svc, "re_enable" if off == "disable" else "resume")(enabled)
+    outcome = run(store, clock, host, [item()])
+    assert outcome["state"] == "completed" and host.started == [("t1", "in_progress")]
+
+
+def test_a_paused_project_still_hands_work_to_a_person(store, clock, enabled):
     from hermes_project_stewardship.persistence.service import StewardshipService
 
     StewardshipService(store).pause(enabled)
+    host = Host({"t1": item()}, bots=("new",))
+    outcome = TransferSaga(store, host, clock=clock).execute(
+        op_id="op-person", idempotency_key="k-person", project_id="demo",
+        from_profile="gone", to_profile="a-person", items=[item()])
+    assert outcome["state"] == "completed"
+    assert host.items["t1"]["assignee"] == "a-person" and host.started == []
+
+
+def test_a_retry_refuses_while_the_project_cannot_run_work(store, clock, enabled):
+    from hermes_project_stewardship.persistence.service import ServiceError, StewardshipService
+
     host = Host({"t1": item()})
+    host.break_start = True
+    saga = TransferSaga(store, host, clock=clock)
+    outcome = saga.execute(
+        op_id="op-paused", idempotency_key="k-paused", project_id="demo",
+        from_profile="gone", to_profile="new", items=[item()])
+    assert outcome["state"] == "failed"
+    host.break_start = False
+    StewardshipService(store).pause(enabled)
+    with pytest.raises(ServiceError, match="is paused; resume it before giving work to a bot"):
+        saga.retry("op-paused")
+    assert host.started == []
+    StewardshipService(store).resume(enabled)
+    assert saga.retry("op-paused")["state"] == "completed"
+    assert host.started == [("t1", "in_progress")]
+
+
+def test_a_lost_reply_on_the_start_is_a_start_not_a_failure(store, clock, enabled):
+    """The host moved the card and only the reply was lost: taking the bot back would undo a real start."""
+    host = Host({"t1": item()})
+    host.lose_reply_on_start = True
     outcome = run(store, clock, host, [item()])
     assert outcome["state"] == "completed"
+    assert host.started == [("t1", "in_progress")]
+    assert host.taken_back == [], "a started item was not handed back"
+    assert host.items["t1"]["assignee"] == "new"
+
+
+def test_a_failed_start_leaves_somebody_elses_change_alone(store, clock, enabled):
+    """The take-back must not overwrite whoever else holds the item now."""
+    host = Host({"t1": item()})
+    host.break_start = True
+    host.someone_else_on_failed_start = "another-bot"
+    outcome = run(store, clock, host, [item()])
+    assert outcome["state"] == "failed"
+    assert host.taken_back == []
+    assert host.items["t1"]["assignee"] == "another-bot"
+    assert "held by another-bot now" in outcome["failed_items"][0]["detail"]
+
+
+def test_an_item_waiting_its_turn_behind_another_is_not_started(store, clock, enabled):
+    host = Host({"t1": item(status="todo")})
+    outcome = run(store, clock, host, [item(status="todo")])
+    assert outcome["state"] == "completed"
     assert host.started == []
+
+
+def test_a_workflow_hand_over_recorded_in_the_bindings_is_not_started(store, clock, enabled):
+    """The host record may leave created_by out; the canonical binding still says a workflow owns the step."""
+    from hermes_project_stewardship.persistence.canonical_work_store import CanonicalWorkMetadataStore
+
+    CanonicalWorkMetadataStore(store).bind_work(
+        enabled, "task", "t1", initiative_ref=None,
+        actor=Actor(id="dockyard-workflow:revision-1", display_name="workflow", kind=ActorKind.BOT))
+    host = Host({"t1": item(created_by=None)})
+    outcome = run(store, clock, host, [item(created_by=None)])
+    assert outcome["state"] == "completed"
+    assert host.started == []
+
+
+def test_a_retry_does_not_start_the_same_item_twice(store, clock, enabled):
+    host = Host({"t1": item()})
+    saga = TransferSaga(store, host, clock=clock)
+    outcome = saga.execute(
+        op_id="op-once", idempotency_key="k-once", project_id="demo",
+        from_profile="gone", to_profile="new", items=[item()])
+    assert outcome["state"] == "completed"
+    again = saga.retry("op-once")
+    assert again["state"] == "completed"
+    assert host.started == [("t1", "in_progress")], "the start was sent once"
 
 
 def test_a_failed_start_takes_the_bot_back_and_a_retry_starts_it(store, clock, enabled):

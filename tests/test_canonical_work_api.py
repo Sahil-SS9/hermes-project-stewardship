@@ -423,8 +423,47 @@ def test_a_start_that_could_not_be_taken_back_is_reported_as_a_conflict(store, e
     error = response.json()["error"]
     assert error["code"] == "start_incomplete"
     assert error["fields"]["item_ref"]
+    assert error["message"] == (
+        f"canonical work {error['fields']['item_ref']} still shows coder-bot holding it;"
+        " its bot did not start and it could not be taken back"
+    ), "the reply must be the safe partial result, not the host's own error text"
+    assert "the board is busy" not in response.text
     held = next(item for item in adapter.items.values() if item["title"] == "Given to a bot")
     assert held["assignee"] == "coder-bot", "the bot the host never took back is still shown holding it"
+
+
+class BusyStartOnlyAdapter(FakeCanonicalAdapter):
+    """A host that refuses the start but takes the bot back cleanly."""
+
+    def assignable_profiles(self):
+        return ["coder-bot"]
+
+    def transition_work(self, *args, **kwargs):
+        raise RuntimeError("the board is busy")
+
+
+def test_a_failed_start_that_was_taken_back_returns_the_item_unassigned(store, enabled):
+    adapter = BusyStartOnlyAdapter()
+    client = TestClient(create_app(store, kanban_adapter=adapter))
+    response = client.post(
+        f"/stewardship/v1/projects/{enabled}/backlog/items",
+        json={
+            "type": "task",
+            "title": "Given then taken back",
+            "creator_id": "sahil",
+            "creator_kind": "human",
+            "assignee_id": "coder-bot",
+            "assignee_kind": "bot",
+            "rank": 1,
+            "reason": "release gate",
+        },
+    )
+    assert response.status_code in (200, 201), response.text
+    created = response.json()
+    assert created["assignee"] is None, "the bot was taken back off"
+    assert created["status"] == "backlog"
+    held = next(item for item in adapter.items.values() if item["title"] == "Given then taken back")
+    assert held["assignee"] is None
 
 
 def test_reparent_requires_and_records_reason(store, enabled):

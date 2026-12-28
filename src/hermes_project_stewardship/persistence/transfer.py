@@ -13,8 +13,12 @@ from typing import Any, Dict, List, Optional
 
 from ..domain.constants import OperationState, ProjectPhase, TransferEligibility
 from .canonical_work_service import CanonicalWorkService
+from .canonical_work_store import CanonicalWorkMetadataStore
 from .service import ServiceError, StewardshipService
 from .store import Store, iso
+
+# Host words for a card nobody has started ("todo" is a card waiting its turn behind an open one).
+_UNSTARTED_HOST = frozenset({"backlog", "triage", "todo"})
 
 
 def preview_fingerprint(
@@ -81,49 +85,99 @@ class TransferSaga:
                 "task_id, from_profile, to_profile, guard)"
             )
 
-    def _starts_for(
-        self, project_id: str, record: Dict[str, Any], kind: str, to_profile: str
-    ) -> bool:
-        """Whether giving this item to ``to_profile`` starts it: the same rule as assign_item."""
-        if getattr(self.host, "transition_work", None) is None:
-            return False
+    def _bot(self, to_profile: str) -> bool:
+        """Whether the host dispatches this profile: the test ``assign_item`` makes."""
         try:
-            if to_profile not in self.host.assignable_profiles():
-                return False
+            return bool(to_profile) and to_profile in self.host.assignable_profiles()
         except Exception:  # noqa: BLE001 - a host that cannot say who its bots are starts none
             return False
-        try:
-            settings = StewardshipService(self.store).settings(project_id, include_disabled=True)
-        except ServiceError:
+
+    def _created_by(
+        self, project_id: str, kind: str, item_id: str, record: Dict[str, Any]
+    ) -> Optional[str]:
+        """Who made the item, as the canonical view sees it (a host record may leave it out)."""
+        made_by = record.get("created_by")
+        if made_by:
+            return str(made_by)
+        binding = CanonicalWorkMetadataStore(self.store).bindings(project_id).get((kind, item_id))
+        return str(binding.get("created_by_id")) if binding is not None else None
+
+    def _would_start(
+        self, project_id: str, record: Dict[str, Any], kind: str, item_id: str, to_profile: str
+    ) -> bool:
+        """Giving this item to ``to_profile`` starts it: the rule ``assign_item`` applies."""
+        if getattr(self.host, "transition_work", None) is None:
             return False
-        if not settings.get("enabled") or settings.get("phase") != ProjectPhase.ACTIVE.value:
+        if not self._bot(to_profile):
             return False
         return CanonicalWorkService._starts_when_given({
             "canonical_status": str(record.get("status") or ""),
             "kind": kind,
             "assignee": to_profile,
-            "created_by": record.get("created_by"),
+            "created_by": self._created_by(project_id, kind, item_id, record),
         })
+
+    def _project_state(self, project_id: str) -> Optional[str]:
+        """None when the project runs work; otherwise how it is off (disabled, paused, ...)."""
+        settings = StewardshipService(self.store).settings(project_id, include_disabled=True)
+        if settings.get("enabled") and settings.get("phase") == ProjectPhase.ACTIVE.value:
+            return None
+        return str(settings.get("phase") or "active") if settings.get("enabled") else "disabled"
+
+    def _refuse_off(self, project_id: str, why: str) -> None:
+        raise ServiceError(
+            f"project {project_id} is {why}; resume it before giving work to a bot"
+        )
+
+    def _starts_for(
+        self, project_id: str, record: Dict[str, Any], kind: str, item_id: str, to_profile: str
+    ) -> bool:
+        """Whether giving this item to ``to_profile`` starts it, here and now."""
+        if not self._would_start(project_id, record, kind, item_id, to_profile):
+            return False
+        try:
+            return self._project_state(project_id) is None
+        except ServiceError:
+            return False
+
+    def _after_failed_start(
+        self, project_id: str, kind: str, item_id: str, to_profile: str, from_profile: str
+    ) -> str:
+        """Who holds the item after a start that reported failure: read back, then settle it.
+
+        A lost reply on the move that started it is a start, not a failure. Otherwise the
+        bot is taken back off, but only while it still holds the item: a change somebody
+        else made to who holds it is never undone.
+        """
+        try:
+            now = self._readback(item_id)
+        except Exception as read_error:  # noqa: BLE001
+            return f"could not read it back: {str(read_error)[:200]} (assignee may still be {to_profile})"
+        holder = str(now.get("assignee") or "")
+        if holder == to_profile and str(now.get("status") or "") not in _UNSTARTED_HOST:
+            return "started"
+        if holder != to_profile:
+            return f"it is held by {holder or 'nobody'} now, so it was left as it is"
+        try:
+            self.host.assign_work(project_id, kind, item_id, from_profile)
+        except Exception as back_error:  # noqa: BLE001
+            return f"the take-back also failed: {str(back_error)[:200]} (assignee may still be {to_profile})"
+        return f"taken back to {from_profile or 'nobody'}"
 
     def _start_after_transfer(
         self, project_id: str, kind: str, item_id: str, to_profile: str,
         from_profile: str, record: Dict[str, Any],
     ) -> None:
         """Start an item a bot was just given, or take the bot back off if it will not start."""
-        if not self._starts_for(project_id, record, kind, to_profile):
+        if not self._starts_for(project_id, record, kind, item_id, to_profile):
             return
         try:
             self.host.transition_work(project_id, kind, item_id, "in_progress")
         except Exception as error:  # noqa: BLE001 - recorded as a failed item, retryable
-            detail = f"start failed: {str(error)[:400]}"
-            try:
-                self.host.assign_work(project_id, kind, item_id, from_profile)
-            except Exception as back_error:  # noqa: BLE001
-                detail += (
-                    f"; the take-back also failed: {str(back_error)[:200]}"
-                    f" (assignee may still be {to_profile})"
-                )
-            raise RuntimeError(detail) from error
+            note = self._after_failed_start(project_id, kind, item_id, to_profile, from_profile)
+            if note == "started":
+                return
+            raise RuntimeError(f"start failed: {str(error)[:400]}; {note}") from error
 
     def _conditional_guard(self, item_id: str, *, from_profile: str, to_profile: str, expected_revision: int) -> Dict[str, Any]:
         """Snapshot the preconditions the host must re-verify atomically."""
@@ -161,6 +215,7 @@ class TransferSaga:
 
         eligible: List[Dict[str, Any]] = []
         skipped: List[Dict[str, Any]] = []
+        records: Dict[str, Dict[str, Any]] = {}
         for item in items:
             # Metadata preserved here so blocked/skipped rows retain full context.
             meta = {
@@ -204,6 +259,23 @@ class TransferSaga:
                 skipped.append(meta)
                 continue
             eligible.append(item)
+            records[str(item["id"])] = current
+
+        # Giving a bot work starts it; a project that is off or not active cannot have that,
+        # so the move is refused before anything is journalled or written to the host.
+        if any(
+            self._would_start(
+                project_id,
+                records[str(item["id"])],
+                str(records[str(item["id"])].get("kind") or item.get("kind") or "task"),
+                str(item["id"]),
+                to_profile,
+            )
+            for item in eligible
+        ):
+            why = self._project_state(project_id)
+            if why is not None:
+                self._refuse_off(project_id, why)
 
         # Membership and journal are committed together below.
 
@@ -382,6 +454,10 @@ class TransferSaga:
         to_profile = str(payload.get("to") or "")
         from_profile = str(payload.get("from") or "")
         project_id = str(journal["project_id"])
+        if self._bot(to_profile):
+            why = self._project_state(project_id)
+            if why is not None:
+                self._refuse_off(project_id, why)
         completed = 0
         failures: List[Dict[str, Any]] = []
         for row in item_rows:

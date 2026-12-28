@@ -109,9 +109,35 @@ def test_a_bot_that_was_not_started_and_not_taken_back_is_reported(real_host, mo
     with pytest.raises(CanonicalWorkStartPartialError) as caught:
         new_item(world, pid, "Made for a bot", BOT)
     assert caught.value.item_ref
+    assert isinstance(caught.value.__cause__, RuntimeError), "the start failure is kept as the cause"
     stuck = [item for item in world.work.list(pid) if item["ref"] not in before]
     assert len(stuck) == 1 and stuck[0]["ref"] == caught.value.item_ref
     assert stuck[0]["assignee"] == BOT, "the readback still shows the bot holding it"
+
+
+def test_a_readback_that_cannot_prove_the_bot_is_gone_is_reported(real_host, monkeypatch):
+    """A failed readback is not evidence that nobody has it."""
+    world, pid = real_host
+    before = {item["ref"] for item in world.work.list(pid)}
+
+    def busy(*_, **__):
+        raise RuntimeError("the board is busy")
+
+    monkeypatch.setattr(world.adapter, "transition_work", busy)
+    real_list = world.work.list
+
+    def blind(project_id, *args, **kwargs):
+        raise RuntimeError("the board cannot be reached")
+
+    monkeypatch.setattr(world.work, "list", blind)
+    with pytest.raises(CanonicalWorkStartPartialError) as caught:
+        new_item(world, pid, "Made for a bot", BOT)
+    assert caught.value.item_ref
+    assert isinstance(caught.value.__cause__, RuntimeError)
+    monkeypatch.setattr(world.work, "list", real_list)
+    stuck = [item for item in world.work.list(pid) if item["ref"] not in before]
+    assert len(stuck) == 1 and stuck[0]["title"] == "Made for a bot"
+    assert stuck[0]["assignee"] in (BOT, None), "the take-back ran, but the readback could not prove it"
 
 
 def test_a_given_item_says_the_host_word_for_started_or_waiting(real_host):
@@ -141,6 +167,43 @@ def test_a_paused_project_cannot_be_given_a_bot_on_an_initiative(real_host):
     world.svc.resume(pid)
     cards = bridge.bind(ref, assignee=BOT)["card_ids"]
     assert world.work.get(pid, cards[0])["status"] == "in_progress"
+
+
+def _bulk_transfer(world, pid, ref, from_profile, to_profile):
+    from hermes_project_stewardship.persistence.transfer import TransferSaga
+
+    record = world.adapter.get_work(pid, "task", ref)
+    return TransferSaga(world.store, world.adapter).execute(
+        op_id=f"op-{ref}", idempotency_key=f"k-{ref}", project_id=pid,
+        from_profile=from_profile, to_profile=to_profile,
+        items=[{"id": ref, "kind": "task", "status": record["status"],
+                "revision": int(record.get("revision") or 0)}],
+    )
+
+
+def test_a_bulk_transfer_to_a_bot_starts_the_item_like_giving_it_does(real_host):
+    world, pid = real_host
+    ref = new_item(world, pid, "Handed over in bulk")["ref"]
+    world.work.assign_item(pid, ref, "a-person", actor=HUMAN)
+    outcome = _bulk_transfer(world, pid, ref, "a-person", BOT)
+    assert outcome["state"] == "completed", outcome
+    assert world.adapter.get_work(pid, "task", ref)["status"] == "ready"
+    assert a_bot_gets(world, pid) == [ref]
+    assert world.work.get(pid, ref)["status"] == "in_progress"
+
+
+def test_a_bulk_transfer_to_a_bot_is_refused_while_the_project_is_paused(real_host):
+    world, pid = real_host
+    ref = new_item(world, pid, "Kept while paused")["ref"]
+    world.work.assign_item(pid, ref, "a-person", actor=HUMAN)
+    world.svc.pause(pid)
+    with pytest.raises(ServiceError, match="is paused; resume it before giving work to a bot"):
+        _bulk_transfer(world, pid, ref, "a-person", BOT)
+    assert world.adapter.get_work(pid, "task", ref)["assignee"] == "a-person"
+    assert a_bot_gets(world, pid) == []
+    world.svc.resume(pid)
+    assert _bulk_transfer(world, pid, ref, "a-person", BOT)["state"] == "completed"
+    assert a_bot_gets(world, pid) == [ref]
 
 
 @pytest.mark.parametrize("bot", [BOT, None])
