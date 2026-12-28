@@ -61,6 +61,9 @@ from ..events.bus import (
 from ..persistence.service import ServiceError, StewardshipService
 from ..persistence.store import Store, iso
 
+DAILY_CHECK_KIND = "daily_check"  # a problem the daily check found; ``ref`` is its number
+# Those are about projects on GitHub. Their names keep to a space of their own, away from the ids of Stewardship projects.
+GITHUB_PROJECT = "github:"
 SEVERITY_ORDER = {"info": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
 SEVERITIES = tuple(SEVERITY_ORDER)
 
@@ -534,6 +537,11 @@ def wire_notification_stack(store: Store, svc: StewardshipService,
 _LISTED = ("project_id NOT IN (SELECT project_id FROM project_stewardship"
            " WHERE archived_at IS NOT NULL)")
 
+def project_shown(kind: Any, project_id: Any) -> Any:
+    """The name people know a project by: ``shop`` for ``github:me/shop``, and any other id as it is."""
+    return str(project_id).removeprefix(GITHUB_PROJECT).split("/")[-1] if kind == DAILY_CHECK_KIND else project_id
+
+
 class NotificationEngine:
     def __init__(self, store: Store, service: StewardshipService,
                  *, zone: Optional[str] = None) -> None:
@@ -665,8 +673,34 @@ class NotificationEngine:
 
         return self.store._clock() - timedelta(minutes=minutes)
 
-    def effective(self, project_id: str) -> Dict[str, Any]:
-        """Effective policy for a project: default + app-wide + override."""
+    def _policy_of(self, row: Any) -> Dict[str, Any]:
+        """The rules for one alert: its project's, or for the daily check the app's with its own two switches."""
+        if row["kind"] != DAILY_CHECK_KIND:
+            try:
+                return self.effective(row["project_id"])
+            except ServiceError:
+                return dict(DEFAULT_EFFECTIVE_POLICY)
+        from ..daily.store import DailyStore
+
+        settings = DailyStore(self.store).settings()  # while the daily check is off, what is not out yet waits
+        policy = effective_policy(self._app_wide(), {})
+        channels = dict(policy.get("channels") or {})
+        for channel, switch in (("desktop", "popup"), ("discord", "discord")):
+            channels[channel] = {**(channels.get(channel) or {}), "enabled": settings.get("on", False) and (settings.get("tell") or {}).get(switch, True), "min_severity": "info"}
+        return {**policy, "channels": channels}
+
+    def resolve_about(self, kind: str, ref: str, *, note: str) -> None:
+        """Close what is still open about one thing that has settled itself."""
+        rows = self.store._conn.execute(
+            "SELECT project_id, dedupe_key FROM notifications WHERE kind=? AND ref=? AND resolved_at IS NULL", (kind, ref)).fetchall()
+        for row in rows:
+            self._auto_resolve_state(row["project_id"], kinds=(kind,), dedupe_key=row["dedupe_key"], note=note)
+
+    def told_since(self, kind: str, ref: str, moment: str) -> bool:
+        """Whether something was told about one thing since ``moment``, whatever became of it."""
+        return self.store._conn.execute("SELECT 1 FROM notifications WHERE kind=? AND ref=? AND created_at>=?", (kind, ref, moment)).fetchone() is not None
+
+    def _app_wide(self) -> Optional[Dict[str, Any]]:
         try:
             row = self.store._conn.execute(
                 "SELECT value_json FROM dockyard_app_settings WHERE key=?",
@@ -674,7 +708,11 @@ class NotificationEngine:
             ).fetchone()
         except Exception:
             row = None  # pre-v32 database: app-wide layer simply absent
-        app_wide = self.svc.store._uj(row["value_json"], {}) if row is not None else None
+        return self.svc.store._uj(row["value_json"], {}) if row is not None else None
+
+    def effective(self, project_id: str) -> Dict[str, Any]:
+        """Effective policy for a project: default + app-wide + override."""
+        app_wide = self._app_wide()
         try:
             settings = self.svc.settings(project_id)
         except ServiceError:
@@ -1063,11 +1101,7 @@ class NotificationEngine:
                 created = created.replace(tzinfo=timezone.utc)
             if created < cutoff:
                 continue  # older than 24h never pops
-            project_id = row["project_id"]
-            try:
-                policy = self.effective(project_id)
-            except ServiceError:
-                policy = dict(DEFAULT_EFFECTIVE_POLICY)
+            policy = self._policy_of(row)
             desktop = (policy.get("channels") or {}).get("desktop") or {}
             if not desktop.get("enabled", True):
                 continue  # pop-ups off: never pops, never counted (bug 8)
@@ -1121,7 +1155,7 @@ class NotificationEngine:
         ).fetchall()
         local_now = now.astimezone(self._zone())
         cutoff = now - timedelta(hours=24)
-        policies: Dict[str, Dict[str, Any]] = {}
+        policies: Dict[Tuple[str, bool], Dict[str, Any]] = {}
         due: List[Dict[str, Any]] = []
         for row in rows:
             try:
@@ -1133,13 +1167,10 @@ class NotificationEngine:
                 created = created.replace(tzinfo=timezone.utc)
             if created < cutoff:
                 continue  # older than 24 hours never goes to Discord
-            project_id = row["project_id"]
-            if project_id not in policies:
-                try:
-                    policies[project_id] = self.effective(project_id)
-                except ServiceError:
-                    policies[project_id] = dict(DEFAULT_EFFECTIVE_POLICY)
-            policy = policies[project_id]
+            rules = (row["project_id"], row["kind"] == DAILY_CHECK_KIND)
+            if rules not in policies:
+                policies[rules] = self._policy_of(row)
+            policy = policies[rules]
             discord = (policy.get("channels") or {}).get("discord") or {}
             if not discord.get("enabled", False):
                 continue
@@ -1174,6 +1205,7 @@ class NotificationEngine:
         out = {
             "id": row["id"],
             "project": row["project_id"],
+            "project_name": project_shown(row["kind"], row["project_id"]),
             "severity": row["severity"],
             "kind": row["kind"],
             "title": row["title"],
@@ -1204,6 +1236,8 @@ class NotificationEngine:
                 if part.startswith("ref="):
                     ref = part[4:].strip()
                     break
+        if kind == DAILY_CHECK_KIND:
+            return f"daily-check:{ref or ''}"
         if kind.startswith("approval"):
             if ref:
                 return f"s6:initiative/{ref}"

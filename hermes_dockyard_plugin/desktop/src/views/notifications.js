@@ -242,7 +242,7 @@ export function NotificationRow({ note, busy, selected, onSelect, onSeen, onOpen
               jsx(StatusTag, { tone: state === 'new' ? 'info' : 'neutral', label: STATE_LABELS[state] ?? state }),
             ]}),
             jsx('p', { children: note.body ?? '' }),
-            jsx('span', { className: 'dockyard-meta', children: `${note.project || 'Fleet'} · ${kindLabel(note.kind)} · ${note.severity}${when ? ` · ${when}` : ''}` }),
+            jsx('span', { className: 'dockyard-meta', children: `${note.project_name || note.project || 'Fleet'} · ${kindLabel(note.kind)} · ${note.severity}${when ? ` · ${when}` : ''}` }),
           ]}),
         ]}),
       }),
@@ -265,7 +265,7 @@ export function NotificationDetail({ note, busy, resolveOpen, onResolveToggle, r
   return jsxs('aside', { className: 'dy-notif-detail', 'data-notification-detail': String(note.id), 'aria-label': 'Notification detail', children: [
     jsxs('h3', { children: [note.title ?? 'Fleet notification', ' ', jsx(StatusTag, { tone: state === 'new' ? 'info' : 'neutral', label: STATE_LABELS[state] ?? state }) ]}),
     jsx('p', { children: note.body ?? '' }),
-    jsx('span', { className: 'dockyard-meta', children: `Project: ${note.project || 'Fleet'}` }),
+    jsx('span', { className: 'dockyard-meta', children: `Project: ${note.project_name || note.project || 'Fleet'}` }),
     jsx('span', { className: 'dockyard-meta', children: `Type: ${kindLabel(note.kind)} · Severity: ${note.severity}` }),
     jsx('span', { className: 'dockyard-meta', children: `Created: ${formatWhen(note.created_at)}` }),
     seenBy ? jsx('span', { className: 'dockyard-meta', children: `Seen by ${seenBy}${note.acked_at ? ` at ${formatWhen(note.acked_at)}` : ''}` }) : null,

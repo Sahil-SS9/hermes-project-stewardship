@@ -11,16 +11,22 @@ import logging
 import re
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta, timezone
-from typing import Any, Callable, Dict, Iterable, List, Optional
+from time import monotonic, sleep
+from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from ..events.notifications import _machine_zone
-from ..persistence.store import Store
+from ..bot_context import owner_home
+from ..events.notifications import DAILY_CHECK_KIND, GITHUB_PROJECT, NotificationEngine, _machine_zone
+from ..persistence.service import StewardshipService
+from ..persistence.store import Store, iso
 from . import rules, words
+from .errors import DailyCheckError, NotThere
 from .github import GitHub, GitHubError
 from .store import CHECK_OF, DailyStore
+from .tasks import TaskBoard
 
 logger = logging.getLogger(__name__)
 
@@ -30,19 +36,15 @@ LOOK_BACK_DAYS = 60
 LATELY_DAYS = 45  # "projects you worked on lately"
 READERS = 6
 TICK_SECONDS = 60  # how often a run that is under way says so
+CHANGE_SECONDS = 15  # how long a change to a task waits for another one; stopping a bot takes a few seconds
 # Without one of these there is nothing to read at all; any other failure concerns one project.
 STOPS_EVERYTHING = frozenset({"missing", "signed_out", "limit"})
-DEFAULTS: Dict[str, Any] = {"on": False, "time": "07:00", "wait_days": 3, "follow_new": True, "checks": {"builds": True, "replies": True}}
+NEEDS_A_PERSON = frozenset({"missing", "signed_out"})  # waiting doesn't help
+ITSELF = "itself"  # what an alert is about when the daily check doesn't work
+DEFAULTS: Dict[str, Any] = {"on": False, "time": "07:00", "wait_days": 3, "follow_new": True, "checks": {"builds": True, "replies": True},
+                            "tell": {"popup": True, "discord": True}}  # besides the app itself, which always shows it
 _HHMM = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 ASIDE_WORDS = {"quiet": "You put this aside. You hear about it again if it gets fixed and then breaks.", "week": "You put this aside for a week."}
-
-
-class DailyCheckError(ValueError):
-    """A request that cannot be done, in words for the person who made it."""
-
-
-class NotThere(DailyCheckError):
-    pass
 
 
 def _iso(moment: datetime) -> str:
@@ -90,10 +92,12 @@ class _Lease:
 
 
 class DailyCheck:
-    def __init__(self, store: Store, *, github: Optional[GitHub] = None, zone: Optional[str] = None) -> None:
+    def __init__(self, store: Store, *, github: Optional[GitHub] = None, board: Optional[TaskBoard] = None, zone: Optional[str] = None) -> None:
         self.store = store
         self.db = DailyStore(store)
         self.github = github or GitHub()
+        self.board = board or TaskBoard(lambda: owner_home(store.db_path))
+        self.alerts = NotificationEngine(store, StewardshipService(store), zone=zone)
         self.zone = ZoneInfo(zone or _machine_zone())
         self._search: Dict[str, Any] = {"state": "idle"}
         self._search_lock = threading.Lock()
@@ -108,7 +112,7 @@ class DailyCheck:
 
     def settings(self) -> Dict[str, Any]:
         kept = self.db.settings()
-        return {**DEFAULTS, **kept, "checks": {**DEFAULTS["checks"], **(kept.get("checks") or {})}}
+        return {**DEFAULTS, **kept, **{group: {**DEFAULTS[group], **(kept.get(group) or {})} for group in ("checks", "tell")}}
 
     def change(self, patch: Dict[str, Any], *, actor: str) -> Dict[str, Any]:
         """Save the given settings, and let the list follow them."""
@@ -122,17 +126,24 @@ class DailyCheck:
             raise DailyCheckError("time must be written like 07:00")
         if "wait_days" in patch and (type(patch["wait_days"]) is not int or not 1 <= patch["wait_days"] <= 60):
             raise DailyCheckError("wait_days must be a number from 1 to 60")
-        for group in ("checks",):
+        for group in ("checks", "tell"):
             switches = patch.get(group, {})
             if not isinstance(switches, dict) or set(switches) - set(DEFAULTS[group]) or any(not isinstance(value, bool) for value in switches.values()):
                 raise DailyCheckError(f"{group} can switch {words.listed(DEFAULTS[group])} on or off")
-        self.db.save_settings(patch, actor=actor)
+        since = {"on_since": iso(self.now())} if patch.get("on") and not self.settings()["on"] else {}  # for _gave_up
+        self.db.save_settings({**patch, **since}, actor=actor)
         self.store.audit(actor=actor, interface="daily_check", action="daily_check.settings", subject=LEASE, detail=patch)
         self._follow_settings()
+        if patch.get("on") is False:
+            self._switched_off()
         return self.settings()
 
     def _follow_settings(self) -> None:
-        self.db.follow_settings(self.today().isoformat())
+        for problem in self.db.follow_settings(self.today().isoformat()):
+            self.alerts.resolve_about(DAILY_CHECK_KIND, str(problem["id"]), note="It is not checked any more.")
+
+    def _switched_off(self) -> None:
+        self.alerts.resolve_about(DAILY_CHECK_KIND, ITSELF, note="The daily check was switched off.")
 
     # ---- projects ---------------------------------------------------------- #
 
@@ -195,6 +206,11 @@ class DailyCheck:
             raise NotThere(f"{repo} is not in the list of your projects")
         return project
 
+    def _close(self, problem: Dict[str, Any], day: str, why: str) -> None:
+        self.db.close_problem(problem["id"], day=day, why=why)
+        note = {"passed": "It is fixed.", "removed": "There is nothing left to check."}.get(why, "It is not checked any more.")
+        self.alerts.resolve_about(DAILY_CHECK_KIND, str(problem["id"]), note=note)
+
     # ---- putting a problem aside -------------------------------------------- #
 
     def aside(self, problem_id: int, how: str, *, actor: str) -> None:
@@ -208,6 +224,7 @@ class DailyCheck:
         until = (self.today() + timedelta(days=7)).isoformat() if how == "week" else None
         self.db.put_aside(problem_id, how, until=until, actor=actor)
         self._follow_settings()  # the same check may have found more in this project
+        self.alerts.resolve_about(DAILY_CHECK_KIND, str(problem_id), note="It was put aside.")
         self.store.audit(actor=actor, interface="daily_check", action="daily_check.aside", subject=problem["key"], detail={"how": how})
 
     def bring_back(self, problem_id: int, *, actor: str) -> None:
@@ -218,10 +235,101 @@ class DailyCheck:
         self._follow_settings()
         self.store.audit(actor=actor, interface="daily_check", action="daily_check.back", subject=problem["key"])
 
-    def _open_problem(self, problem_id: int) -> Dict[str, Any]:
+    # ---- tasks -------------------------------------------------------------- #
+
+    def task(self, problem: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """The problem's task as it stands on Hermes's board; ``unknown`` when the board does not answer."""
+        kept = problem["task"]
+        if not kept:
+            return None
+        try:
+            task = self.board.read(kept["id"])
+        except DailyCheckError:
+            return {"id": kept["id"], "title": kept["title"], "bot": None, "state": "unknown", "result": None, "done_at": None, "told": None}
+        return task and {**task, "told": kept.get("told") if kept.get("told") == task["done_at"] else None}
+
+    @contextmanager
+    def _changing(self, problem_id: int) -> Iterator[None]:
+        """One change to a problem's task at a time. Two at once could lose sight of a bot that is working."""
+        name, holder, until = f"daily-task:{problem_id}", uuid4().hex, monotonic() + CHANGE_SECONDS
+        while not self.store.mutex_acquire(name, holder, ttl_seconds=LEASE_SECONDS):
+            if monotonic() > until:
+                raise DailyCheckError("Somebody is changing this task right now. Try again in a moment.")
+            sleep(0.05)
+        try:
+            yield
+        finally:
+            self.store.mutex_release(name, holder)
+
+    def make_task(self, problem_id: int, *, actor: str) -> None:
+        """A task with everything known about the problem. It waits until somebody gives it to a bot."""
+        with self._changing(problem_id):
+            problem = self._open_problem(problem_id)
+            if self.task(problem) is None:
+                self._new_task(problem, actor)
+                self.store.audit(actor=actor, interface="daily_check", action="daily_check.task_made", subject=problem["key"])
+
+    def _new_task(self, problem: Dict[str, Any], actor: str) -> str:
+        calendar = words.Calendar(self.zone, self.today())
+        title = words.describe(problem, calendar)["task"]
+        if title is None:
+            raise DailyCheckError("only you can fix this one, so there is no task to make")
+        body = words.instructions(problem, calendar, branch=(self.db.project(problem["repo"]) or {}).get("branch") or "main")
+        task_id = self.board.make(title=title, body=body, key=f"daily-check:{problem['key']}:{problem['first_day']}:{problem['id']}", by=actor)
+        self.db.set_task(problem["id"], {"id": task_id, "title": title})
+        return task_id
+
+    def give_task(self, problem_id: int, bot: Optional[str], *, actor: str) -> None:
+        """Give the task to a bot, and Hermes starts it. ``None`` takes it back, which stops a bot that is on it."""
+        with self._changing(problem_id):
+            problem = self._open_problem(problem_id)
+            task = self.task(problem)
+            if task is None:
+                raise NotThere("there is no task for this problem yet")
+            if task["state"] == "unknown":  # who has it can't be known, so nothing may look as if it had worked
+                raise DailyCheckError("Hermes's board can't be reached right now. Try again in a moment.")
+            if bot is not None and bot not in self.board.bots():
+                raise DailyCheckError(f"Hermes has no bot called {words.name(bot, 40)}")
+            if bot == task["bot"] and task["state"] not in ("done", "stuck"):
+                return
+            task_id = task["id"]
+            if task["state"] != "waiting" or task["bot"]:
+                self.board.drop(task_id)
+                task_id = self._new_task(problem, actor)
+            if bot is not None:
+                self.board.give(task_id, bot)
+            self.store.audit(actor=actor, interface="daily_check", action="daily_check.task_given" if bot else "daily_check.task_taken_back", subject=problem["key"], detail={"bot": bot})
+
+    def drop_task(self, problem_id: int, *, actor: str) -> None:
+        """Undo: the task leaves the board. Hermes keeps it in its archive."""
+        with self._changing(problem_id):
+            problem = self._any_problem(problem_id)
+            if self.task(problem) is not None:
+                self.board.drop(problem["task"]["id"])
+            self.db.set_task(problem_id, None)
+            self.store.audit(actor=actor, interface="daily_check", action="daily_check.task_dropped", subject=problem["key"])
+
+    def close_task(self, problem_id: int, *, actor: str) -> None:
+        """The problem is over, so its task may be too."""
+        with self._changing(problem_id):
+            problem = self._any_problem(problem_id)
+            task = self.task(problem)
+            if task is None:
+                raise NotThere("there is no task for this problem")
+            if task["state"] == "waiting":
+                self.board.close(task["id"], "The daily check found the problem gone.")
+            elif task["state"] != "done":
+                self.board.drop(task["id"])  # a bot has it; taking it off the board is what stops the bot
+            self.store.audit(actor=actor, interface="daily_check", action="daily_check.task_closed", subject=problem["key"])
+
+    def _any_problem(self, problem_id: int) -> Dict[str, Any]:
         problem = self.db.problem(problem_id)
         if problem is None:
             raise NotThere("this problem is not in the list any more")
+        return problem
+
+    def _open_problem(self, problem_id: int) -> Dict[str, Any]:
+        problem = self._any_problem(problem_id)
         if problem["closed_day"]:
             raise DailyCheckError("this problem is over")
         return problem
@@ -267,11 +375,21 @@ class DailyCheck:
                 self._gave_up(day, lease, "failed", "The check stopped half way. Nothing was changed; it is tried again later.")
 
     def _gave_up(self, day: date, lease: _Lease, code: str, message: str) -> None:
+        """Keep why it didn't work. Silence has to mean that all is quiet, so after two days, or at once when only a person
+        can help, that is told as well."""
         try:
             lease.confirm()
         except _LostLease:
             return  # the day belongs to the process that took over
         self.db.finish_day(day.isoformat(), error={"code": code, "message": message})
+        last, calendar = self.db.last_done(), words.Calendar(self.zone, day)
+        worked = last["done_at"] if last else None
+        since = max(worked or "", self.settings().get("on_since", "")) or iso(self.now())  # switched off it couldn't work
+        if (code in NEEDS_A_PERSON or calendar.waited(since) > 1) and not self.alerts.told_since(DAILY_CHECK_KIND, ITSELF, since):
+            self.alerts.create(GITHUB_PROJECT + "Daily check", severity="high", kind=DAILY_CHECK_KIND, title=words.not_working(worked, message, calendar),
+                               dedupe_key=f"daily:{ITSELF}", ref=ITSELF, delivered_at=iso(self.now()))
+            if not self.settings()["on"]:  # asked after it was made, so that switching off always wins
+                self._switched_off()
 
     def _check(self, day: date, lease: _Lease) -> None:
         settings = self.settings()
@@ -288,6 +406,7 @@ class DailyCheck:
         looked = self._cover(projects, settings)
         lease.confirm()
         self.db.finish_day(day.isoformat(), projects=looked, untested=untested)
+        self.alerts.resolve_about(DAILY_CHECK_KIND, ITSELF, note="It works again.")
 
     def _cover(self, projects: List[Dict[str, Any]], settings: Dict[str, Any]) -> int:
         """Remember what this look covered, without what somebody switched off meanwhile; returns how many projects it was about."""
@@ -376,17 +495,48 @@ class DailyCheck:
                 why = "passed" if any(part["flow"] in readings.get(repo, {"passing": []})["passing"] for part in parts) else "removed"
             elif repo in threads and not threads[repo]["all"] and not {part["number"] for part in parts} & {row["number"] for row in threads[repo]["rows"]}:
                 continue  # behind more than could be read, so nobody knows
-            self.db.close_problem(problem["id"], day=today, why=why)
-        for key, problem in found.items():
-            self.db.save_problem(key, problem, day=today)
+            self._close(problem, today, why)
+        new = [key for key, problem in found.items() if self.db.save_problem(key, problem, day=today)]
         self.db.keep_builds({repo: reading["names"] for repo, reading in readings.items()})
-        self.db.wake(today)
+        news = list(dict.fromkeys(new + [problem["key"] for problem in self.db.wake(today)]))
+        still = self.db.open_now()
+        self._tell(still[key] for key in news if key in still)  # somebody may have switched one off this very second
+        # Only what was really looked at today: an answer may be on GitHub already in a project that could not be read.
+        self._look_at_tasks([problem for key, problem in still.items() if key not in news and problem["repo"] not in unread], today)
         return untested
 
     @staticmethod
     def _not_read(repo: str, error: GitHubError, at: datetime) -> Dict[str, Any]:
         """A project that could not be read. Even one GitHub does not know stays on the list: perhaps only the sign-in changed."""
         return {"repo": repo, "why": "gone" if error.code == "not_found" else "unread", "workflow": "", "newest": _iso(at), "runs": 0, "url": None}
+
+    # ---- telling ------------------------------------------------------------ #
+
+    def _tell(self, problems: Iterable[Dict[str, Any]], *, says: Optional[str] = None) -> None:
+        """One alert for each problem that is news. It closes by itself when the problem does."""
+        calendar = words.Calendar(self.zone, self.today())
+        for problem in problems:
+            told, ref = words.describe(problem, calendar), str(problem["id"])
+            self.alerts.resolve_about(DAILY_CHECK_KIND, ref, note="There is newer news about it.")
+            self.alerts.create(GITHUB_PROJECT + (problem["repo"] or words.ACCOUNT), severity="medium" if problem["kind"] == "reply" else "high", kind=DAILY_CHECK_KIND,
+                               title=says or told["alert"], body=told["facts"], dedupe_key=f"daily:{ref}", ref=ref, delivered_at=iso(self.now()))
+            now = self.db.problem(problem["id"])  # asked after it was made, so that putting it aside or switching it off always wins
+            if now is None or now["aside"] or now["closed_day"]:
+                self.alerts.resolve_about(DAILY_CHECK_KIND, ref, note="Nobody wants to hear about it any more.")
+
+    def _look_at_tasks(self, problems: List[Dict[str, Any]], day: str) -> None:
+        """Say it once when a task is done and its problem is still there."""
+        for problem in problems:
+            task = None if problem["aside"] else self.task(problem)
+            if task is None or task["state"] != "done" or task["told"] or not task["done_at"]:
+                continue
+            if problem["kind"] == "reply":
+                still_wrong = self.now() - rules.when(task["done_at"]) >= timedelta(hours=12)
+            else:
+                still_wrong = any(part["newest"] > task["done_at"] for part in problem["facts"].get("parts") or [problem["facts"]])
+            says = words.task_words({**task, "told": task["done_at"]}, problem["kind"], words.Calendar(self.zone, self.today()))["text"]
+            if still_wrong and self.db.told_of_task(problem["id"], task["id"], task["done_at"], day=day, text=says):
+                self._tell([problem], says=says)
 
     def _builds(self, project: Dict[str, Any], at: datetime, known: Dict[int, Dict[str, Any]]) -> Dict[str, Any]:
         """Every build of one project today, with what a person needs to know about the failing ones."""

@@ -431,7 +431,8 @@ def test_checking_again_on_the_first_day_forgets_nothing(tmp_path, gh):
     gh.run(gh.repo("blog"), "CI", ago(5), "failure")
     check = daily(tmp_path, gh)
     check.run()
-    blog = check.db.open_now()["me/blog|build"]["id"]
+    shop, blog = (check.db.open_now()[f"me/{name}|build"]["id"] for name in ("shop", "blog"))
+    check.make_task(shop, actor="owner")
     check.aside(blog, "quiet", actor="owner")
     before, strip = check.db.open_now(), View(check).day()["strip"]
     for down in ("offline", None):

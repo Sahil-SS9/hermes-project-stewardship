@@ -18,6 +18,8 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, Iterable, List
 
+from .notifications import project_shown
+
 MESSAGE_CAP = 1900  # Discord allows 2,000 characters; keep a margin
 TITLE_CAP = 200
 _MARKDOWN = re.compile(r"([\\*_~`|])")  # each line starts "- **", so ">" cannot quote
@@ -44,7 +46,7 @@ def discord_message(rows: Iterable[Dict[str, Any]]) -> str:
     shown = 0
     for alert in alerts:
         line = (f"\n- **{_safe(alert.get('severity'), 12).upper()}** "
-                f"{_safe(alert.get('project_id'), 64)}: {_safe(alert.get('title'), TITLE_CAP)}")
+                f"{_safe(project_shown(alert.get('kind'), alert.get('project_id')), 64)}: {_safe(alert.get('title'), TITLE_CAP)}")
         if used + len(line) + reserve > MESSAGE_CAP:
             break
         lines.append(line)

@@ -5,7 +5,8 @@ from datetime import date, timedelta
 from typing import Any, Dict, List, Optional
 
 from . import rules, words
-from .service import ASIDE_WORDS, LOOK_BACK_DAYS, DailyCheck, DailyCheckError, NotThere
+from .errors import DailyCheckError, NotThere
+from .service import ASIDE_WORDS, LOOK_BACK_DAYS, DailyCheck
 
 
 def _story(problem: Dict[str, Any], calendar: words.Calendar, looked_back: bool) -> List[Dict[str, Any]]:
@@ -62,7 +63,8 @@ class View:
             "id": problem["id"], "kind": problem["kind"], "repo": problem["repo"], "project": told["project"], "tag": tag, "fixed": fixed,
             "short": told["fixed"] if fixed else told["short"], "title": told["fixed"] if fixed else told["title"],
             "facts": f"It took {words.plural(calendar.waited(problem['since']), 'day')}. The problem closed by itself, because the check passed." if fixed else told["facts"],
-            "since": f"since {calendar.short(problem['since'])}", "url": told["url"], "task_title": told["task"], "closes": told["closes"],
+            "since": f"since {calendar.short(problem['since'])}", "url": told["url"], "alert": told["alert"], "can_task": told["task"] is not None, "closes": told["closes"],
+            "task": self._task(problem, calendar) if now else None,
             "aside": problem["aside"] if now else None, "fix": None, "projects": told.get("projects"), "about": [], "details": [], "story": []}
         if fixed and problem["closed_why"] == "removed":
             shown |= {"short": "The build was removed", "title": "The failing build is gone", "facts": "It was removed or switched off, so there is nothing left to check."}
@@ -78,6 +80,17 @@ class View:
         shown["details"] = _details(problem, calendar) if now else [{**row, "text": "", "lines": []} for row in _details(problem, calendar)]
         shown["story"] = _story(problem, calendar, problem["first_day"] in looked_back)
         return shown
+
+    def _task(self, problem: Dict[str, Any], calendar: words.Calendar) -> Optional[Dict[str, Any]]:
+        task = self.check.task(problem)
+        return words.task_words(task, problem["kind"], calendar) if task else None
+
+    def _bots(self) -> List[Dict[str, str]]:
+        """The bots a task can go to; none when Hermes's board does not answer."""
+        try:
+            return [{"id": bot, "name": words.bot_name(bot)} for bot in self.check.board.bots()]
+        except DailyCheckError:
+            return []
 
     def day(self, wanted: Optional[str] = None, *, first: bool = False) -> Dict[str, Any]:
         """Everything the page shows for one day; today unless ``wanted`` says otherwise."""
@@ -109,8 +122,11 @@ class View:
         aside = [row for row in rows if now and row["aside"]]
         seen = [row for row in rows if not (now and row["aside"])]
         told = self.db.told_on(shown.isoformat())
-        news = [row for row in seen if row["id"] in {one["id"] for one in told}]
-        older = [row for row in seen if row not in news]
+        fresh, reminded = ({one["id"] for one in told if bool(one["told"]) is again} for again in (False, True))
+        # Its task is done and it still isn't fixed: not new, and not just open either, until somebody opens the task again.
+        wrong_again = [row for row in seen if row["id"] in reminded and (not now or (row["task"] or {}).get("told"))]
+        news = [row for row in seen if row["id"] in fresh and row not in wrong_again]
+        older = [row for row in seen if row not in news and row not in wrong_again]
         fixed = self.db.closed_on(shown.isoformat())
         failing = {row["repo"] for row in rows if row["kind"] == "build"}
         refused = any(row["kind"] == "account" for row in rows)
@@ -121,6 +137,7 @@ class View:
 
         sections: List[Dict[str, Any]] = [
             {"name": "New today" if now else f"New on {calendar.date(shown)}", "items": items(news, "New")},
+            {"name": "Task done, still wrong", "items": items(wrong_again, "New")},
             {"name": "Fixed since yesterday", "items": items(fixed, done=True)},
             {"name": "Still open", "items": items(older)},
             {"name": "Couldn’t check", "items": [{"id": None, "key": f"{entry['repo']}|{entry['workflow']}", "kind": "untested", "repo": entry["repo"], "tag": None,
@@ -136,9 +153,9 @@ class View:
                   "fine": max(0, total - len(wrong | unsure_repos | aside_repos | off)), "open": len(seen)}
         looked = last["day"] == today.isoformat() if now else kept[shown.isoformat()]["looked"]
         return {
-            **answer, "counts": counts, "sections": [section for section in sections if section["items"]],
+            **answer, "counts": counts, "sections": [section for section in sections if section["items"]], "bots": self._bots() if now else [],
             "checked_at": last["done_at"], "checked_day": last["day"],
-            "headline": words.headline(counts, day=shown, today=today, looked=looked, reminded=0, fixed=len(fixed), first=first),
+            "headline": words.headline(counts, day=shown, today=today, looked=looked, reminded=len(wrong_again), fixed=len(fixed), first=first),
             "summary": words.summary(counts, checked=words.checked(last["done_at"], calendar) if now else None, first=first)}
 
     def _strip(self, today: date, kept: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -232,5 +249,5 @@ class View:
             "repo": repo, "name": words.project_name(repo), "about": words.name(project.get("about"), 300) or None, "url": words.github_link(f"https://github.com/{repo}"),
             "watched": project["watched"], "skip": project["skip"], "off": self._off(project), "language": project.get("language"), "has_builds": bool(project.get("has_builds")),
             "builds_named": [words.name(build) for build in project.get("builds") or []], "strip": self._bad_days(repo, days),
-            "problems": [self._problem(row, calendar, now=True, looked_back=set()) for row in mine], "state": self._state(project, entries, last, calendar),
+            "problems": [self._problem(row, calendar, now=True, looked_back=set()) for row in mine], "bots": self._bots(), "state": self._state(project, entries, last, calendar),
             **self._words(project, mine, {entry["why"] for entry in entries})}

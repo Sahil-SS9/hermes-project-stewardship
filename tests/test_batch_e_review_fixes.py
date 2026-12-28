@@ -193,6 +193,8 @@ def test_bug2_all_proposing_constructions_wired():
         # P's plan documents: uploads/reads project content; never proposes
         # or decides initiatives
         "src/hermes_project_stewardship/persistence/canvas_plan_document.py",
+        # the daily check's own alerts: reads the notification settings only
+        "src/hermes_project_stewardship/daily/service.py",
     }
     offenders = []
     for py in root.rglob("*.py"):

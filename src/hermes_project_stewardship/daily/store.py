@@ -135,7 +135,8 @@ class DailyStore:
     # ---- problems ---------------------------------------------------------- #
 
     def _problem(self, row: Any) -> Dict[str, Any]:
-        return {**{key: row[key] for key in row.keys() if key != "facts_json"}, "facts": self.store._uj(row["facts_json"], {})}
+        return {**{key: row[key] for key in row.keys() if not key.endswith("_json")}, "facts": self.store._uj(row["facts_json"], {}),
+                "task": self.store._uj(row["task_json"], None)}
 
     def problems(self, where: str, args: Iterable[Any] = ()) -> List[Dict[str, Any]]:
         return [self._problem(row) for row in self.store._conn.execute(f"SELECT * FROM daily_problems WHERE {where} ORDER BY since, id", tuple(args))]
@@ -242,6 +243,21 @@ class DailyStore:
     def put_aside(self, problem_id: int, how: Optional[str], *, until: Optional[str], actor: Optional[str]) -> None:
         with self.store.tx() as cx:
             cx.execute("UPDATE daily_problems SET aside=?, aside_until=?, aside_by=? WHERE id=?", (how, until, actor, problem_id))
+
+    def set_task(self, problem_id: int, task: Optional[Dict[str, Any]]) -> None:
+        with self.store.tx() as cx:
+            cx.execute("UPDATE daily_problems SET task_json=? WHERE id=?", (self.store._j(task) if task else None, problem_id))
+
+    def told_of_task(self, problem_id: int, task_id: str, done_at: str, *, day: str, text: str) -> bool:
+        """Remember that a finished task was told to be no fix, and in which words. False when the problem has another task by now."""
+        with self.store.tx() as cx:
+            row = cx.execute("SELECT task_json FROM daily_problems WHERE id=?", (problem_id,)).fetchone()
+            task = self.store._uj(row["task_json"], None) if row else None
+            if not task or task["id"] != task_id:
+                return False
+            cx.execute("UPDATE daily_problems SET task_json=? WHERE id=?", (self.store._j({**task, "told": done_at}), problem_id))
+            cx.execute("INSERT OR REPLACE INTO daily_told(problem_id, day, text) VALUES(?,?,?)", (problem_id, day, text))
+        return True
 
     def wake(self, day: str) -> List[Dict[str, Any]]:
         """Problems put aside for a week whose week is over: back in the list, and told again today."""

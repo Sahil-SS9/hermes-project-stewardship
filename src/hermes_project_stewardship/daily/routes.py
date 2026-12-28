@@ -10,7 +10,8 @@ from typing import Any, Callable, Dict, List, Literal, Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from .service import DailyCheck, DailyCheckError, NotThere
+from .errors import DailyCheckError, NotThere
+from .service import DailyCheck
 from .view import View
 
 WRITE_CAPABILITY = "project_archive"
@@ -31,6 +32,7 @@ class SettingsRequest(_Strict):
     wait_days: Optional[int] = None
     follow_new: Optional[bool] = None
     checks: Optional[Dict[str, bool]] = None
+    tell: Optional[Dict[str, bool]] = None
 
 
 class ProjectRequest(_Strict):
@@ -39,6 +41,10 @@ class ProjectRequest(_Strict):
 
 class AsideRequest(_Strict):
     how: Literal["quiet", "week", "never"]
+
+
+class TaskRequest(_Strict):
+    bot: Optional[str] = Field(default=None, max_length=64)
 
 
 def install(router: APIRouter, check: DailyCheck, *, authority: Callable[[str], str], on_change: Callable[[], None] = lambda: None) -> None:
@@ -115,3 +121,27 @@ def install(router: APIRouter, check: DailyCheck, *, authority: Callable[[str], 
         actor = authority(WRITE_CAPABILITY)
         answered(lambda: check.bring_back(problem_id, actor=actor))
         return {"aside": None}
+
+    @router.post("/daily-check/problems/{problem_id}/task")
+    def daily_make_task(problem_id: int):
+        actor = authority(WRITE_CAPABILITY)
+        answered(lambda: check.make_task(problem_id, actor=actor))
+        return {"made": True}
+
+    @router.put("/daily-check/problems/{problem_id}/task")
+    def daily_give_task(problem_id: int, body: TaskRequest):
+        actor = authority(WRITE_CAPABILITY)
+        answered(lambda: check.give_task(problem_id, body.bot, actor=actor))
+        return {"bot": body.bot}
+
+    @router.post("/daily-check/problems/{problem_id}/task/close")
+    def daily_close_task(problem_id: int):
+        actor = authority(WRITE_CAPABILITY)
+        answered(lambda: check.close_task(problem_id, actor=actor))
+        return {"closed": True}
+
+    @router.delete("/daily-check/problems/{problem_id}/task")
+    def daily_drop_task(problem_id: int):
+        actor = authority(WRITE_CAPABILITY)
+        answered(lambda: check.drop_task(problem_id, actor=actor))
+        return {"made": False}

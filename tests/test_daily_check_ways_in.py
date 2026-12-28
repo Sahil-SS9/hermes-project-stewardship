@@ -188,7 +188,8 @@ def test_everything_that_changes_something_needs_the_permission(tmp_path):
     api, _ = client(tmp_path, FakeGitHub(), capabilities=frozenset())
     assert api.get(BASE).json()["can_write"] is False
     asked = [("post", "/find", None), ("post", "/start", {"projects": ["a/b"]}), ("post", "/run", None), ("patch", "/settings", {"on": False}),
-             ("put", "/projects/a/b", {"watched": True}), ("put", "/problems/1/aside", {"how": "quiet"}), ("delete", "/problems/1/aside", None)]
+             ("put", "/projects/a/b", {"watched": True}), ("put", "/problems/1/aside", {"how": "quiet"}), ("delete", "/problems/1/aside", None),
+             ("post", "/problems/1/task", None), ("put", "/problems/1/task", {"bot": None}), ("post", "/problems/1/task/close", None), ("delete", "/problems/1/task", None)]
     for method, path, body in asked:
         answer = getattr(api, method)(f"{BASE}{path}", **({"json": body} if body is not None else {}))
         assert answer.status_code == 403, path

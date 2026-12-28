@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from hermes_project_stewardship.daily.errors import DailyCheckError
 from hermes_project_stewardship.daily.github import GitHub, GitHubError
 from hermes_project_stewardship.daily.service import DailyCheck
 from hermes_project_stewardship.persistence.store import Store
@@ -175,13 +176,58 @@ class FakeGitHub:
         return node | ({"isDraft": row["draft"], "reviews": {"nodes": [], "pageInfo": {"hasPreviousPage": False}}} if row["kind"] == "pull request" else {})
 
 
+class FakeBoard:
+    """Hermes's board as the daily check sees it. The real one is under test in ``test_daily_check_tasks.py``."""
+
+    def __init__(self, clock: Clock) -> None:
+        self.clock, self.tasks, self.down = clock, {}, False
+
+    def _up(self) -> None:
+        if self.down:
+            raise DailyCheckError("Hermes's board can't be reached right now.")
+
+    def bots(self) -> List[str]:
+        self._up()
+        return ["default", "octacon", "quan"]
+
+    def make(self, *, title: str, body: str, key: str, by: str) -> str:
+        self._up()
+        same = next((number for number, task in self.tasks.items() if task["key"] == key and task["state"] != "dropped"), None)
+        if same is None:
+            same = f"t_{len(self.tasks) + 1}"
+            self.tasks[same] = {"title": title, "body": body, "key": key, "by": by, "bot": None, "state": "waiting", "result": None, "done_at": None}
+        return same
+
+    def give(self, number: str, bot: str) -> None:
+        self._up()
+        assert self.tasks[number]["state"] == "waiting" and self.tasks[number]["bot"] is None, "only a parked task that nobody has can be given"
+        self.tasks[number] |= {"bot": bot, "state": "queued"}
+
+    def drop(self, number: str) -> None:
+        self._up()
+        self.tasks[number]["state"] = "dropped"
+
+    def close(self, number: str, why: str) -> None:
+        self._up()
+        self.finish(number, why)
+
+    def finish(self, number: str, result: str) -> None:
+        self.tasks[number] |= {"state": "done", "result": result, "done_at": self.clock.now.strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+    def read(self, number: str) -> Optional[Dict[str, Any]]:
+        self._up()
+        task = self.tasks[number]
+        return None if task["state"] == "dropped" else {"id": number, **{key: task[key] for key in ("title", "bot", "state", "result", "done_at")}}
+
+
 def daily(path, fake: FakeGitHub, clock: Optional[Clock] = None, *, on: Optional[List[str]] = None) -> DailyCheck:
     """A daily check over ``fake`` in a fresh database, watching ``on`` (every own project when it is ``None``)."""
 
     def tail(address: str) -> str:
         return fake.logs.get(int(address.split("/")[-2]), "")
 
-    check = DailyCheck(Store(path / "daily.db", clock=clock or Clock()), github=GitHub(fake, tail), zone="Europe/London")
+    clock = clock or Clock()
+    check = DailyCheck(Store(path / "daily.db", clock=clock), github=GitHub(fake, tail), board=FakeBoard(clock), zone="Europe/London")
     check.find_now()
     check.pick(on if on is not None else [row["repo"] for row in check.db.projects() if not row["fork"]], at="07:00", actor="owner")
     return check

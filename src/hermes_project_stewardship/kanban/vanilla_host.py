@@ -692,6 +692,27 @@ class ProjectKanbanHost:
                 raise HostError("transition_conflict", "canonical task transition is not supported")
             return self._full_record(conn, selected, kb.get_task(conn, task_id))
 
+    def ensure_board(self, slug: str, *, name: str, description: str = "") -> None:
+        """A board that belongs to no project. Does nothing when it is there."""
+        _, kanban_db, _ = self._modules()
+        with self._scope(slug):
+            if not kanban_db.board_exists(slug):
+                kanban_db.create_board(slug, name=name, description=description)
+
+    def last_words(self, task_id: str, *, board: str | None = None) -> str | None:
+        """What a bot said last about a task: its answer, or what it is stuck on.
+
+        Workers hand off in the summary of their run and leave the task's own result empty.
+        """
+        with self._kanban(board) as (kb, conn, _):
+            task = kb.get_task(conn, task_id)
+            return (task.result if task else None) or kb.latest_summary(conn, task_id)
+
+    def archive_task(self, task_id: str, *, board: str | None = None) -> bool:
+        """Take a task off its board; Hermes stops a bot that is working on it."""
+        with self._kanban(board) as (kb, conn, _):
+            return bool(kb.archive_task(conn, task_id))
+
     def block_task(self, task_id: str, *, board: str | None = None, **_kwargs: Any) -> dict[str, Any]:
         return self.transition_task(task_id, "blocked", board=board, **_kwargs)
 
