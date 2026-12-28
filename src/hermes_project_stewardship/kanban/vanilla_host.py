@@ -841,36 +841,54 @@ class ProjectKanbanHost:
         self, task_id: str, from_profile: str, to_profile: str,
         guard: dict[str, Any], *, board: str | None = None,
     ) -> dict[str, Any]:
-        """Check the transfer guards, then assign through core's assign_task.
+        """Assign the task only while it is still what the guard allows: one transaction, one write.
 
-        Core's assign_task records the `assigned` event, resets the failure
-        streak and refuses a task a worker is running; it opens its own write
-        transaction, so the guards are read just before it rather than inside
-        one transaction with it (catalog review, PR #136752).
+        The guards are read and the write is made inside the same ``BEGIN IMMEDIATE``, and the UPDATE's own
+        WHERE clause carries the conditions (who holds it, its status, no claim, the revision the caller
+        saw). SQLite refuses another writer while this transaction is open, and a change that landed before
+        it is caught by the WHERE clause -- so nothing can slip between the check and the write.
+
+        Core's ``assign_task`` opens its own transaction and refuses to nest, so the write it makes is made
+        here: the same ``assigned`` event is recorded through core's own writer and the same observer is
+        told after the commit. A Hermes whose board does not offer those is refused rather than guessed at.
         """
         with self._kanban(board) as (kb, conn, selected):
-            task = kb.get_task(conn, task_id)
-            if task is None:
-                raise HostError("task_not_found", "canonical task was not found")
-            record = self._task_record(task)
-            if record.get("task_kind") == "epic":
-                raise HostError("write_conflict", "epic_assignment_unsupported")
-            if str(record.get("assignee") or "") != str(guard.get("expect_assignee") or from_profile):
-                raise HostError("write_conflict", "assignee_changed")
-            if str(record.get("status") or "") not in set(guard.get("eligible_statuses") or ()):
-                raise HostError("write_conflict", "claimed_or_running")
-            if guard.get("claim_lock_absent") and (
-                record.get("claim_lock") or record.get("current_run_id")
-            ):
-                raise HostError("write_conflict", "claimed_or_running")
-            if int(record["revision"]) != int(guard.get("expected_revision", -1)):
-                raise HostError("write_conflict", "revision_changed")
-            try:
-                assigned = kb.assign_task(conn, task_id, to_profile)
-            except RuntimeError:
-                raise HostError("write_conflict", "claimed_or_running") from None
-            if not assigned:
-                raise HostError("task_not_found", "canonical task was not found")
+            append_event = getattr(kb, "_append_event", None)
+            notify = getattr(kb, "notify_task_updated", None)
+            if append_event is None or notify is None:
+                raise HostError("write_conflict", "assign_guard_unsupported")
+            canonical = getattr(kb, "_canonical_assignee", None)
+            with kb.write_txn(conn):
+                task = kb.get_task(conn, task_id)
+                if task is None:
+                    raise HostError("task_not_found", "canonical task was not found")
+                record = self._task_record(task)
+                if record.get("task_kind") == "epic":
+                    raise HostError("write_conflict", "epic_assignment_unsupported")
+                holder = str(record.get("assignee") or "")
+                status = str(record.get("status") or "")
+                if holder != str(guard.get("expect_assignee") or from_profile):
+                    raise HostError("write_conflict", "assignee_changed")
+                if status not in set(guard.get("eligible_statuses") or ()):
+                    raise HostError("write_conflict", "claimed_or_running")
+                if guard.get("claim_lock_absent") and (
+                    record.get("claim_lock") or record.get("current_run_id")
+                ):
+                    raise HostError("write_conflict", "claimed_or_running")
+                if int(record["revision"]) != int(guard.get("expected_revision", -1)):
+                    raise HostError("write_conflict", "revision_changed")
+                profile = canonical(to_profile) if canonical else to_profile
+                changed = conn.execute(
+                    "UPDATE tasks SET assignee = ?, consecutive_failures = 0, last_failure_error = NULL "
+                    "WHERE id = ? AND COALESCE(assignee, '') = ? AND status = ? "
+                    "AND COALESCE(claim_lock, '') = '' AND COALESCE(current_run_id, '') = ''",
+                    (profile, task_id, holder, status),
+                ).rowcount
+                if changed != 1:
+                    # The row is not the one the guard was read for: leave it exactly as it is now.
+                    raise HostError("write_conflict", "revision_changed")
+                append_event(conn, task_id, "assigned", {"assignee": profile, "from": record.get("assignee")})
+            notify(conn, task_id, ("assignee",))
             return self._full_record(conn, selected, kb.get_task(conn, task_id))
 
     def link_tasks(self, parent_id: str, child_id: str, *, board: str | None = None) -> dict[str, Any]:

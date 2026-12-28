@@ -271,6 +271,55 @@ def test_each_move_lands_in_a_board_column(real_host):
     }
 
 
+def test_a_competing_writer_cannot_get_between_the_guard_and_the_write(real_host, monkeypatch):
+    """The reviewer's second race, through the real host: a second writer tries to change who holds the card
+    at the very moment the guard is read. The guard and the write are one transaction, so the other writer
+    is refused by the database and the card is left as the guard saw it."""
+    import sqlite3
+
+    world, pid = real_host
+    ref = new_item(world, pid, "Raced at the write")["ref"]
+    world.work.assign_item(pid, ref, "gone", actor=HUMAN)
+    host = world.adapter.host
+    board = world.adapter.project_board(pid)
+    record = world.adapter.get_work(pid, "task", ref)
+    from hermes_project_stewardship.persistence.transfer import TransferEligibility
+    guard = {"expect_assignee": "gone", "eligible_statuses": sorted(TransferEligibility.ELIGIBLE_STATUSES),
+             "claim_lock_absent": True, "expected_revision": int(record["revision"])}
+    refused = []
+    armed = {"once": True}
+
+    with host._kanban(board) as (kb, conn, _):
+        real_get = kb.get_task
+        db_file = conn.execute("PRAGMA database_list").fetchone()[2]
+
+        def get_task_then_compete(connection, task_id, *args, **kwargs):
+            row = real_get(connection, task_id, *args, **kwargs)
+            if armed["once"]:  # only while the guard is being read, not on the read-back after the commit
+                armed["once"] = False
+                other = sqlite3.connect(db_file, timeout=0.05)
+                try:
+                    other.execute("UPDATE tasks SET assignee = 'third' WHERE id = ?", (task_id,))
+                    other.commit()
+                except sqlite3.OperationalError as error:  # the write this transaction is holding
+                    refused.append(str(error))
+                finally:
+                    other.close()
+            return row
+
+        monkeypatch.setattr(kb, "get_task", get_task_then_compete)
+        try:
+            assigned = host.assign_task_if_unchanged(ref, "gone", "new", guard, board=board)
+        finally:
+            monkeypatch.setattr(kb, "get_task", real_get)
+    assert refused and "locked" in refused[0].lower(), "the second writer could not write inside the transaction"
+    assert assigned["assignee"] == "new", (assigned.get("assignee"), refused)
+    assert world.adapter.get_work(pid, "task", ref)["assignee"] == "new"
+    events = world.adapter.host.get_task_events(ref, board=board)
+    assert any(e["kind"] == "assigned" and e["payload"].get("from") == "gone" for e in events), \
+        "core's own assigned event is recorded, as it is for a plain assign"
+
+
 def test_a_take_back_through_the_real_adapter_leaves_a_newer_holder_alone(real_host, monkeypatch):
     """The reviewer's race, through the real adapter: somebody else takes the card between the
     snapshot and the take-back. The conditional take-back must conflict, never overwrite."""
