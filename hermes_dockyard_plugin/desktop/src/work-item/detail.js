@@ -268,11 +268,12 @@ export function WorkItemDetail({ item, projectId, profiles, initiatives = [], on
   const clearDue = () => { if (!busy && draft?.due) setDraft({ ...draft, due: '' }) }
   const clearAssignee = () => { if (!busy && draft?.assignee) setDraft({ ...draft, assignee: '' }) }
   // Giving a waiting item to a bot starts it, so say that before Save. Only promise it
-  // for a profile the backend would dispatch to (available and assignable, same check as assign).
+  // for a profile the backend would dispatch to (available and assignable, same check as assign;
+  // a profile the backend did not say is eligible gets no promise).
   const chosenBot = item?.starts_when_given && draft?.assignee !== (baseline?.assignee ?? '')
     ? (profiles ?? []).find((profile) => (profile.slug || profile.id || profile.name) === draft?.assignee)
     : null
-  const newBot = chosenBot && chosenBot.available !== false && chosenBot.assignable !== false ? draft.assignee : ''
+  const newBot = chosenBot && chosenBot.available !== false && chosenBot.assignable === true ? draft.assignee : ''
   const starter = newBot && (chosenBot.display_name || newBot)
   return jsx('section', {
     className: 'dockyard-modal-layer',

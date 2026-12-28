@@ -33,12 +33,12 @@ const POPULATED = {
   DISCOVER: {
     projects: [{ id: 'p_demo', slug: 'demo-project', name: 'Demo Project', board_slug: 'demo-project', repo_path: '/srv/demo' }],
     profiles: [
-      { name: 'default', is_default: true, available: true, selectable: true, host_capabilities: ['lead', 'member'] },
-      { name: 'octacon', is_default: false, available: true, selectable: true, host_capabilities: ['lead', 'member'] },
-      { name: 'quan', is_default: false, available: true, selectable: true, host_capabilities: ['member'] },
-      { name: 'octacon-bot', is_default: false, available: true, selectable: true, host_capabilities: ['lead', 'member'] },
-      { name: 'quan-bot', is_default: false, available: true, selectable: true, host_capabilities: ['member'] },
-      { name: 'retired', is_default: false, available: false, selectable: false, historical_reference: true, project_ids: ['demo-project'], host_capabilities: [] },
+      { name: 'default', is_default: true, available: true, selectable: true, assignable: true, host_capabilities: ['lead', 'member'] },
+      { name: 'octacon', is_default: false, available: true, selectable: true, assignable: true, host_capabilities: ['lead', 'member'] },
+      { name: 'quan', is_default: false, available: true, selectable: true, assignable: true, host_capabilities: ['member'] },
+      { name: 'octacon-bot', is_default: false, available: true, selectable: true, assignable: true, host_capabilities: ['lead', 'member'] },
+      { name: 'quan-bot', is_default: false, available: true, selectable: true, assignable: true, host_capabilities: ['member'] },
+      { name: 'retired', is_default: false, available: false, selectable: false, assignable: false, historical_reference: true, project_ids: ['demo-project'], host_capabilities: [] },
     ],
   },
   PREFLIGHT: {
@@ -213,9 +213,9 @@ const POPULATED = {
   },
   bots: {
     bots: [
-      { id: 'octacon-bot', name: 'Octacon', status: 'busy', current_item: 'HDY-12', capabilities: ['build'] },
-      { id: 'quan-bot', name: 'Quan', status: 'idle', current_item: null, capabilities: ['verification'] },
-      { id: 'wesker-bot', name: 'Wesker', status: 'idle', current_item: null, capabilities: ['operations'] },
+      { id: 'octacon-bot', name: 'Octacon', status: 'busy', current_item: 'HDY-12', capabilities: ['build'], assignable: true },
+      { id: 'quan-bot', name: 'Quan', status: 'idle', current_item: null, capabilities: ['verification'], assignable: true },
+      { id: 'wesker-bot', name: 'Wesker', status: 'idle', current_item: null, capabilities: ['operations'], assignable: true },
     ],
   },
   botSessions: {
@@ -291,7 +291,7 @@ function createDeferred() {
   return { promise, resolve, reject };
 }
 
-async function createRuntime({ mode = 'populated', failOnce = false, failMutationPath = null, objectivePayload = null, preflightTokens = null, discover = null } = {}) {
+async function createRuntime({ mode = 'populated', failOnce = false, failMutationPath = null, objectivePayload = null, preflightTokens = null, discover = null, bots = null, workItems = null } = {}) {
   const virtualConsole = new VirtualConsole();
   const jsdomMessages = [];
   virtualConsole.on('jsdomError', (error) => jsdomMessages.push(error.message));
@@ -321,6 +321,8 @@ async function createRuntime({ mode = 'populated', failOnce = false, failMutatio
   const archivedPrior = new Map()
   if (objectivePayload) data.objectives['payments-relaunch'] = objectivePayload;
   if (discover) data.DISCOVER = clone(discover);
+  if (bots) data.bots = clone(bots);
+  if (workItems) data.workItems = clone(workItems);
   const deferred = mode === 'loading' ? createDeferred() : null;
   let shouldFail = failOnce;
 
@@ -490,7 +492,15 @@ async function createRuntime({ mode = 'populated', failOnce = false, failMutatio
       const ref = decodeURIComponent(assignWork[2]);
       const item = data.workItems[projectId]?.work_items.find((candidate) => candidate.ref === ref);
       if (item) item.assignee = init.body?.assignee_id ?? null;
-      return clone(item ?? { ref, assignee: init.body?.assignee_id ?? null });
+      // A real host answers with the word it moved the card to: ready when a bot starts
+      // on it, todo when it waits its turn behind an open item.
+      const answer = clone(item ?? { ref, assignee: init.body?.assignee_id ?? null });
+      if (!('canonical_status' in answer)) {
+        answer.canonical_status = init.body?.assignee_id
+          ? (answer.status === 'todo' ? 'todo' : 'ready')
+          : (item?.status ?? 'backlog');
+      }
+      return answer;
     }
     const saveView = path.match(/^\/projects\/([^/]+)\/views$/);
     if (method === 'PUT' && saveView) {
@@ -1687,6 +1697,76 @@ async function testBacklogCreateFormValidationAndReadback() {
   await runtime.dispose();
 }
 
+async function testStartPromiseOnlyForExplicitlyAssignableBots() {
+  // Only a bot the backend says it dispatches gets a start promise; a missing field is not permission.
+  const discover = clone(POPULATED.DISCOVER);
+  for (const profile of discover.profiles) {
+    if (profile.name === 'quan') profile.assignable = false;
+    if (profile.name === 'default') delete profile.assignable;
+  }
+  const bots = clone(POPULATED.bots);
+  bots.bots.find((bot) => bot.id === 'quan-bot').assignable = false;
+  delete bots.bots.find((bot) => bot.id === 'wesker-bot').assignable;
+  const workItems = clone(POPULATED.workItems);
+  workItems['payments-relaunch'].work_items.find((item) => item.ref === 'HDY-13').starts_when_given = true;
+  workItems['payments-relaunch'].work_items.find((item) => item.ref === 'HDY-13').assignee = null;
+
+  const runtime = await createRuntime({ discover, bots, workItems });
+  await runtime.mount();
+  await runtime.pickProject('payments-relaunch');
+  await runtime.click('[data-tab="backlog"]', 80);
+  const doc = runtime.dom.window.document;
+
+  // Create form.
+  await runtime.click('[data-action="open-create-backlog-item"]');
+  await runtime.setValue('[data-create-field="title"]', 'Given to a bot');
+  await runtime.setValue('[data-create-field="assignee"]', 'quan-bot');
+  assert(!doc.querySelector('[data-create-help="starts"]'), 'a bot the backend says cannot start was promised a start');
+  await runtime.setValue('[data-create-field="assignee"]', 'wesker-bot');
+  assert(!doc.querySelector('[data-create-help="starts"]'), 'a bot with no eligibility field was promised a start');
+  await runtime.setValue('[data-create-field="assignee"]', 'octacon-bot');
+  assert.match(doc.querySelector('[data-create-help="starts"]')?.textContent ?? '', / starts on it as soon as you create it\.$/);
+  await runtime.click('[data-action="close-create-backlog-item"]');
+
+  // The drawer.
+  await runtime.click('[data-menu-ref="HDY-13"]');
+  await runtime.click('[data-menu-action="details"]', 80);
+  const drawer = doc.querySelector('[data-work-item-detail="HDY-13"]');
+  assert(drawer, 'the task details drawer did not open');
+  await runtime.setValue('select[aria-label="Assignee"]', 'quan');
+  assert(!doc.querySelector('[data-starter]'), 'a profile the backend says cannot start was promised a start');
+  await runtime.setValue('select[aria-label="Assignee"]', 'default');
+  assert(!doc.querySelector('[data-starter]'), 'a profile with no eligibility field was promised a start');
+  await runtime.setValue('select[aria-label="Assignee"]', 'octacon');
+  assert.match(doc.querySelector('[data-starter]')?.textContent ?? '', / starts on it as soon as you save\.$/);
+  await runtime.dispose();
+}
+
+async function testAssignToastSaysReadyNowOrWaitingItsTurn() {
+  // The host's own word reaches the toast: ready now, or waiting behind what blocks it.
+  const workItems = clone(POPULATED.workItems);
+  const list = workItems['payments-relaunch'].work_items;
+  const now = list.find((item) => item.ref === 'HDY-13');
+  Object.assign(now, { assignee: null, starts_when_given: true, status: 'backlog' });
+  const waiting = list.find((item) => item.ref === 'HDY-12');
+  Object.assign(waiting, { assignee: null, starts_when_given: true, status: 'todo' });
+
+  const runtime = await createRuntime({ workItems });
+  await runtime.mount();
+  await runtime.pickProject('payments-relaunch');
+  await runtime.click('[data-tab="backlog"]', 80);
+  const doc = runtime.dom.window.document;
+
+  await runtime.click('[data-backlog-item="HDY-13"] [data-cell="assignee"]');
+  await runtime.setValue('[data-cell-input="assignee"]', 'octacon-bot', 120);
+  assert.match(doc.querySelector('[data-toast-region]')?.textContent ?? '', /starts on .*now\./, 'a ready item did not say it starts now');
+
+  await runtime.click('[data-backlog-item="HDY-12"] [data-cell="assignee"]');
+  await runtime.setValue('[data-cell-input="assignee"]', 'octacon-bot', 120);
+  assert.match(doc.querySelector('[data-toast-region]')?.textContent ?? '', /when what blocks it is done\./, 'a waiting item did not say it waits its turn');
+  await runtime.dispose();
+}
+
 async function testBacklogBulkReassignment() {
   const runtime = await createRuntime();
   await runtime.mount();
@@ -2606,6 +2686,8 @@ const tests = [
   ['Phase 5 management journeys', testPhase5ManagementJourneys],
   ['backlog board and reason gate', testBacklogBoardAndReasonGate],
   ['backlog create form validation and readback', testBacklogCreateFormValidationAndReadback],
+  ['start promise only for explicitly assignable bots', testStartPromiseOnlyForExplicitlyAssignableBots],
+  ['assign toast says ready now or waiting its turn', testAssignToastSaysReadyNowOrWaitingItsTurn],
   ['backlog bulk reassignment and durable audit', testBacklogBulkReassignment],
   ['bot teams screen', testBotTeamsScreen],
   ['initiative loop screen', testInitiativeLoopScreen],
