@@ -195,6 +195,9 @@ def test_bug2_all_proposing_constructions_wired():
         "src/hermes_project_stewardship/persistence/canvas_plan_document.py",
         # the daily check's own alerts: reads the notification settings only
         "src/hermes_project_stewardship/daily/service.py",
+        # the bulk transfer reads which project it moves work on only; never
+        # proposes or decides
+        "src/hermes_project_stewardship/persistence/transfer.py",
     }
     offenders = []
     for py in root.rglob("*.py"):
