@@ -1,0 +1,117 @@
+"""The daily check's routes. In their own module, like the Roadmap's, so ``api/server.py`` carries one call.
+
+Reads need no permission, like every other GET. Every write needs the one that archiving a project needs: it changes
+what the app watches and shows, never a project's own work.
+"""
+from __future__ import annotations
+
+from typing import Any, Callable, Dict, List, Literal, Optional
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+
+from .service import DailyCheck, DailyCheckError, NotThere
+from .view import View
+
+WRITE_CAPABILITY = "project_archive"
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class StartRequest(_Strict):
+    projects: List[str] = Field(min_length=1, max_length=500)
+    time: str = "07:00"
+
+
+class SettingsRequest(_Strict):
+    on: Optional[bool] = None
+    time: Optional[str] = None
+    wait_days: Optional[int] = None
+    follow_new: Optional[bool] = None
+    checks: Optional[Dict[str, bool]] = None
+
+
+class ProjectRequest(_Strict):
+    watched: bool
+
+
+class AsideRequest(_Strict):
+    how: Literal["quiet", "week", "never"]
+
+
+def install(router: APIRouter, check: DailyCheck, *, authority: Callable[[str], str], on_change: Callable[[], None] = lambda: None) -> None:
+    """Register the routes. ``on_change`` runs after the check was switched on, so the caller can start its timer."""
+    view = View(check)
+
+    def answered(call: Callable[[], Any]) -> Any:
+        try:
+            return call()
+        except NotThere as exc:
+            raise HTTPException(404, str(exc)) from None
+        except DailyCheckError as exc:
+            raise HTTPException(422, str(exc)) from None
+
+    def may_write() -> bool:
+        try:
+            authority(WRITE_CAPABILITY)
+        except HTTPException:
+            return False
+        return True
+
+    @router.get("/daily-check")
+    def daily_check(day: Optional[str] = None, first: bool = False):
+        return {**answered(lambda: view.day(day, first=first)), "can_write": may_write()}
+
+    @router.get("/daily-check/projects")
+    def daily_projects():
+        return {**view.projects(), "can_write": may_write()}
+
+    @router.post("/daily-check/find")
+    def daily_find():
+        authority(WRITE_CAPABILITY)
+        return {"search": check.find()}
+
+    @router.post("/daily-check/start")
+    def daily_start(body: StartRequest):
+        actor = authority(WRITE_CAPABILITY)
+        started = answered(lambda: check.start(body.projects, at=body.time, actor=actor))
+        on_change()
+        return {"started": started}
+
+    @router.post("/daily-check/run")
+    def daily_run():
+        authority(WRITE_CAPABILITY)
+        if not check.settings()["on"]:
+            raise HTTPException(409, "the daily check is switched off")
+        return {"started": check.begin()}
+
+    @router.patch("/daily-check/settings")
+    def daily_settings(body: SettingsRequest):
+        actor = authority(WRITE_CAPABILITY)
+        settings = answered(lambda: check.change(body.model_dump(exclude_unset=True, exclude_none=True), actor=actor))
+        on_change()
+        return {"settings": settings}
+
+    @router.get("/daily-check/projects/{owner}/{name}")
+    def daily_project(owner: str, name: str):
+        return {**answered(lambda: view.project(f"{owner}/{name}")), "can_write": may_write()}
+
+    @router.put("/daily-check/projects/{owner}/{name}")
+    def daily_watch(owner: str, name: str, body: ProjectRequest):
+        actor = authority(WRITE_CAPABILITY)
+        answered(lambda: check.watch(f"{owner}/{name}", body.watched, actor=actor))
+        return view.project(f"{owner}/{name}")
+
+    @router.put("/daily-check/problems/{problem_id}/aside")
+    def daily_aside(problem_id: int, body: AsideRequest):
+        actor = authority(WRITE_CAPABILITY)
+        answered(lambda: check.aside(problem_id, body.how, actor=actor))
+        return {"aside": body.how}
+
+    @router.delete("/daily-check/problems/{problem_id}/aside")
+    def daily_bring_back(problem_id: int):
+        actor = authority(WRITE_CAPABILITY)
+        answered(lambda: check.bring_back(problem_id, actor=actor))
+        return {"aside": None}

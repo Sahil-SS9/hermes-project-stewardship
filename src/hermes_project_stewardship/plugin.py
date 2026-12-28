@@ -10,6 +10,7 @@ from typing import Any, Optional
 
 from .bot_context import project_memory_hook
 from .cycles.engine import CycleEngine, CycleRefused
+from .daily.timer import start_with_host
 from .domain.health import health_words
 from .persistence.service import ServiceError, StewardshipService
 from .persistence.store import Store
@@ -364,4 +365,7 @@ def register(runtime: Any) -> dict:
         pass
     else:
         registered["hooks"].append("pre_llm_call")
+
+    # The daily check keeps time in the processes of Hermes that keep running.
+    start_with_host(runtime)
     return registered

@@ -16,7 +16,7 @@ from typing import List
 # with a new version instead. Batch R2 owns v35. Batch E owns v36. Checks
 # round 1: project memory v38, chat links v39, Discord alerts v40. Archive
 # follow-up (11/10): v41. Batch L (delivery ladder): v42; waivers: v43.
-SCHEMA_VERSION = 43
+SCHEMA_VERSION = 44
 
 
 @dataclass(frozen=True)
@@ -2093,5 +2093,98 @@ MIGRATIONS.append(Migration(
     downgrade_sql="""
         DROP INDEX IF EXISTS idx_ladder_waivers_live;
         DROP TABLE IF EXISTS ladder_waivers;
+        """,
+))
+
+
+# v44 (owner decision 27/12/2026: the daily check). Once a day every GitHub
+# project the user watches is looked at, and the app speaks up only when
+# something changed. These tables stand on their own: a watched project is an
+# address on GitHub and need not be a Stewardship project. Settings live in
+# dockyard_app_settings under "daily_check".
+MIGRATIONS.append(Migration(
+    version=44,
+    name="daily check: watched GitHub projects, their problems, one row a day",
+    upgrade_sql="""
+        -- looked_json: the checks that the last look covered in a project.
+        CREATE TABLE IF NOT EXISTS daily_projects (
+            repo       TEXT PRIMARY KEY,
+            watched    INTEGER NOT NULL DEFAULT 0 CHECK (watched IN (0,1)),
+            info_json  TEXT NOT NULL DEFAULT '{}',
+            skip_json  TEXT NOT NULL DEFAULT '[]',
+            looked_json TEXT NOT NULL DEFAULT '[]',
+            added_at   TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        -- One row per problem, from the day it was first reported until the day
+        -- it closed. A problem that comes back is a new row. With returns=1 a
+        -- setting closed it and nobody has looked since, so it comes back with
+        -- that setting.
+        CREATE TABLE IF NOT EXISTS daily_problems (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            key           TEXT NOT NULL,
+            repo          TEXT,
+            kind          TEXT NOT NULL CHECK (kind IN ('build','reply','account','own')),
+            since         TEXT NOT NULL,
+            first_day     TEXT NOT NULL,
+            last_day      TEXT NOT NULL,
+            closed_day    TEXT,
+            closed_why    TEXT CHECK (closed_why IN ('passed','removed','setting')),
+            returns       INTEGER NOT NULL DEFAULT 0 CHECK (returns IN (0,1)),
+            facts_json    TEXT NOT NULL,
+            aside         TEXT CHECK (aside IN ('quiet','week','never')),
+            aside_until   TEXT,
+            aside_by      TEXT,
+            task_json     TEXT
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_daily_problems_open
+            ON daily_problems(key) WHERE closed_day IS NULL;
+        CREATE INDEX IF NOT EXISTS idx_daily_problems_days
+            ON daily_problems(first_day, closed_day);
+
+        -- What was known about a problem on the days that changed it, so that
+        -- an earlier day can be shown as it was then.
+        CREATE TABLE IF NOT EXISTS daily_facts (
+            problem_id INTEGER NOT NULL,
+            day        TEXT NOT NULL,
+            since      TEXT NOT NULL,
+            facts_json TEXT NOT NULL,
+            PRIMARY KEY (problem_id, day)
+        );
+
+        -- What was told again about a problem that is not new: its week aside is
+        -- over, or (with the text) its task is done and it is still wrong.
+        CREATE TABLE IF NOT EXISTS daily_told (
+            problem_id INTEGER NOT NULL,
+            day        TEXT NOT NULL,
+            text       TEXT,
+            PRIMARY KEY (problem_id, day)
+        );
+
+        -- state, started_at, finished_at and error_json are about the newest
+        -- attempt; done_at, projects and untested_json about the last one that
+        -- worked, which a later attempt never erases.
+        CREATE TABLE IF NOT EXISTS daily_runs (
+            day           TEXT PRIMARY KEY,
+            state         TEXT NOT NULL CHECK (state IN ('running','done','failed','looked_back')),
+            started_at    TEXT NOT NULL,
+            finished_at   TEXT,
+            done_at       TEXT,
+            projects      INTEGER NOT NULL DEFAULT 0,
+            progress_json TEXT NOT NULL DEFAULT '{}',
+            untested_json TEXT NOT NULL DEFAULT '[]',
+            error_json    TEXT
+        );
+        """,
+    downgrade_sql="""
+        DROP TABLE IF EXISTS daily_runs;
+        DROP TABLE IF EXISTS daily_told;
+        DROP TABLE IF EXISTS daily_facts;
+        DROP INDEX IF EXISTS idx_daily_problems_days;
+        DROP INDEX IF EXISTS idx_daily_problems_open;
+        DROP TABLE IF EXISTS daily_problems;
+        DROP TABLE IF EXISTS daily_projects;
+        DELETE FROM dockyard_app_settings WHERE key='daily_check';
         """,
 ))

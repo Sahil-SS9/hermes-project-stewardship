@@ -60,6 +60,8 @@ for _injected in ("HERMES_KANBAN_BOARD", "HERMES_KANBAN_DB", "HERMES_KANBAN_TASK
     os.environ.pop(_injected, None)
 os.environ["STEWARD_DB_PATH"] = str(_TEST_ROOT / "dockyard.db")
 os.environ["DOCKYARD_PLUGIN_DB"] = str(_TEST_ROOT / "dockyard.db")
+# No test starts the daily check's timer by accident; the ones about it build their own.
+os.environ["STEWARD_DAILY_TIMER"] = "0"
 
 
 def _isolate_cores_native_home() -> None:

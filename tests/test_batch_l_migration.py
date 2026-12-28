@@ -26,6 +26,8 @@ WAIVER_NAME = "ladder waivers: a person marks an item no longer required"
 NEW_TABLES = (
     "goal_tasks", "goal_checks", "goal_check_evaluations", "roadmap_unplaced",
     "ladder_waivers",
+    # Later lanes; an upgrade from before the ladder brings them too.
+    "daily_projects", "daily_problems", "daily_facts", "daily_told", "daily_runs",
 )
 NEW_INDEXES = (
     "idx_project_goals_objective",
@@ -167,10 +169,9 @@ def _seed_legacy(cx):
 def test_migration_is_registered_exactly_once_and_is_latest():
     versions = [m.version for m in migrations.MIGRATIONS if m.name == L_NAME]
     assert versions == [42]
-    # A waiver lane follows it; both must be the newest and registered once.
+    # The waiver lane follows it; both are registered once.
     waivers = [m.version for m in migrations.MIGRATIONS if m.name == WAIVER_NAME]
     assert waivers == [43]
-    assert migrations.SCHEMA_VERSION == 43
     assert migrations.SCHEMA_VERSION == max(m.version for m in migrations.MIGRATIONS)
 
 

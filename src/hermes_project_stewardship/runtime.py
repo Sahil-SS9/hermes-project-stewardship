@@ -120,6 +120,12 @@ def locate_shared_db() -> Path | None:
     return None
 
 
+def own_db_path() -> Path:
+    """This process's own database: an explicit path, else the active profile's. Opens and creates nothing."""
+    explicit = os.environ.get("STEWARD_DB_PATH") or os.environ.get("DOCKYARD_PLUGIN_DB")
+    return Path(explicit).expanduser().resolve() if explicit else _profile_db_path()
+
+
 def bot_db_path() -> Path | None:
     """The database Project Stewardship's bot tools should name, or ``None`` for the host default.
 

@@ -133,6 +133,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="mark the printed alerts as sent, so each goes to Discord once",
     )
 
+    daily = sub.add_parser("daily-check", help="one look at every GitHub project a day")
+    dsub = daily.add_subparsers(dest="action", required=True)
+    dst = dsub.add_parser("start", help="switch it on for the projects you worked on lately, and check them now")
+    dst.add_argument("--project", dest="projects", action="append", default=[], metavar="OWNER/NAME",
+                     help="check only these; without it every project of yours, copies of other people's left out")
+    dst.add_argument("--time", default="07:00", help="when to check every day (HH:MM)")
+    dsub.add_parser("run", help="check now")
+    dss = dsub.add_parser("status", help="what the last check said")
+    dss.add_argument("--json", action="store_true")
+    dsub.add_parser("stop", help="switch it off; nothing is deleted")
+
     content = sub.add_parser("content", help="managed project content (PM-0602)")
     csub = content.add_subparsers(dest="action", required=True)
     cr = csub.add_parser("remove", help="remove a managed file (destructive)")
@@ -446,6 +457,49 @@ def _roadmap_group(args, svc: StewardshipService, store: Store) -> int:
     return EXIT_ERROR
 
 
+def _daily_check(args, store: Store) -> int:
+    from ..daily.github import GitHubError
+    from ..daily.service import DailyCheck, DailyCheckError
+    from ..daily.view import View
+
+    check = DailyCheck(store)
+    try:
+        if args.action == "stop":
+            check.change({"on": False}, actor="cli-user")
+            print("The daily check is off. Nothing was deleted.")
+            return EXIT_OK
+        if args.action == "start":
+            check.find_now()
+            wanted = args.projects or [row["repo"] for row in check.db.projects() if not row["fork"]]
+            check.pick(wanted, at=args.time, actor="cli-user")
+            print(f"Checking {len(wanted)} project{'' if len(wanted) == 1 else 's'} every day at {args.time}. The first check looks back 60 days and takes a minute or two.")
+        elif args.action == "run" and not check.settings()["on"]:
+            print("The daily check is off. Switch it on with: stewardctl daily-check start", file=sys.stderr)
+            return EXIT_REFUSED
+        if args.action in ("start", "run") and not check.run():
+            print("A check is already on its way.", file=sys.stderr)
+            return EXIT_REFUSED
+    except (DailyCheckError, GitHubError) as error:
+        print(str(error), file=sys.stderr)
+        return EXIT_ERROR
+    page = View(check).day()
+    if getattr(args, "json", False):
+        print(json.dumps(page, sort_keys=True))
+        return EXIT_OK
+    if page["error"]:
+        print(f"Couldn't check today: {page['error']['message']}", file=sys.stderr)
+    if not page["looked"]:
+        print("Nothing has been checked yet." if page["on"] else "The daily check is off. Switch it on with: stewardctl daily-check start")
+        return EXIT_ERROR if page["error"] else EXIT_OK
+    print(page["headline"])
+    print(page["summary"])
+    for section in page["sections"]:
+        print(f"\n{section['name']}")
+        for item in section["items"]:
+            print(f"  {item['project']}: {item['short']}" + (f", {item['since']}" if item["since"] else ""))
+    return EXIT_ERROR if page["error"] else EXIT_OK
+
+
 def _dispatch(args, svc: StewardshipService, engine: CycleEngine, store: Store) -> int:
     g = args.group
     if g == "workflows":
@@ -459,6 +513,8 @@ def _dispatch(args, svc: StewardshipService, engine: CycleEngine, store: Store) 
         if text:
             print(text)
         return EXIT_OK
+    if g == "daily-check":
+        return _daily_check(args, store)
     if g == "export":
         manifest = export_store(store, args.output)
         print(json.dumps(manifest, sort_keys=True))

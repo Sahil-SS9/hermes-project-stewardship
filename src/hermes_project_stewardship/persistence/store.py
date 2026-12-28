@@ -127,6 +127,16 @@ class Store:
             self._registry.clear()
         self._local.conn = None
 
+    def close_thread(self) -> None:
+        """Close only the calling thread's connection, for a thread that is about to end."""
+        conn = getattr(self._local, "conn", None)
+        if conn is not None:
+            with self._reg_lock:
+                for key in [key for key, value in self._registry.items() if value is conn]:
+                    del self._registry[key]
+            conn.close()
+            self._local.conn = None
+
     @contextmanager
     def tx(self) -> Iterator[sqlite3.Connection]:
         """Immediate-mode transaction (write lock up front; no upgrade deadlock)."""
@@ -416,5 +426,11 @@ class Store:
                 cutoff = iso(now - timedelta(days=windows[table]))
                 cur = cx.execute(f"DELETE FROM {table} WHERE {col} < ?", (cutoff,))
                 out[table] = cur.rowcount
+            # The daily check keeps its days, and problems that closed, for a year.
+            for table, col in (("daily_runs", "day"), ("daily_problems", "closed_day")):
+                day = (now - timedelta(days=self.audit_retention_days)).date().isoformat()
+                out[table] = cx.execute(f"DELETE FROM {table} WHERE {col} < ?", (day,)).rowcount
+            for table in ("daily_facts", "daily_told"):
+                cx.execute(f"DELETE FROM {table} WHERE problem_id NOT IN (SELECT id FROM daily_problems)")
         out["processed_triggers"] = self.trigger_prune()
         return out

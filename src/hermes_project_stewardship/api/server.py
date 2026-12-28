@@ -3810,6 +3810,20 @@ def create_app(
         work_error=_raise_work_error)
     # --- end project memory
 
+    # --- The daily check (see daily/routes.py)
+    from ..daily.routes import install as _install_daily_routes
+    from ..daily.service import DailyCheck
+    from ..daily.timer import keep_time, keep_time_when_on
+
+    daily_check = DailyCheck(store, zone=notification_engine.zone_name)
+    app.state.daily_check = daily_check
+    _install_daily_routes(
+        router, daily_check, authority=_membership_authority,
+        # This process runs as long as the app does, so it may keep the time.
+        on_change=lambda: keep_time(daily_check) if daily_check.settings()["on"] else None)
+    keep_time_when_on(store.db_path, lambda: daily_check)  # it is on already, or the terminal switches it on later
+    # --- end the daily check
+
     app.include_router(router)
 
     @app.exception_handler(HTTPException)
