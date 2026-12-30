@@ -424,4 +424,3 @@ def _plain(markdown: str, limit: int = 420) -> str:
     text = re.sub(r"\*{1,3}(?=\S)|(?<=\S)\*{1,3}|`+", "", text)
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
     return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0].rstrip() + "…"
-

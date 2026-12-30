@@ -840,7 +840,7 @@ def create_app(
 
     app = FastAPI(
         title="Hermes Project Stewardship RPC",
-        version="0.5.9",
+        version="0.6.0",
         description=(
             "Durable project ownership for Hermes agent fleets. One canonical "
             "backend serving CLI, TUI, Desktop and messaging gateways. "
@@ -3303,7 +3303,7 @@ def create_app(
         """The request's own key, or one made from what it asks for.
 
         Sent again unchanged, a request then still counts once, and a corrected
-        one goes through after an attempt that failed. Up to 0.5.9 the made-up
+        one goes through after an attempt that failed. Before 0.6.0 the made-up
         key was the project's, so one failed attempt blocked every corrected
         request for good. An attempt it left unfinished keeps that key.
         """

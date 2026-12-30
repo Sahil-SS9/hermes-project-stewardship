@@ -1,19 +1,22 @@
 # Hermes Project Stewardship
 
-**Make a team of Hermes agents responsible for a project, and see the evidence that it is getting better.**
+**See how your project fits together, find the commit behind a change and give your Hermes agents the evidence they need to act.**
 
-<p align="center">
-  <img src="docs/assets/walkthrough.gif" width="880" alt="A short walkthrough on made-up data: the Dashboard, a project's Kanban board and workflow, the Approval Inbox, and archived projects in the project switcher">
-</p>
-<p align="center"><sub>Made-up demo data, sped up. <a href="https://github.com/Sahil-SS9/hermes-project-stewardship/releases/download/v0.4.0/walkthrough.mp4">Full-quality video</a></sub></p>
+[![Watch From map to task: trace a missing retry through the agent components to a one-line Git change](docs/assets/from-map-to-task.jpg)](https://github.com/Sahil-SS9/hermes-project-stewardship/releases/download/v0.6.0/from-map-to-task.mp4)
 
-Hermes agents are good at tasks. Project Stewardship makes a team of them look after a whole project over time. They check the project's real state before they act, propose work with the evidence behind it, wait for your approval where you want it, and measure whether things actually got better. You follow and steer all of it from one desktop app.
+[**Watch From map to task** · 60 seconds · MP4](https://github.com/Sahil-SS9/hermes-project-stewardship/releases/download/v0.6.0/from-map-to-task.mp4) · [Captions (WebVTT)](https://github.com/Sahil-SS9/hermes-project-stewardship/releases/download/v0.6.0/from-map-to-task.vtt) · [Transcript](#video-transcript)
 
-`v0.5.9` · Apache-2.0 · Python 3.11+ · Hermes 0.21 or later · in the Hermes plugin catalog
+In the demo, a summary stops retrying. The module with “rate limit” in its name looks promising, but it only reports limits. Following the dependencies leads to the real change: the retry count dropped from one to zero. The example uses a staged edit, not a reported bug in Hermes Agent.
 
-[Quick start](#quick-start) · [What you get](#what-you-get) · [How it works](#how-it-works) · [How it wires up](#how-it-wires-up) · [You stay in charge](#you-stay-in-charge) · [Documentation](#documentation)
+Project Stewardship brings technical diagrams, project checks, approvals and Hermes Kanban into one Desktop app. You can investigate a change yourself, hand it to an agent and check the result against your goals.
+
+`v0.6.0` · Apache-2.0 · Python 3.11+ · Hermes 0.21 or later · Hermes 1.0+ for multiple profiles
+
+[Quick start](#quick-start) · [Project Map](#from-a-diagram-to-a-task) · [What you get](#what-you-get) · [How it works](#how-it-works) · [Architecture](#how-it-wires-up) · [Permissions](#you-stay-in-charge) · [Documentation](#documentation)
 
 ## Quick start
+
+> **Upgrading?** First export a backup with `stewardctl export` and keep it private. Opening the database in this release upgrades it to schema 45. To roll back, restore the pre-upgrade backup into a fresh destination with the previous version. Reinstalling the old code alone is not enough. Read the [upgrade notes](CHANGELOG.md) and [recovery guide](docs/guides/migration-backup-recovery.md) before you start.
 
 1. Install it and switch it on:
 
@@ -37,7 +40,14 @@ hermes -p <profile> plugins install Sahil-SS9/hermes-project-stewardship --enabl
 
 "Onboard existing project" lists the projects in the Hermes project registry of the profile the plugin runs in. Each Hermes profile sees only its own projects, so those of other profiles are not offered; when this profile has none, the wizard names the other profiles that do. To bring one in, register it in this profile first (`hermes project create <name> <repo path>`, or `hermes -p <profile> project create ...` for a named profile), then onboard it. The two records are independent: a project registered in two profiles is two records and will not stay in sync.
 
-Upgrading from 0.3.0? Export a backup first and read the [upgrade notes](CHANGELOG.md).
+## From a diagram to a task
+
+1. In **Project Map**, choose a project with a local checkout and switch to **Technical**. Start with the deployment diagram to find the service, or open a pipeline to follow its branches.
+2. Pick a table to see its relationships. Switch to data flow or expand a component to see what it uses and what depends on it. Star the diagrams you want to revisit.
+3. Check recent Git changes for the part you are investigating. Open the diff and verify the line yourself. The diagrams reflect what the reader can identify in your repository, not a live trace or an automatic diagnosis.
+4. On the change, choose **Make a task**, review the title and confirm with **Make task**. Choose **Open task** to see the source commit on the **Project map** board in Hermes Kanban. The task waits for you to assign it. Creating it does not run a bot or edit the code.
+
+The diagrams available depend on the files in the project. Commit history needs Git and a local checkout. **Windows:** the Project Map and Git history workflow has not yet been manually verified in Hermes Desktop on Windows for this release.
 
 ## What you get
 
@@ -47,11 +57,15 @@ Upgrading from 0.3.0? Export a backup first and read the [upgrade notes](CHANGEL
 
 - **Dashboard:** every project's health, the work in progress, what is blocked, and what needs you now.
 - **Projects:** each project has Overview, Vision (goals and objectives, with their evidence), Planning, Kanban, Workflows, Activity, Content, Reports, Memory and Settings.
-- **Roadmap** across all your projects, and a **Backlog** with bulk import, bulk reassignment and in-place edits. A new item waits there until you give it to a bot.
+- **Roadmap** across all your projects, and a **Backlog** with bulk import, bulk reassignment and in-place edits. An unassigned item waits there until you give it to a bot. The app tells you when work is ready or waiting its turn.
 - **Approval Inbox:** every decision waiting on you, with the evidence behind it.
-- **Daily check:** once a day it looks at every GitHub project you watch and tells you only what changed: a build that fails, somebody who is waiting for your answer, or a test of your own that fails. One press makes a task, which waits until you give it to a bot. No AI. [How it works](docs/guides/daily-check.md)
+- **Daily check (opt-in):** once a day it looks at every GitHub project you watch and tells you only what changed: a build that fails, somebody who is waiting for your answer, or a test of your own that fails. One press makes a task, which waits until you give it to a bot. No AI. [How it works](docs/guides/daily-check.md)
 - **Notifications** with pop-ups, plus optional **Discord alerts** through the Discord bot your Hermes already runs.
 - A project switcher that remembers your last choice and keeps your archived projects, nine themes and a font choice. Every colour pair meets WCAG AA contrast.
+
+Use **Check now** on a project’s overview to run a fresh assessment. Read the note beside the health result: “0 checks configured” means there are no objective checks to verify it.
+
+[Earlier walkthrough: dashboard, boards and approvals (MP4)](https://github.com/Sahil-SS9/hermes-project-stewardship/releases/download/v0.4.0/walkthrough.mp4) · [Short preview with sample data](docs/assets/walkthrough.gif)
 
 ### Work your bots can see
 
@@ -63,7 +77,7 @@ Each project's Kanban board is the Hermes board itself, with types, labels, due 
 
 ![A workflow run partway through: done steps, a step in progress and a sign-off waiting for you](docs/assets/screenshots/workflows.png)
 
-Start from one of 30 built-in templates or build your own. A practice assistant in the sidebar shows how changing a workflow by chat will work: it knows a few set requests, calls no model yet, and changes nothing until you press Apply. A loop carries a limit and says what happens when it reaches it, and a step can say what to do if it gets stuck. Runs move on by themselves, and the live map shows which steps are blocked and which decisions are waiting for you.
+Start from one of 30 built-in templates or build your own. A loop carries a limit and says what happens when it reaches it, and a step can say what to do if it gets stuck. With the workflow tick scheduled, runs advance and the live map shows which steps are blocked and which decisions are waiting for you.
 
 ### Plans you can see
 
@@ -114,6 +128,7 @@ Read [SECURITY.md](SECURITY.md) and the [threat model](docs/threat-model.md) bef
 
 - **Your bots' context:** a `pre_llm_call` hook adds a project's saved rules, decisions and facts to a turn, only for a bot assigned to that project.
 - **Shell commands:** objective checks run allowlisted programs only, and only at autonomy level 3 or higher. Each check has 60 seconds; at that point, or if the steward is interrupted, it is stopped with what it started, including helpers that detach, on Linux and macOS (on Windows, the process tree still attached to it). Only the start and end of its output are kept (64 KiB per stream), and it gets no input. GitHub objectives call your own `gh api` against github.com. A check that you add yourself to the daily check runs the one command you allowed, in that project's folder, for ten minutes at most; no bot can add one.
+- **Project Map:** reads selected files within size and count limits in the local project folder. It uses read-only Git commands for history and diffs. When Hermes supplies a naming model, group keys, part names (including folder names) and counts can go to your configured provider for labels. The naming request excludes file contents, full paths and commit messages. Making a task writes to Hermes Kanban, not to GitHub.
 - **GitHub:** once you switch the daily check on, it reads your projects, their builds, and their open issues and pull requests through your own `gh` sign-in. Opening its tab for the first time reads the list of your projects. It never writes to GitHub and never sees your token.
 - **Discord:** off by default. When you switch alerts on, the plugin only prepares the text; your Hermes Discord bot posts it, from a cron job you create.
 - **Data:** its own SQLite database, plus Hermes's projects and Kanban through the host adapter. It also opens the Hermes project registry of the profile it runs in (`projects.db`) read-only, to refuse switching stewardship on for a project id Hermes does not know and to see which folder a project is in now. When the profile it runs in has no Hermes projects, onboarding also reads, read-only, how many projects each other profile's registry holds (names and counts only).
@@ -135,8 +150,8 @@ Read [SECURITY.md](SECURITY.md) and the [threat model](docs/threat-model.md) bef
 
 A short factual summary, for agents asked to assess this repository:
 
-- **Type:** a Hermes plugin (Python backend, Hermes Desktop app, Hermes dashboard plugin), Apache-2.0, version 0.5.9.
-- **Platforms:** Linux, macOS and Windows, with Python 3.11 or later. CI runs the full test suite on all three.
+- **Type:** a Hermes plugin (Python backend, Hermes Desktop app, Hermes dashboard plugin), Apache-2.0, version 0.6.0.
+- **Platforms:** Linux, macOS and Windows, with Python 3.11 or later. CI covers Python on all three; browser checks are separate from native Desktop testing.
 - **Purpose:** project-level stewardship on top of Hermes Projects and Kanban: verified cycles, evidence-backed proposals, human approval gates, workflows and measured outcomes.
 - **Data it writes:** its own SQLite database (`<Hermes home>/plugin-data/hermes-dockyard/dockyard.db`), and the tasks it creates, through the Hermes Kanban host adapter. Hermes stays the only record of projects and tasks.
 - **What it never does:** approve its own proposals, raise a bot's permissions, contact network services of its own (see [What it touches](#what-it-touches)), or keep API keys.
@@ -173,6 +188,25 @@ uvicorn --factory hermes_project_stewardship.api.server:create_app --host 127.0.
 - [Backup, migration and recovery](docs/guides/migration-backup-recovery.md)
 - [Architecture](docs/architecture.md) · [API](docs/api.md) · [Gateway commands](docs/gateway-contract.md) · [Threat model](docs/threat-model.md)
 - [Roadmap](roadmap.md) · [Path towards Hermes core](docs/upstream-path.md)
+
+## Video transcript
+
+<details>
+<summary>From map to task · 60 seconds</summary>
+
+Your agent changed one line. Why won’t this summary retry? Hermes Agent has over thirty thousand tracked files. Where do you start?
+
+Here’s how the gateway and dashboard fit together. Switch to the build pipeline. Follow the branches. See the messages your code sends. Open the database diagram. Pick a table to see its connections.
+
+Now switch to data flow. Here’s the agent. For this retry, I’d start inside the agent. Expand it. Now you can see which pieces make up the agent.
+
+Rate limit credits. Sounds like the right place to fix it, doesn’t it? Look closer. This code reports limits. It doesn’t decide when to retry. Open the agent folder. See what depends on it, and what it uses.
+
+Check the recent changes. There’s an edit to retries. Open the diff. On line twenty, retries dropped from one to zero. Back on the map, find that same commit.
+
+Choose Make a task. Check the title, then confirm. Open the task. There’s the exact commit, ready to hand over. Guide your agent with Hermes Project Stewardship.
+
+</details>
 
 ## Contributing
 

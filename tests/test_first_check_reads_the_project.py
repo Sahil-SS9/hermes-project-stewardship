@@ -119,8 +119,8 @@ def hosted(tmp_path):
 
 
 def onboarded_at(client, move, repo):
-    """Set the project up in ``repo``. A second time is refused now, but up to
-    0.5.9 it went through without Hermes, so a database can hold both records."""
+    """Set the project up in ``repo``. A second time is refused now, but before
+    0.6.0 it went through without Hermes, so a database can hold both records."""
     move(repo)
     store = client.app.state.svc.store
     with store.tx() as cx:

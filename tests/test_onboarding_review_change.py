@@ -382,7 +382,7 @@ def test_without_a_key_the_same_request_counts_once_and_another_does_not_overwri
 
 
 def test_without_a_key_an_attempt_from_an_earlier_version_is_continued(harness):
-    """Up to 0.5.9 it was stored under the project's one key."""
+    """Before 0.6.0 it was stored under the project's one key."""
     client, store, adapter, repo = harness
     assert _operations(store) == {"dockyard-onboard:accountability-app": "incomplete"}
 

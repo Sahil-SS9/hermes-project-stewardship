@@ -6,7 +6,20 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-30
+
+### Security
+- A project's webhook secret is no longer shown. Reading the settings always
+  masked it, but reports, `steward_status` and the answers to saving settings,
+  pause, resume, freeze, archive and restore returned it as stored. A report
+  saved by an earlier version hides it when you open it. A backup or
+  `stewardctl export` still holds it. If you set `webhook_secret`, change it if
+  a report was shared or a bot read that project's status. Reports leave out the
+  project's folder too.
+
 ### Added
+- **Project Map** in Hermes Desktop. Explore the parts of a local project and their dependencies. Switch between technical diagrams for deployment, build pipelines, messages, database tables and data flow where the repository provides evidence. Save favourite views or rename them.
+- Inspect recent Git changes, open a diff and make a task from a commit. The task keeps the commit reference on the **Project map** board and waits for assignment. [Watch the one-minute example](https://github.com/Sahil-SS9/hermes-project-stewardship/releases/download/v0.6.0/from-map-to-task.mp4).
 - Daily check: once a day the app looks at every GitHub project you watch and tells
   you only what changed. It finds a build that fails on the main branch, somebody
   who has waited three days for your answer, and a test of your own that fails.
@@ -19,16 +32,14 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 - Bots in every Hermes profile can use the plugin. Hermes 1.0 lifted the limit of
   one profile per install, as long as every profile has the same version. The
   README says how to install it in a second profile and how to update it then.
+- **Check now**, on a project's overview: a press runs a real check of the
+  repository and the objectives, updates the project's health, and says why when
+  it is not healthy. A project gets six checks in 24 hours, shared with those
+  that bots, chats and webhooks start. It replaces "Run first assessment", which worked once per
+  project and then answered "Not passed" on every later press.
 
 ### Changed
-- Nothing in the Backlog starts by itself any more. A new item, an epic and a
-  workflow step wait: an item until you give it to a bot, a step until its turn
-  comes. With Hermes's default settings its AI used to rewrite and start all of
-  them within about a minute, also items nobody had given to a bot and steps that
-  should have asked you first. Giving an item to a bot starts it right away, and
-  the app says so before you save. So do making an item for a bot and approving an
-  initiative for one. Hermes's own board shows a waiting card under Blocked,
-  unless your Hermes has a Backlog there.
+- Unassigned Backlog items wait for a person. Workflow steps wait for their turn. Previously, the default Hermes settings could rewrite and start both. When you give work to an eligible bot, the app reports whether it is ready or waiting. A failed transfer or rollback is reported rather than silently treated as a successful handover. Waiting cards appear under Blocked on hosts without a Backlog column.
 - A healthy project without objectives now says "0 checks configured, health not
   verified" next to "Healthy": in the app, the activity feed, chat, the command
   line, notices and what a bot reads. It used to look the same as a project whose
@@ -55,8 +66,16 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   is checked, and a step's limits. None of these was ever saved.
 - Importing an n8n workflow or a GitHub Actions file no longer says an AI
   drafted the steps. Plain code reads their names and order from the file.
+- Python 3.11 is now the minimum. Hermes itself needs 3.11, and Python 3.10
+  went out of support in October 2026 with no patched release of a library the
+  dependency audit relies on. The audit now runs without exceptions on every
+  supported version. Nothing changes if you run the plugin inside Hermes.
+- A project's settings now name the folder its checks read, under `repository`.
+  `repo_path` in the verification policy is there only if you set it, so sending
+  back the settings you read never ties a project to a folder it has left.
 
 ### Fixed
+- A single saved Components diagram now fits its thumbnail without losing its labels or connections.
 - The form for a new Backlog item names no creator any more. It gave everybody the
   same name.
 - A workflow you open just after the Workflows screen appears no longer stays
@@ -86,26 +105,6 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   Stewardship runs in a named profile. It looked in that profile's old list.
 - Creating a card that is already done works on Hermes 1.1. Hermes refused it for
   want of evidence, and an open card stayed behind. Nothing in the app does this.
-
-## [0.5.9] - 2026-12-25
-
-### Security
-- A project's webhook secret is no longer shown. Reading the settings always
-  masked it, but reports, `steward_status` and the answers to saving settings,
-  pause, resume, freeze, archive and restore returned it as stored. A report
-  saved by an earlier version hides it when you open it. A backup or
-  `stewardctl export` still holds it. If you set `webhook_secret`, change it if
-  a report was shared or a bot read that project's status. Reports leave out the
-  project's folder too.
-
-### Added
-- **Check now**, on a project's overview: a press runs a real check of the
-  repository and the objectives, updates the project's health, and says why when
-  it is not healthy. A project gets six checks in 24 hours, shared with those
-  that bots, chats and webhooks start. It replaces "Run first assessment", which worked once per
-  project and then answered "Not passed" on every later press.
-
-### Fixed
 - The first check now reads the project. Onboarding confirmed the repository
   path but the checks never saw it, so "Run first assessment" read nothing and
   answered "passed, healthy" whatever was in the repository. Checks now read the
@@ -143,16 +142,10 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   project or accepted a typo, and onboarding no longer said which other profile
   has your projects.
 
-### Changed
-- Python 3.11 is now the minimum. Hermes itself needs 3.11, and Python 3.10
-  went out of support in October 2026 with no patched release of a library the
-  dependency audit relies on. The audit now runs without exceptions on every
-  supported version. Nothing changes if you run the plugin inside Hermes.
-- A project's settings now name the folder its checks read, under `repository`.
-  `repo_path` in the verification policy is there only if you set it, so sending
-  back the settings you read never ties a project to a folder it has left.
-
 ### Upgrade notes
+- Upgrade from v0.5.8 directly with Python 3.11 or later. Export a verified, private backup before opening v0.6.0. The database moves from schema 43 to 44 (Daily check) and 45 (your own checks). Keep all participating profiles on the same version.
+- Rollback requires the earlier version and its pre-upgrade backup. Restore to a fresh destination, verify the data and only then switch back. Work saved after that backup is not included. See [backup and recovery](docs/guides/migration-backup-recovery.md).
+- Automated Windows coverage is separate from the native app. Project Map and Git history have not yet been manually verified in Hermes Desktop on Windows for this release.
 - A project that showed `healthy` may change after its next check, because that
   check now reads the repository. `unknown` or `critical` comes with the reason.
   A folder that is not the top of a Git repository is `unknown`. A README or
@@ -171,9 +164,7 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
   code and an approval for merging. The page now says what is true: the plugin
   has no step of its own that merges or publishes, a command you add as a check
   runs as you, and an autonomy level does not lock a bot's own Hermes tools.
-- The README no longer says the workflow sidebar's AI suggests changes (it is a
-  practice assistant that calls no model yet), or that level 3 writes code and
-  opens pull requests.
+- The README includes the demo, captions and transcript, the commit-to-task workflow and upgrade instructions.
 
 ## [0.5.8] - 2026-11-29
 
