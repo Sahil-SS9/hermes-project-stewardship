@@ -19,14 +19,29 @@ export function buildDesktopBundle() {
   const sdk = join(dir, 'sdk.js');
   const entry = join(dir, 'entry.jsx');
   const bundle = join(dir, 'bundle.js');
-  writeFileSync(sdk, 'export const host = { navigate() {} };\n');
+  writeFileSync(sdk, [
+    'const h = {',
+    '  navigate(path) { (window.__hostNavigations ??= []).push(path); },',
+    '};',
+    // The Desktop session door: every call is recorded; a test can make the next call fail through
+    // window.__hostOpenSessionFails, or start a page with window.__hostNoOpenSession to model an older
+    // Desktop that has no openSession at all.
+    'if (!window.__hostNoOpenSession) {',
+    '  h.openSession = (id, options) => {',
+    '    (window.__hostOpenSessionCalls ??= []).push({ id, options: options ?? null });',
+    '    if (window.__hostOpenSessionFails) { window.__hostOpenSessionFails = false; return Promise.reject(new Error("session gone")); }',
+    '    return Promise.resolve();',
+    '  };',
+    '}',
+    'export const host = h;',
+  ].join('\n') + '\n');
   writeFileSync(entry, [
     `import plugin from ${JSON.stringify(join(REPO, 'hermes_dockyard_plugin', 'desktop', 'plugin.js'))};`,
     "import React from 'react';",
     "import { createRoot } from 'react-dom/client';",
     'const ctx = {',
     "  rest: async (p, init = {}) => { const r = await fetch('/api' + p, { method: init.method || 'GET', headers: { 'content-type': 'application/json' }, body: init.method && init.method !== 'GET' ? JSON.stringify(init.body) : undefined }); if (!r.ok) { let detail = ''; try { const j = await r.json(); detail = j?.detail ?? (j?.error ? `${j.error.code}: ${j.error.message}` : ''); if (typeof detail !== 'string') detail = JSON.stringify(detail); } catch {} throw Error(`${r.status}: ${detail}`); } return r.json(); },",
-    '  os: { writeClipboard: async () => true },',
+    '  os: { writeClipboard: async (text) => { (window.__hostClipboard ??= []).push(text); return true } },',
     '  registerMany(xs) { this.items = xs },',
     '};',
     'plugin.register(ctx);',

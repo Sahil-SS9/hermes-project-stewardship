@@ -40,7 +40,7 @@ test('Onboard existing project: a secondary button beside New project, and in th
 
     // The top bar: no Onboard tab; New project (primary) then Onboard existing project (secondary).
     assert.deepEqual(await page.locator('[role="tablist"] [role="tab"]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-tab'))),
-      ['dashboard', 'daily', 'project', 'roadmap', 'backlog', 'workflows', 'inbox', 'notifications', 'settings'])
+      ['dashboard', 'daily', 'project-map', 'project', 'roadmap', 'backlog', 'workflows', 'inbox', 'notifications', 'settings'])
     assert.equal(await page.getByRole('tab', { name: /^Onboard/ }).count(), 0, 'the Onboard tab is gone')
     const actions = page.locator('.dockyard-console-actions > button')
     assert.deepEqual(await actions.evaluateAll((nodes) => nodes.map((node) => [node.getAttribute('aria-label'), node.innerText.trim(), node.classList.contains('primary')])),

@@ -133,7 +133,7 @@ test('Roadmap: View in Roadmap opens that project; the global switcher re-scopes
     const current = 'payments-relaunch'
     await page.goto(BASE)
     await pickProject(page, current)
-    await page.getByRole('tab', { name: /^Project/ }).click()
+    await page.getByRole('tab', { name: 'Projects', exact: true }).click()
     await page.locator('[data-roadmap-link] a').click()
     await page.locator('[data-roadmap-screen]').waitFor()
     await scopedTo(current)

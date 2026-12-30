@@ -628,6 +628,7 @@ export function ConsoleBar({ tab, counts, onTab, onNewProject, onOnboardExisting
   const tabs = [
     ['dashboard', 'Dashboard', null],
     ['daily', 'Daily check', null],
+    ['project-map', 'Project map', null],
     ['project', 'Projects', null],
     ['roadmap', 'Roadmap', null],
     ['backlog', 'Backlog', null],

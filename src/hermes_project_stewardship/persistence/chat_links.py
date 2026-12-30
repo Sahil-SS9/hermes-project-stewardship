@@ -39,6 +39,19 @@ class ChatLinkService:
         self.membership = membership
         self._clock = clock or store._clock
 
+    def claimed(self, project_id: str) -> Dict[str, Dict[str, Any]]:
+        """The chats this project's own links recorded, by session id: the only chats a change may name.
+
+        A chat is here only after one of the project's bots claimed the link; another project's chats are
+        never listed. Only the session id is known here -- the map shows no words from the chat itself.
+        """
+        rows = self.store._conn.execute(
+            "SELECT session_id, profile FROM project_chat_links WHERE project_id=? AND session_id IS NOT NULL"
+            " ORDER BY claimed_at, id", (project_id,)).fetchall()
+        return {str(row["session_id"]): {"id": str(row["session_id"]), "title": str(row["session_id"])[:12],
+                                         "profile": str(row["profile"] or "")}
+                for row in rows}
+
     def open(self, project_id: str, *, profile: str, actor: str, interface: str) -> Dict[str, Any]:
         """Record a link for ``profile``'s next new Desktop chat; valid for ten minutes."""
         known = self.store._conn.execute(

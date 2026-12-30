@@ -10,9 +10,8 @@
 
 from __future__ import annotations
 
-import json
+import importlib.util
 import shutil
-import sys
 from pathlib import Path
 
 import httpx2 as httpx
@@ -23,7 +22,6 @@ from hermes_project_stewardship.api.server import create_app
 from hermes_project_stewardship.domain.constants import Capability
 from hermes_project_stewardship.gateway.handler import CommandRequest, GatewayCommandHandler
 from hermes_project_stewardship.kanban import ReferenceKanbanAdapter
-from hermes_project_stewardship.persistence.membership import MembershipService
 from hermes_project_stewardship.persistence.service import StewardshipService
 from hermes_project_stewardship.persistence.store import Store
 
@@ -213,7 +211,7 @@ def test_pm0604_unsafe_methods_not_exempt_from_auth(phase6):
 # ------------------------------------------------------------------ #
 
 
-def test_pm0605_every_dashboard_call_resolves_to_backend_route(phase6):
+def test_pm0605_every_dashboard_call_resolves_to_backend_route(phase6, monkeypatch):
     """PM-0605 route parity through the REAL plugin proxy: every call the
     dashboard frontend can make must reach the backend with the same
     method through the real proxy hop. The dashboard subset (PM-0601) is
@@ -221,30 +219,29 @@ def test_pm0605_every_dashboard_call_resolves_to_backend_route(phase6):
     empty state for a missing backend route."""
     store, _service, _client, _h = phase6
 
-    import importlib
-    import sys
-
     tmp_db = store.db_path.parent / "plugin-parity.db"
-    import shutil
     shutil.copy(store.db_path, tmp_db)
 
-    monkey_target = "hermes_dockyard_plugin.dashboard.plugin_api"
-    saved_modules = {name: sys.modules.pop(name, None) for name in (monkey_target,)}
+    # Native runs start outside the checkout. Load its real dashboard proxy,
+    # not a cached copy from another run or a plugin in the working directory.
+    path = Path(__file__).resolve().parents[1] / "hermes_dockyard_plugin/dashboard/plugin_api.py"
+    spec = importlib.util.spec_from_file_location("phase6_parity_proxy", path)
+    assert spec and spec.loader
+    plugin = importlib.util.module_from_spec(spec)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("STEWARD_DB_PATH", str(tmp_db))
+        spec.loader.exec_module(plugin)
     try:
-        import hermes_dockyard_plugin  # noqa: F401  (namespace package init)
-        with pytest.MonkeyPatch.context() as mp:  # restores the suite's sandbox on exit
-            mp.setenv("STEWARD_DB_PATH", str(tmp_db))
-            plugin = importlib.import_module(monkey_target)
-
         application = create_app(
             plugin._store,
             kanban_adapter=ReferenceKanbanAdapter(plugin._store),
         )
-        plugin._app = application
-        plugin._client = httpx.AsyncClient(
+        monkeypatch.setattr(plugin, "_app", application)
+        client = httpx.AsyncClient(
             transport=httpx.ASGITransport(app=application),
             base_url="http://parity-test",
         )
+        monkeypatch.setattr(plugin, "_client", client)
         from fastapi import FastAPI
 
         host = FastAPI()
@@ -303,9 +300,6 @@ def test_pm0605_every_dashboard_call_resolves_to_backend_route(phase6):
                 assert isinstance(payload, (dict, list))
     finally:
         plugin._store.close()
-        for name, mod in saved_modules.items():
-            if mod is not None:
-                sys.modules[name] = mod
 
 
 def test_pm0605_backend_route_surface_has_no_false_empty_substitution(phase6):

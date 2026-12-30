@@ -385,6 +385,27 @@ def _canvas_provider(board_model: dict | None = None):
     raise ValueError(f"unknown canvas provider: {requested}")
 
 
+def _map_naming_responder():
+    """The optional naming responder for the project map: the Hermes-configured model, only when asked for.
+
+    Off unless ``HPS_MAP_NAMING=hermes``: with it off the map keeps the project's own names, exactly as
+    before. When Hermes has no usable model here (tests, a bare host) the responder is absent rather than
+    guessed at, and the map says the names are the project's own.
+    """
+    import os
+
+    requested = os.environ.get("HPS_MAP_NAMING", "").strip().lower()
+    if requested in ("", "off", "none", "0"):
+        return None
+    if requested == "hermes":
+        from ..persistence.hermes_naming_responder import HermesNamingResponder
+        try:
+            return HermesNamingResponder()
+        except Exception:
+            return None
+    raise ValueError(f"unknown map naming responder: {requested}")
+
+
 class InitiativeProposal(BaseModel):
     title: str
     rationale: str
@@ -3860,6 +3881,24 @@ def create_app(
         on_change=lambda: keep_time(daily_check) if daily_check.settings()["on"] else None)
     keep_time_when_on(store.db_path, lambda: daily_check)  # it is on already, or the terminal switches it on later
     # --- end the daily check
+
+    # --- The project map (see projectmap/routes.py)
+    from ..bot_context import owner_home
+    from ..projectmap.favourites import StoredFavourites
+    from ..projectmap.names import StoredNames
+    from ..projectmap.routes import install as _install_map_routes
+    from ..projectmap.service import ProjectMap
+    from ..projectmap.tasks import MapBoard
+
+    _map_board = MapBoard(lambda: owner_home(store.db_path))
+    # A change names a chat only when that chat is one of this project's own recorded chat links.
+    _map_chats = ChatLinkService(store, membership_service).claimed
+    project_map = ProjectMap(_map_board.folders, board=_map_board, chats=_map_chats,
+                             naming=_map_naming_responder(), preferences=StoredNames(store),
+                             favourites=StoredFavourites(store))
+    app.state.project_map = project_map
+    _install_map_routes(router, project_map, authority=_signed_in_person)
+    # --- end the project map
 
     app.include_router(router)
 

@@ -31,6 +31,7 @@ import { NotificationsView } from '../views/notifications.js'
 import { AppSettingsView } from '../views/app-settings.js'
 import { RoadmapView } from '../views/roadmap.js'
 import { DailyCheckView } from '../views/daily-check.js'
+import { ProjectMapView } from '../views/project-map.js'
 import { ArchivedProjectsDialog } from '../views/archived-projects.js'
 import { loadArchivedProjects } from '../views/archived-projects.js'
 import { RESTORE_FROM } from '../views/archived-projects.js'
@@ -249,8 +250,8 @@ export function DashboardPage({ inboxCss = '' } = {}) {
     ? async () => ({ workflows: (await api('/workflow-library')).workflows ?? [] })
     : tab === 'dashboard'
       ? loadDashboardData
-      : (tab === 'roadmap' || tab === 'daily')
-        // These two load their own data; the shell only gates the tab.
+      : (tab === 'roadmap' || tab === 'daily' || tab === 'project-map')
+        // These load their own data; the shell only gates the tab.
         ? async () => ({})
       : tab === 'settings'
         ? loadAppSettingsData
@@ -500,6 +501,10 @@ export function DashboardPage({ inboxCss = '' } = {}) {
   } else if (tab === 'daily') {
     // Every GitHub project the user watches, whichever project the switcher is on.
     content = jsx(DailyCheckView, { problem: daily.problem, onOpenSettings: () => requestTab('settings'), onLeave: () => requestTab('dashboard') }, `daily:${daily.version}`)
+  } else if (tab === 'project-map') {
+    // The project map (ROADMAP item 4): picks its own project and reads its own
+    // endpoint; the shell only gates the tab.
+    content = jsx(ProjectMapView, {}, 'project-map')
   } else if (tab === 'backlog') {
     content = jsx(BacklogView, { view: payload, onRefresh: refresh, preset: backlogPreset?.projectId === selectedProject ? backlogPreset : null })
   } else if (tab === 'teams') {

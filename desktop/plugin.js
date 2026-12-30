@@ -12,7 +12,7 @@ import {
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 
 // hermes_dockyard_plugin/desktop/src/index.js
-import { host as host2 } from "@hermes/plugin-sdk";
+import { host as host3 } from "@hermes/plugin-sdk";
 
 // hermes_dockyard_plugin/desktop/src/data/unlinked.js
 var UNLINKED_TITLE = "Not linked to a Hermes project";
@@ -38,9 +38,9 @@ async function hermesRead(link, read, empty2) {
     return empty2;
   }
 }
-function unavailableWords(reason2) {
-  if (reason2 === "unlinked") return `${UNLINKED_TITLE}: its work cannot be shown.`;
-  if (reason2 === "archived") return "Unavailable: archived.";
+function unavailableWords(reason3) {
+  if (reason3 === "unlinked") return `${UNLINKED_TITLE}: its work cannot be shown.`;
+  if (reason3 === "archived") return "Unavailable: archived.";
   return "Unavailable: the work host did not respond.";
 }
 
@@ -3592,6 +3592,2837 @@ var DAILY_CHECK_CSS = `
 .dockyard-root .dy-dc code { overflow-wrap: anywhere; }
 `;
 
+// hermes_dockyard_plugin/desktop/src/styles/project-map-css.js
+var PROJECT_MAP_CSS = `
+.dockyard-root .dy-map-root { --pm-quiet: color-mix(in oklab, var(--dy-text) 84%, var(--dy-surface)); --pm-line: var(--dy-border); --pm-paper: color-mix(in oklab, var(--dy-bg) 62%, var(--dy-surface)); container: dy-map / inline-size; max-width: 1500px; margin: 0 auto; padding-bottom: 40px; }
+.dockyard-root .dy-map-root :is(h1, h2, h3, p, ul, ol, dl, dd) { margin: 0; padding: 0; } .dockyard-root .dy-map-root :is(ul, ol) { list-style: none; }
+.dockyard-root .dy-map-root :is(button, a):focus-visible { outline: 2px solid var(--dy-focus); outline-offset: 2px; }
+.dockyard-root .dy-map-root .dy-map-textlink { min-height: 28px; padding: 2px 0; border: 0; background: none; color: var(--dy-text); font: inherit; font-size: 14px; font-weight: 550; text-align: left; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--dy-control-border); cursor: pointer; } .dockyard-root .dy-map-root .dy-map-textlink:hover { text-decoration-color: currentColor; } .dockyard-root .dy-map-root .dy-map-textlink:disabled { color: var(--dy-text-2); text-decoration-color: transparent; cursor: default; }
+
+/* the headline and the two ways of seeing one project */
+.dockyard-root .dy-map-root .dy-map-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px 40px; margin: 2px 2px 16px; }
+.dockyard-root .dy-map-root h1 { font-size: 34px; line-height: 1.14; letter-spacing: -.035em; font-weight: 700; text-wrap: balance; overflow-wrap: anywhere; }
+.dockyard-root .dy-map-root h1.dy-map-path { font-family: ui-monospace, monospace; font-size: 24px; font-weight: 620; letter-spacing: -.01em; }
+.dockyard-root .dy-map-root .dy-map-lede { max-width: 74ch; margin-top: 9px; font-size: 16px; line-height: 1.5; color: var(--pm-quiet); text-wrap: pretty; }
+.dockyard-root .dy-map-root .dy-map-viewswitch { display: flex; flex: none; gap: 6px; }
+.dockyard-root .dy-map-root .dy-map-switch { min-height: 34px; padding: 4px 14px; border: 1px solid var(--dy-control-border); border-radius: 9px; background: none; color: var(--dy-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .dockyard-root .dy-map-root .dy-map-switch:hover { background: color-mix(in oklab, var(--dy-text) 6%, var(--dy-surface)); } .dockyard-root .dy-map-root .dy-map-switch.dy-map-on { border-color: var(--dy-text); background: var(--dy-text); color: var(--dy-on-action); }
+.dockyard-root .dy-map-root .dy-map-back { margin: 0 0 12px 2px; }
+
+/* the honest notes above the body: how parts were named, what could not be read, what was left alone */
+.dockyard-root .dy-map-root .dy-map-notes { display: grid; gap: 8px; margin: 0 2px 20px; }
+.dockyard-root .dy-map-root .dy-map-note { font-size: 13.5px; line-height: 1.5; color: var(--pm-quiet); }
+.dockyard-root .dy-map-root .dy-map-notice { padding: 12px 15px; border: 1px solid var(--dy-control-border); border-radius: 11px; background: var(--dy-surface); font-size: 14px; line-height: 1.5; } .dockyard-root .dy-map-root .dy-map-notice .dy-map-textlink { margin-left: 10px; }
+.dockyard-root .dy-map-root .dy-map-notice.dy-map-off { border-color: var(--pm-line); background: var(--pm-paper); color: var(--pm-quiet); }
+
+/* sections and the empty state */
+.dockyard-root .dy-map-root .dy-map-section { margin: 30px 0 12px; font-size: 15.5px; line-height: 1.4; font-weight: 650; } .dockyard-root .dy-map-root .dy-map-section:first-of-type { margin-top: 6px; }
+.dockyard-root .dy-map-root .dy-map-sub { margin: 26px 0 9px; font-size: 15.5px; line-height: 1.4; font-weight: 650; }
+.dockyard-root .dy-map-root .dy-map-empty { font-size: 14px; line-height: 1.5; color: var(--dy-text-2); }
+
+/* the chooser */
+.dockyard-root .dy-map-root .dy-map-project-list { display: grid; gap: 8px; margin-top: 18px; }
+.dockyard-root .dy-map-root .dy-map-project { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; width: 100%; padding: 15px 18px; border: 1px solid var(--dy-control-border); border-radius: 12px; background: none; color: var(--dy-text); font: inherit; text-align: left; cursor: pointer; } .dockyard-root .dy-map-root .dy-map-project:hover { background: color-mix(in oklab, var(--dy-text) 5%, var(--dy-surface)); } .dockyard-root .dy-map-root .dy-map-project[data-state="unavailable"] { cursor: default; opacity: .72; } .dockyard-root .dy-map-root .dy-map-project[data-state="unavailable"]:hover { background: none; }
+.dockyard-root .dy-map-root .dy-map-project-name { font-size: 16px; font-weight: 650; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.dockyard-root .dy-map-root .dy-map-badge { justify-self: end; padding: 1px 9px; border-radius: 6px; font-size: 12px; line-height: 19px; font-weight: 600; white-space: nowrap; } .dockyard-root .dy-map-root .dy-map-badge.dy-map-ok { background: color-mix(in oklab, var(--dy-text) 12%, var(--dy-surface)); color: var(--dy-text); } .dockyard-root .dy-map-root .dy-map-badge.dy-map-off { background: var(--pm-paper); color: var(--pm-quiet); }
+
+/* parts, and the arrows that say what leans on what */
+.dockyard-root .dy-map-root .dy-map-part-list { display: grid; gap: 6px; }
+.dockyard-root .dy-map-root .dy-map-part { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 14px; width: 100%; padding: 12px 15px; border: 1px solid var(--dy-control-border); border-radius: 11px; background: none; color: var(--dy-text); font: inherit; text-align: left; cursor: pointer; } .dockyard-root .dy-map-root .dy-map-part:hover { background: color-mix(in oklab, var(--dy-text) 5%, var(--dy-surface)); }
+.dockyard-root .dy-map-root .dy-map-part-name { font-size: 15px; font-weight: 650; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.dockyard-root .dy-map-root .dy-map-part-count { font-size: 13px; color: var(--dy-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dockyard-root .dy-map-root .dy-map-part-edges { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--pm-quiet); white-space: nowrap; }
+.dockyard-root .dy-map-root .dy-map-edge { display: inline-flex; align-items: center; gap: 3px; }
+.dockyard-root .dy-map-root .dy-map-edge.dy-map-mutual, .dockyard-root .dy-map-root .dy-map-edge-item.dy-map-mutual { color: var(--dy-accent-text); }
+.dockyard-root .dy-map-root .dy-map-edge-list { display: grid; gap: 5px; margin-top: 6px; }
+.dockyard-root .dy-map-root .dy-map-edge-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 9px 13px; border: 1px solid var(--dy-control-border); border-radius: 9px; background: none; color: var(--dy-text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; } .dockyard-root .dy-map-root .dy-map-edge-item:hover { background: color-mix(in oklab, var(--dy-text) 5%, var(--dy-surface)); }
+.dockyard-root .dy-map-root .dy-map-edge-count { color: var(--dy-text-2); font-variant-numeric: tabular-nums; }
+
+/* what was touched lately, fading with age */
+.dockyard-root .dy-map-root .dy-map-touched-list { display: grid; gap: 6px; }
+.dockyard-root .dy-map-root .dy-map-touched { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 10px 14px; border: 1px solid var(--pm-line); border-radius: 10px; background: var(--dy-surface); }
+.dockyard-root .dy-map-root .dy-map-touched-path { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; border: 0; background: none; color: var(--dy-text); font: inherit; text-align: left; cursor: pointer; } .dockyard-root .dy-map-root .dy-map-touched-path:hover .dy-map-touched-file { text-decoration: underline; text-underline-offset: 3px; }
+.dockyard-root .dy-map-root .dy-map-touched-file { font-family: ui-monospace, monospace; font-size: 13.5px; overflow-wrap: anywhere; }
+.dockyard-root .dy-map-root .dy-map-touched-part { font-size: 12.5px; color: var(--pm-quiet); }
+.dockyard-root .dy-map-root .dy-map-touched-when { font-size: 12.5px; color: var(--dy-text-2); font-variant-numeric: tabular-nums; }
+.dockyard-root .dy-map-root .dy-map-source { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--pm-quiet); white-space: nowrap; }
+.dockyard-root .dy-map-root .dy-map-source.dy-map-task { color: var(--dy-text); } .dockyard-root .dy-map-root .dy-map-source.dy-map-chat { color: var(--pm-quiet); } .dockyard-root .dy-map-root .dy-map-source.dy-map-unknown { color: var(--dy-text-2); }
+.dockyard-root .dy-map-root .dy-map-source-unknown { font-size: 12.5px; }
+
+/* the technical drawings */
+.dockyard-root .dy-map-root .dy-map-table-list, .dockyard-root .dy-map-root .dy-map-flow-list, .dockyard-root .dy-map-root .dy-map-sequence-list, .dockyard-root .dy-map-root .dy-map-api-list, .dockyard-root .dy-map-root .dy-map-build-list, .dockyard-root .dy-map-root .dy-map-library-list, .dockyard-root .dy-map-root .dy-map-doc-list { display: grid; gap: 6px; }
+.dockyard-root .dy-map-root :is(.dy-map-table, .dy-map-flow, .dy-map-sequence, .dy-map-api, .dy-map-build, .dy-map-library, .dy-map-doc) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; width: 100%; padding: 10px 13px; border: 1px solid var(--dy-control-border); border-radius: 9px; background: none; color: var(--dy-text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; } .dockyard-root .dy-map-root :is(.dy-map-table, .dy-map-flow, .dy-map-sequence, .dy-map-api, .dy-map-build, .dy-map-library, .dy-map-doc):hover { background: color-mix(in oklab, var(--dy-text) 5%, var(--dy-surface)); }
+.dockyard-root .dy-map-root .dy-map-where { font-family: ui-monospace, monospace; font-size: 12px; color: var(--dy-text-2); white-space: nowrap; }
+.dockyard-root .dy-map-root .dy-map-table-name, .dockyard-root .dy-map-root .dy-map-build-name, .dockyard-root .dy-map-root .dy-map-library-name, .dockyard-root .dy-map-root .dy-map-doc-title { font-weight: 650; }
+.dockyard-root .dy-map-root .dy-map-table-columns, .dockyard-root .dy-map-root .dy-map-table-keys { font-size: 12.5px; color: var(--pm-quiet); }
+.dockyard-root .dy-map-root .dy-map-flow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .dockyard-root .dy-map-root .dy-map-flow > span:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.dockyard-root .dy-map-root .dy-map-flow-end { border: 0; background: none; color: var(--dy-text); font: inherit; font-weight: 600; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--dy-control-border); } .dockyard-root .dy-map-root .dy-map-flow-end:hover { text-decoration-color: currentColor; }
+.dockyard-root .dy-map-root .dy-map-flow-count { justify-self: end; color: var(--dy-text-2); font-variant-numeric: tabular-nums; }
+.dockyard-root .dy-map-root .dy-map-sequence-subject { font-weight: 550; }
+.dockyard-root .dy-map-root .dy-map-api-method { display: inline-block; min-width: 52px; padding: 1px 7px; border-radius: 5px; background: color-mix(in oklab, var(--dy-text) 12%, var(--dy-surface)); font-family: ui-monospace, monospace; font-size: 11.5px; font-weight: 700; text-align: center; }
+.dockyard-root .dy-map-root .dy-map-api-path, .dockyard-root .dy-map-root .dy-map-build-command { font-family: ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere; }
+.dockyard-root .dy-map-root .dy-map-library-version, .dockyard-root .dy-map-root .dy-map-library-section { font-size: 12.5px; color: var(--pm-quiet); }
+
+/* drilling: files, imports, routes, facts, and the before/after that lives only at the line */
+.dockyard-root .dy-map-root .dy-map-file-list, .dockyard-root .dy-map-root .dy-map-import-list, .dockyard-root .dy-map-root .dy-map-route-list, .dockyard-root .dy-map-root .dy-map-fact-list { display: grid; gap: 5px; }
+.dockyard-root .dy-map-root :is(.dy-map-file, .dy-map-route, .dy-map-fact, .dy-map-import) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; width: 100%; padding: 9px 13px; border: 1px solid var(--dy-control-border); border-radius: 9px; background: none; color: var(--dy-text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; } .dockyard-root .dy-map-root :is(.dy-map-file, .dy-map-route):hover { background: color-mix(in oklab, var(--dy-text) 5%, var(--dy-surface)); }
+.dockyard-root .dy-map-root .dy-map-file { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.dockyard-root .dy-map-root .dy-map-file-status { display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 5px; background: color-mix(in oklab, var(--dy-text) 12%, var(--dy-surface)); font-family: inherit; font-size: 11px; font-weight: 700; text-align: center; text-transform: uppercase; }
+.dockyard-root .dy-map-root .dy-map-import { cursor: default; } .dockyard-root .dy-map-root .dy-map-import code { font-family: ui-monospace, monospace; }
+.dockyard-root .dy-map-root .dy-map-import-resolved { color: var(--pm-quiet); } .dockyard-root .dy-map-root .dy-map-import-external { color: var(--dy-text-2); font-style: italic; }
+.dockyard-root .dy-map-root .dy-map-fact { cursor: default; } .dockyard-root .dy-map-root .dy-map-fact-kind { display: inline-block; padding: 0 7px; border-radius: 5px; background: color-mix(in oklab, var(--dy-text) 12%, var(--dy-surface)); font-size: 11.5px; font-weight: 650; }
+.dockyard-root .dy-map-root .dy-map-linetext { margin-top: 10px; padding: 12px 15px; border: 1px solid var(--pm-line); border-radius: 10px; background: var(--pm-paper); } .dockyard-root .dy-map-root .dy-map-linetext code { font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dockyard-root .dy-map-root .dy-map-compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 8px; }
+.dockyard-root .dy-map-root .dy-map-compare-side { display: grid; gap: 5px; padding: 11px 13px; border: 1px solid var(--pm-line); border-radius: 10px; background: var(--pm-paper); } .dockyard-root .dy-map-root .dy-map-compare-side.dy-map-before { border-color: color-mix(in oklab, var(--dy-text) 26%, var(--dy-surface)); } .dockyard-root .dy-map-root .dy-map-compare-side.dy-map-after { border-color: var(--dy-action); }
+.dockyard-root .dy-map-root .dy-map-compare-label { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--dy-text-2); }
+.dockyard-root .dy-map-root .dy-map-compare-side code { font-family: ui-monospace, monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dockyard-root .dy-map-root .dy-map-compare-when { grid-column: 1 / -1; font-size: 12.5px; color: var(--dy-text-2); }
+.dockyard-root .dy-map-root .dy-map-actions { margin-top: 22px; }
+
+/* narrow: the two-up comparisons and the edge arrows stack */
+@container dy-map (max-width: 720px) {
+  .dockyard-root .dy-map-root .dy-map-head { flex-direction: column; align-items: flex-start; }
+  .dockyard-root .dy-map-root .dy-map-compare { grid-template-columns: minmax(0, 1fr); }
+  .dockyard-root .dy-map-root .dy-map-part { grid-template-columns: minmax(0, 1fr); }
+  .dockyard-root .dy-map-root .dy-map-touched { grid-template-columns: minmax(0, 1fr); }
+}
+`;
+
+// hermes_dockyard_plugin/desktop/src/styles/atlas-css.js
+var ATLAS_CSS = `@scope (.hps-atlas) {
+
+.dockyard-root {
+  color-scheme: light;
+  --dy-bg: #f6f7f9;
+  --dy-surface: #ffffff;
+  --dy-surface-subtle: #f0f2f5;
+  --dy-surface-strong: #e8ebf0;
+  --dy-text: #15171c;
+  --dy-text-2: #515968;
+  --dy-text-3: #626c7b;
+  --dy-border: #d7dce4;
+  --dy-control-border: #87909d;
+  --dy-action: #3654c7;
+  --dy-action-hover: #2945b4;
+  --dy-on-action: #ffffff;
+  --dy-accent-text: #293f9e;
+  --dy-accent-soft: #eef1ff;
+  --dy-accent-border: #b8c4f0;
+  --dy-shadow: 0 10px 28px rgba(31, 42, 68, 0.08);
+  --dy-success: #136c4a;
+  --dy-success-bg: #e7f6ef;
+  --dy-warning: #805200;
+  --dy-warning-bg: #fff3d4;
+  --dy-danger: #a72a2a;
+  --dy-danger-bg: #ffeded;
+  --dy-info: #315ca8;
+  --dy-info-bg: #eaf2ff;
+  --dy-neutral: #596273;
+  --dy-neutral-bg: #edf0f4;
+  --dy-focus: #3654c7;
+  --dy-disabled-text: #515968;
+  --dy-disabled-bg: #e8ebf0;
+  container-name: dockyard;
+  container-type: inline-size;
+  overflow-x: clip;
+  min-height: 100vh;
+  background: #f6f7f9;
+  color: #15171c;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  isolation: isolate;
+}
+.dockyard-root[data-theme="dark"] {
+    color-scheme: dark;
+    --dy-bg: #0f1217;
+    --dy-surface: #171b22;
+    --dy-surface-subtle: #1d222b;
+    --dy-surface-strong: #252b36;
+    --dy-text: #f3f5f7;
+    --dy-text-2: #b6beca;
+    --dy-text-3: #949eac;
+    --dy-border: #2e3541;
+    --dy-control-border: #5f6977;
+    --dy-action: #3654c7;
+    --dy-action-hover: #4662d4;
+    --dy-on-action: #ffffff;
+    --dy-accent-text: #c2cbff;
+    --dy-accent-soft: #232c4f;
+    --dy-accent-border: #46558f;
+    --dy-shadow: 0 12px 30px rgba(0, 0, 0, 0.24);
+    --dy-success: #72cda2;
+    --dy-success-bg: #16372a;
+    --dy-warning: #f0bd64;
+    --dy-warning-bg: #3a2c14;
+    --dy-danger: #ff9188;
+    --dy-danger-bg: #40201f;
+    --dy-info: #9ab9ff;
+    --dy-info-bg: #1c2d4a;
+    --dy-neutral: #bac2ce;
+    --dy-neutral-bg: #2a303a;
+    --dy-focus: #8fa2ff;
+    --dy-disabled-text: #b6beca;
+    --dy-disabled-bg: #252b36;
+    background: #0f1217;
+    color: #f3f5f7;
+}
+.dockyard-root,
+.dockyard-root *,
+.dockyard-root *::before,
+.dockyard-root *::after { box-sizing: border-box; }
+.dockyard-root button { font: inherit; color: inherit; }
+.dockyard-root button,
+.dockyard-root [role="button"] { -webkit-tap-highlight-color: transparent; }
+.dockyard-root button:focus-visible,
+.dockyard-root [tabindex]:focus-visible {
+  outline: 3px solid var(--dy-focus);
+  outline-offset: 2px;
+}
+.dockyard-root svg { display: block; }
+.dockyard-root .dockyard-shell {
+  width: 100%;
+  max-width: 1360px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 18px 20px 40px;
+}
+.dockyard-root .dockyard-consolebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 60px;
+  margin-bottom: 30px;
+  padding: 9px 10px 9px 12px;
+  border: 1px solid var(--dy-border);
+  border-radius: 14px;
+  background: var(--dy-surface);
+}
+.dockyard-root .dockyard-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: max-content;
+}
+.dockyard-root .dockyard-brand-mark {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--dy-action);
+  color: var(--dy-on-action);
+}
+.dockyard-root .dockyard-brand-mark svg { width: 18px; height: 18px; }
+.dockyard-root .dockyard-brand-copy { display: grid; gap: 1px; }
+.dockyard-root .dockyard-brand-copy strong {
+  font-size: 14px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.dockyard-root .dockyard-brand-copy span { color: var(--dy-text-3); font-size: 11px; }
+.dockyard-root .dockyard-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--dy-surface-subtle);
+  scrollbar-width: none;
+}
+.dockyard-root .dockyard-tabs::-webkit-scrollbar { display: none; }
+.dockyard-root .dockyard-tab {
+  position: relative;
+  min-width: max-content;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dy-text-2);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+  transition: color 140ms ease, background 140ms ease, transform 140ms ease;
+}
+.dockyard-root .dockyard-tab:hover { color: var(--dy-text); background: var(--dy-surface); }
+.dockyard-root .dockyard-tab:active { transform: translateY(1px); }
+.dockyard-root .dockyard-tab[aria-selected="true"] {
+  color: var(--dy-text);
+  background: var(--dy-surface);
+  box-shadow: inset 0 0 0 1px var(--dy-border);
+}
+.dockyard-root .dockyard-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  bottom: 2px;
+  left: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--dy-action);
+}
+.dockyard-root .dockyard-tab-count {
+  min-width: 19px;
+  height: 19px;
+  margin-left: 6px;
+  padding: 0 5px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--dy-neutral-bg);
+  color: var(--dy-neutral);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.dockyard-root .dockyard-tab[aria-selected="true"] .dockyard-tab-count {
+  background: var(--dy-accent-soft);
+  color: var(--dy-accent-text);
+}
+.dockyard-root .dockyard-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 20px;
+}
+.dockyard-root .dockyard-page-head h1 {
+  margin: 0;
+  color: var(--dy-text);
+  font-size: clamp(26px, 2.4vw, 32px);
+  font-weight: 720;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+.dockyard-root .dockyard-page-head p {
+  max-width: 720px;
+  margin: 7px 0 0;
+  color: var(--dy-text-2);
+  font-size: 14px;
+}
+.dockyard-root .dockyard-page-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.dockyard-root .dockyard-button {
+  min-height: 40px;
+  padding: 8px 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--dy-control-border);
+  border-radius: 6px;
+  background: var(--dy-surface);
+  color: var(--dy-text);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 680;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+.dockyard-root .dockyard-button:hover { background: var(--dy-surface-subtle); border-color: var(--dy-control-border); }
+.dockyard-root .dockyard-button:active { transform: translateY(1px); }
+.dockyard-root .dockyard-button svg { width: 15px; height: 15px; }
+.dockyard-root .dockyard-button.primary { color: var(--dy-on-action); background: var(--dy-action); border-color: var(--dy-action); }
+.dockyard-root .dockyard-button.primary:hover { color: var(--dy-on-action); background: var(--dy-action-hover); border-color: var(--dy-action-hover); }
+.dockyard-root .dockyard-button.small { min-height: 34px; padding: 6px 10px; font-size: 12px; }
+.dockyard-root .dockyard-console-action { flex: 0 0 auto; white-space: nowrap; }
+.dockyard-root .dockyard-button:disabled {
+  color: var(--dy-disabled-text);
+  background: var(--dy-disabled-bg);
+  border-color: var(--dy-control-border);
+  cursor: not-allowed;
+  transform: none;
+}
+.dockyard-root .dockyard-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(340px, .88fr);
+  gap: 18px;
+}
+.dockyard-root .dockyard-section {
+  border: 1px solid var(--dy-border);
+  border-radius: 14px;
+  background: var(--dy-surface);
+}
+.dockyard-root .dockyard-attention-icon,
+.dockyard-root .dockyard-empty-icon,
+.dockyard-root .dockyard-error-icon {
+  width: 38px;
+  height: 38px;
+  margin-bottom: 17px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--dy-accent-soft);
+  color: var(--dy-accent-text);
+}
+.dockyard-root .dockyard-attention-icon svg,
+.dockyard-root .dockyard-empty-icon svg,
+.dockyard-root .dockyard-error-icon svg { width: 19px; height: 19px; }
+.dockyard-root .dockyard-section-head h2,
+.dockyard-root .dockyard-feed-head h2 {
+  margin: 0;
+  color: var(--dy-text);
+  font-size: 17px;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+.dockyard-root .dockyard-section-head p,
+.dockyard-root .dockyard-feed-head p {
+  margin: 5px 0 0;
+  color: var(--dy-text-2);
+  font-size: 13px;
+}
+.dockyard-root .dockyard-decision-count {
+  display: block;
+  margin: 13px 0 5px;
+  color: var(--dy-accent-text);
+  font-size: 44px;
+  font-weight: 760;
+  line-height: .95;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dockyard-root .dockyard-section { margin-top: 18px; overflow: hidden; }
+.dockyard-root .dockyard-section-head,
+.dockyard-root .dockyard-feed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px 19px;
+}
+.dockyard-root .dockyard-section-count {
+  color: var(--dy-text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.dockyard-root .dockyard-section-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dockyard-root .dockyard-project-head,
+.dockyard-root .dockyard-project-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.35fr) 140px minmax(280px, 1fr) 110px;
+  gap: 18px;
+  align-items: center;
+}
+.dockyard-root .dockyard-project-head {
+  padding: 9px 19px;
+  border-top: 1px solid var(--dy-border);
+  background: var(--dy-surface-subtle);
+  color: var(--dy-text-3);
+  font-size: 11px;
+  font-weight: 680;
+}
+.dockyard-root .dockyard-project-row {
+  min-height: 76px;
+  padding: 14px 19px;
+  border-top: 1px solid var(--dy-border);
+}
+.dockyard-root .dockyard-project-row:hover { background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-project-cell { min-width: 0; }
+.dockyard-root .dockyard-project-cell.project {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.dockyard-root .dockyard-project-name {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.dockyard-root .dockyard-project-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+}
+.dockyard-root .dockyard-project-icon {
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  align-self: center;
+  border-radius: 9px;
+  background: var(--dy-accent-soft);
+  color: var(--dy-accent-text);
+}
+.dockyard-root .dockyard-project-icon svg { width: 17px; height: 17px; }
+.dockyard-root .dockyard-project-name strong {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  color: var(--dy-text);
+  font-size: 14px;
+  font-weight: 690;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.dockyard-root .dockyard-approval-main h2,
+.dockyard-root .dockyard-notification-main h3 {
+  display: block;
+  margin: 0;
+  overflow: hidden;
+  color: var(--dy-text);
+  font-size: 14px;
+  font-weight: 690;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+}
+.dockyard-root .dockyard-project-mission,
+.dockyard-root .dockyard-meta {
+  display: block;
+  margin-top: 3px;
+  color: var(--dy-text-3);
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.dockyard-root .dockyard-project-mission { margin-top: 0; text-wrap: pretty; }
+.dockyard-root .dockyard-status-tag {
+  min-height: 25px;
+  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: 100%;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dockyard-root .dockyard-status-mark { width: 7px; height: 7px; flex: 0 0 auto; border: 1.5px solid currentColor; border-radius: 50%; }
+.dockyard-root .dockyard-status-tag.success { color: var(--dy-success); background: var(--dy-success-bg); }
+.dockyard-root .dockyard-status-tag.success .dockyard-status-mark { background: currentColor; }
+.dockyard-root .dockyard-status-tag.warning { color: var(--dy-warning); background: var(--dy-warning-bg); }
+.dockyard-root .dockyard-status-tag.warning .dockyard-status-mark { border-radius: 1px; transform: rotate(45deg); }
+.dockyard-root .dockyard-status-tag.danger { color: var(--dy-danger); background: var(--dy-danger-bg); }
+.dockyard-root .dockyard-status-tag.danger .dockyard-status-mark { border-radius: 1px; background: currentColor; }
+.dockyard-root .dockyard-status-tag.info { color: var(--dy-info); background: var(--dy-info-bg); }
+.dockyard-root .dockyard-status-tag.neutral { color: var(--dy-neutral); background: var(--dy-neutral-bg); }
+.dockyard-root .dockyard-status-tag.neutral .dockyard-status-mark { border-style: dashed; }
+.dockyard-root .dockyard-work-stats { display: flex; align-items: baseline; gap: 13px; flex-wrap: wrap; color: var(--dy-text-2); font-size: 12px; }
+.dockyard-root .dockyard-work-stats strong { color: var(--dy-text); font-size: 13px; font-weight: 720; font-variant-numeric: tabular-nums; }
+.dockyard-root .dockyard-alert-count { color: var(--dy-text-2); font-size: 12px; }
+.dockyard-root .dockyard-alert-count.has-alert { color: var(--dy-warning); font-weight: 680; }
+.dockyard-root .dockyard-feed-group { overflow: hidden; border: 1px solid var(--dy-border); border-radius: 14px; background: var(--dy-surface); }
+.dockyard-root .dockyard-approval-main { min-width: 0; }
+.dockyard-root .dockyard-inline-error { margin: 10px 0 0; color: var(--dy-danger); font-size: 12px; }
+.dockyard-root .dockyard-feed-group { margin-top: 14px; }
+.dockyard-root .dockyard-feed-head { padding: 14px 17px; background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-feed-head h2 { font-size: 14px; }
+.dockyard-root .dockyard-notification-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-areas: "marker main action" "marker error action";
+  gap: 5px 13px;
+  align-items: center;
+  min-height: 84px;
+  padding: 15px 17px;
+  border-top: 1px solid var(--dy-border);
+}
+.dockyard-root .dockyard-feed-head + .dockyard-notification-row { border-top: 0; }
+.dockyard-root .dockyard-notification-row[data-notification-state="cleared"] { background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-notification-marker {
+  grid-area: marker;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--dy-info);
+  background: var(--dy-info-bg);
+}
+.dockyard-root .dockyard-notification-marker.warning { color: var(--dy-warning); background: var(--dy-warning-bg); }
+.dockyard-root .dockyard-notification-marker.danger { color: var(--dy-danger); background: var(--dy-danger-bg); }
+.dockyard-root .dockyard-notification-marker svg { width: 16px; height: 16px; }
+.dockyard-root .dockyard-notification-main { grid-area: main; min-width: 0; }
+.dockyard-root .dockyard-notification-main h3 { font-size: 14px; }
+.dockyard-root .dockyard-notification-main p { margin: 4px 0 0; color: var(--dy-text-2); font-size: 12px; }
+.dockyard-root .dockyard-notification-row[data-notification-state="cleared"] .dockyard-notification-main h3 { color: var(--dy-text-2); }
+.dockyard-root .dockyard-notification-action { grid-area: action; display: flex; align-items: center; justify-content: flex-end; }
+.dockyard-root .dockyard-skeleton-page { display: grid; gap: 18px; }
+.dockyard-root .dockyard-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--dy-surface-strong);
+}
+.dockyard-root .dockyard-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--dy-surface), transparent);
+  transform: translateX(-100%);
+  animation: dockyard-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.dockyard-root .dockyard-skeleton.title { width: min(340px, 68%); height: 31px; }
+.dockyard-root .dockyard-skeleton.copy { width: min(570px, 86%); height: 14px; }
+.dockyard-root .dockyard-skeleton.summary { height: 200px; border-radius: 14px; }
+.dockyard-root .dockyard-skeleton.row { height: 72px; border-radius: 0; border-top: 1px solid var(--dy-border); }
+.dockyard-root .dockyard-state-panel {
+  min-height: 320px;
+  padding: 62px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 1px solid var(--dy-border);
+  border-radius: 14px;
+  background: var(--dy-surface);
+}
+.dockyard-root .dockyard-state-panel h2 { margin: 0; color: var(--dy-text); font-size: 19px; letter-spacing: -0.02em; }
+.dockyard-root .dockyard-state-panel p { max-width: 480px; margin: 8px 0 0; color: var(--dy-text-2); font-size: 13px; }
+.dockyard-root .dockyard-state-panel .dockyard-button { margin-top: 18px; }
+.dockyard-root .dockyard-error-icon { color: var(--dy-danger); background: var(--dy-danger-bg); }
+/* A profile without the plugin's backend: a setting to change, not an error (11/10/2026). */
+.dockyard-root .dockyard-state-panel[data-state="plugin-off"] .dockyard-error-icon { color: var(--dy-info); background: var(--dy-info-bg); }
+.dockyard-root .dockyard-plugin-off-command {
+  display: block;
+  max-width: 100%;
+  margin-top: 12px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--dy-border);
+  border-radius: 8px;
+  background: var(--dy-surface-subtle);
+  color: var(--dy-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  white-space: nowrap;
+  user-select: all;
+}
+@keyframes dockyard-skeleton-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+@container dockyard (max-width: 980px) {
+  .dockyard-root .dockyard-overview-grid { grid-template-columns: 1fr; }
+}
+@container dockyard (max-width: 820px) {
+  .dockyard-root .dockyard-shell { padding: 14px 16px 34px; }
+  .dockyard-root .dockyard-consolebar { align-items: flex-start; margin-bottom: 24px; }
+  .dockyard-root .dockyard-brand-copy span { display: none; }
+  .dockyard-root .dockyard-page-head { align-items: stretch; }
+  .dockyard-root .dockyard-project-head { display: none; }
+  /* Narrow screens: the priority reason is secondary audit metadata \u2014 it
+     stays in the row tooltip, the details drawer and the rank dialog, so
+     the inline cell collapses instead of clipping. */
+  .dockyard-root .cell-reason { display: none; }
+  .dockyard-root .dockyard-project-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "project health" "work alerts";
+    gap: 12px 16px;
+    min-height: 104px;
+  }
+  .dockyard-root .dockyard-project-cell.project { grid-area: project; }
+  .dockyard-root .dockyard-project-cell.health { grid-area: health; justify-self: end; }
+  .dockyard-root .dockyard-project-cell.work { grid-area: work; }
+  .dockyard-root .dockyard-project-cell.alerts { grid-area: alerts; justify-self: end; }
+  .dockyard-root .dockyard-notification-row {
+    grid-template-columns: 36px minmax(0, 1fr);
+    grid-template-areas: "marker main" ". action" ". error";
+    align-items: start;
+  }
+  .dockyard-root .dockyard-notification-action { justify-content: flex-start; }
+}
+@container dockyard (max-width: 640px) {
+  .dockyard-root .dockyard-consolebar { flex-direction: column; }
+  .dockyard-root .dockyard-tabs { flex-wrap: wrap; width: 100%; }
+  .dockyard-root .dockyard-page-head { flex-direction: column; }
+}
+/* Reference-benchmark composition: action card, metric strip, split content and evidence cards. */
+.dockyard-root .dockyard-consolebar {
+  min-height: 72px;
+  margin: -18px -20px 32px;
+  padding: 12px 20px;
+  border: 0;
+  border-bottom: 1px solid var(--dy-border);
+  border-radius: 0;
+  background: var(--dy-surface);
+}
+.dockyard-root .dockyard-page-head { margin-bottom: 26px; }
+.dockyard-root .dockyard-page-actions { align-items: center; justify-content: flex-end; }
+.dockyard-root .dockyard-owed-pill {
+  min-height: 34px;
+  padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 999px;
+  color: var(--dy-warning);
+  background: var(--dy-warning-bg);
+  font-size: 12px;
+  font-weight: 720;
+  white-space: nowrap;
+}
+.dockyard-root .dockyard-owed-pill .dockyard-status-mark { background: currentColor; }
+.dockyard-root .dockyard-button.danger {
+  color: var(--dy-danger);
+  border-color: var(--dy-danger);
+  background: var(--dy-surface);
+}
+.dockyard-root .dockyard-button.danger:hover { background: var(--dy-danger-bg); }
+.dockyard-root .dockyard-button.quiet { color: var(--dy-text-2); border-color: transparent; background: transparent; }
+.dockyard-root .dockyard-button.quiet:hover { color: var(--dy-text); background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-attention-card {
+  display: grid;
+  grid-template-columns: minmax(210px, .7fr) minmax(0, 1.3fr);
+  gap: 26px;
+  margin-bottom: 18px;
+  padding: 24px;
+  border: 1px solid var(--dy-accent-border);
+  border-radius: 16px;
+  background: linear-gradient(145deg, var(--dy-accent-soft), var(--dy-surface));
+  box-shadow: var(--dy-shadow);
+}
+.dockyard-root .dockyard-attention-card.is-clear { grid-template-columns: 1fr; }
+.dockyard-root .dockyard-attention-summary { align-self: center; }
+.dockyard-root .dockyard-attention-summary h2,
+.dockyard-root .dockyard-attention-copy h2 { margin: 0; color: var(--dy-text); font-size: 20px; letter-spacing: -0.02em; }
+.dockyard-root .dockyard-attention-summary p { margin: 9px 0 0; color: var(--dy-text-2); font-size: 13px; }
+.dockyard-root .dockyard-attention-summary .dockyard-button { margin-top: 16px; }
+.dockyard-root .dockyard-attention-list { display: grid; gap: 8px; margin-top: 12px; }
+.dockyard-root .dockyard-attention-decision {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 13px 14px;
+  border: 1px solid var(--dy-border);
+  border-radius: 11px;
+  background: var(--dy-surface);
+}
+.dockyard-root .dockyard-attention-decision strong { display: block; color: var(--dy-text); font-size: 14px; }
+.dockyard-root .dockyard-attention-decision span.dockyard-meta { margin-top: 3px; }
+.dockyard-root .dockyard-metric-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin-bottom: 18px;
+  overflow: hidden;
+  border: 1px solid var(--dy-border);
+  border-radius: 14px;
+  background: var(--dy-border);
+}
+.dockyard-root .dockyard-metric {
+  min-height: 112px;
+  padding: 18px 20px;
+  background: var(--dy-surface);
+}
+.dockyard-root .dockyard-metric span { display: block; color: var(--dy-text-3); font-size: 11px; font-weight: 700; }
+.dockyard-root .dockyard-metric strong { display: block; margin-top: 8px; color: var(--dy-text); font-size: 25px; line-height: 1.05; letter-spacing: -0.03em; }
+.dockyard-root .dockyard-metric strong.success { color: var(--dy-success); }
+.dockyard-root .dockyard-metric strong.warning { color: var(--dy-warning); }
+.dockyard-root .dockyard-metric small { display: block; margin-top: 10px; color: var(--dy-text-2); font-size: 12px; }
+.dockyard-root .dockyard-portfolio-visual {
+  display: grid;
+  grid-template-columns: minmax(220px, .65fr) minmax(0, 1.35fr);
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--dy-border);
+  border-radius: 14px;
+  background: var(--dy-surface);
+}
+.dockyard-root .dockyard-portfolio-copy h2 { margin: 0; color: var(--dy-text); font-size: 17px; }
+.dockyard-root .dockyard-portfolio-copy p { margin: 5px 0 0; color: var(--dy-text-2); font-size: 12px; }
+.dockyard-root .dockyard-portfolio-chart { min-width: 0; }
+.dockyard-root .dockyard-work-visual {
+  width: 100%;
+  height: 11px;
+  display: flex;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--dy-surface-strong);
+}
+.dockyard-root .dockyard-work-visual.compact { max-width: 230px; height: 5px; margin-top: 8px; }
+.dockyard-root .dockyard-work-visual > span { display: block; height: 100%; }
+.dockyard-root .dockyard-work-visual > .backlog { background: var(--dy-neutral); }
+.dockyard-root .dockyard-work-visual > .active { background: var(--dy-action); }
+.dockyard-root .dockyard-work-visual > .done { background: var(--dy-success); }
+.dockyard-root .dockyard-work-visual > .danger { background: var(--dy-danger); }
+.dockyard-root .dockyard-work-legend { display: flex; align-items: center; gap: 16px; margin-top: 10px; color: var(--dy-text-2); font-size: 11px; }
+.dockyard-root .dockyard-work-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dockyard-root .dockyard-work-legend i { width: 8px; height: 8px; border-radius: 2px; background: var(--dy-neutral); }
+.dockyard-root .dockyard-work-legend .active i { background: var(--dy-action); }
+.dockyard-root .dockyard-work-legend .done i { background: var(--dy-success); }
+.dockyard-root .dockyard-project-toolbar {
+  display: flex; flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 4px;
+  overflow-x: auto;
+  border: 1px solid var(--dy-border);
+  border-radius: 11px;
+  background: var(--dy-surface);
+}
+.dockyard-root .dockyard-project-toolbar > label { padding-left: 8px; color: var(--dy-text-3); font-size: 11px; font-weight: 700; }
+.dockyard-root .dockyard-project-toolbar select {
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid var(--dy-control-border);
+  border-radius: 7px;
+  background: var(--dy-surface);
+  color: var(--dy-text);
+  font: inherit;
+}
+.dockyard-root .dockyard-project-tabs { display: flex; gap: 2px; margin-left: 0; }
+.dockyard-root .dockyard-project-tabs button {
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dy-text-2);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 680;
+}
+.dockyard-root .dockyard-project-tabs button.active { color: var(--dy-accent-text); background: var(--dy-accent-soft); }
+.dockyard-root .dockyard-project-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, .75fr); gap: 18px; }
+.dockyard-root .dockyard-feature-card {
+  padding: 20px;
+  border: 1px solid var(--dy-border);
+  border-radius: 14px;
+  background: var(--dy-surface);
+}
+.dockyard-root .dockyard-feature-card h2 { margin: 9px 0 0; color: var(--dy-text); font-size: 20px; letter-spacing: -0.02em; }
+/* Not inside the workflow canvas: its step panel styles its own text (this
+   rule turned the panel's save error grey on the dark panel, 2.67:1;
+   07/10/2026). :where() keeps the rule's specificity as it was. */
+.dockyard-root .dockyard-feature-card p:where(:not(.dy-wf-scope p)) { margin: 8px 0 0; color: var(--dy-text-2); font-size: 13px; }
+.dockyard-root .dockyard-project-hero { background: linear-gradient(145deg, var(--dy-accent-soft), var(--dy-surface)); border-color: var(--dy-accent-border); }
+.dockyard-root .dockyard-project-hero .dockyard-work-visual { margin-top: 20px; }
+.dockyard-root .dockyard-project-overview-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(260px, .8fr); gap: 14px; margin-top: 14px; }
+.dockyard-root .dockyard-overview-card { min-width: 0; padding: 17px; }
+.dockyard-root .dockyard-overview-card > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dockyard-root .dockyard-overview-card > header h2 { margin: 0; font-size: 16px; }
+.dockyard-root .dockyard-overview-card > header > span { min-width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; background: var(--dy-neutral-bg); color: var(--dy-neutral); font-size: 10px; font-weight: 760; }
+.dockyard-root .dockyard-overview-card > p { margin-top: 4px; font-size: 11px; }
+.dockyard-root .dockyard-overview-list { display: grid; gap: 0; margin-top: 13px; border-top: 1px solid var(--dy-border); }
+.dockyard-root .dockyard-overview-list article { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; min-width: 0; padding: 10px 0; border-bottom: 1px solid var(--dy-border); }
+.dockyard-root .dockyard-overview-list article:last-child { border-bottom: 0; padding-bottom: 0; }
+.dockyard-root .dockyard-overview-list article > span:first-child { min-width: 0; }
+.dockyard-root .dockyard-overview-list strong,
+.dockyard-root .dockyard-overview-list small { display: block; min-width: 0; }
+.dockyard-root .dockyard-overview-list strong { overflow: hidden; color: var(--dy-text); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.dockyard-root .dockyard-overview-list small { margin-top: 3px; overflow: hidden; color: var(--dy-text-3); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.dockyard-root .dockyard-overview-list .dockyard-status-tag { max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dockyard-root .dockyard-overview-list.activity article { grid-template-columns: 1fr; }
+.dockyard-root .dockyard-card-label { color: var(--dy-text-3); font-size: 10px; font-weight: 760; }
+.dockyard-root .dockyard-policy-summary { margin: 15px 0 0; padding: 13px; overflow: auto; border-radius: 9px; background: var(--dy-surface-subtle); color: var(--dy-text-2); font: 11px/1.5 ui-monospace, monospace; }
+.dockyard-root .dockyard-section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.dockyard-root .dockyard-section-head h2,
+.dockyard-root .dockyard-section-head p { margin: 0; }
+.dockyard-root .dockyard-section-head p { margin-top: 5px; }
+.dockyard-root .dockyard-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+.dockyard-root .dockyard-field { display: grid; align-content: start; gap: 6px; min-width: 0; color: var(--dy-text-2); font-size: 11px; font-weight: 700; }
+.dockyard-root .dockyard-field-wide { grid-column: 1 / -1; }
+.dockyard-root .dockyard-field input,
+.dockyard-root .dockyard-field textarea,
+.dockyard-root .dockyard-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid var(--dy-control-border);
+  border-radius: 8px;
+  background: var(--dy-surface);
+  color: var(--dy-text);
+  font: 500 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.dockyard-root .dockyard-field textarea { resize: vertical; }
+.dockyard-root .dockyard-check-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 58px;
+  padding: 10px 11px;
+  border: 1px solid var(--dy-border);
+  border-radius: 9px;
+  background: var(--dy-surface-subtle);
+  color: var(--dy-text);
+}
+.dockyard-root .dockyard-check-field input { width: 17px; height: 17px; margin: 1px 0 0; accent-color: var(--dy-action); }
+.dockyard-root .dockyard-check-field span,
+.dockyard-root .dockyard-check-field strong,
+.dockyard-root .dockyard-check-field small { display: block; min-width: 0; }
+.dockyard-root .dockyard-check-field strong { font-size: 11px; }
+.dockyard-root .dockyard-check-field small { margin-top: 3px; color: var(--dy-text-3); font-size: 10px; font-weight: 500; line-height: 1.35; }
+.dockyard-root .dockyard-settings-card > .dockyard-button { margin-top: 16px; }
+.dockyard-root .dockyard-inline-success { margin: 14px 0 0; color: var(--dy-success); font-size: 12px; font-weight: 650; }
+.dockyard-root .dockyard-report-placeholder { display: grid; place-items: center; min-height: 280px; margin-top: 18px; border: 1px dashed var(--dy-control-border); border-radius: 10px; color: var(--dy-text-3); text-align: center; }
+.dockyard-root .dockyard-report-placeholder svg { width: 28px; height: 28px; }
+.dockyard-root .dockyard-backlog-list { display: block; overflow: visible; border: 1px solid var(--dy-border); border-radius: 12px; background: var(--dy-surface); }
+.dockyard-root .dockyard-cmdbar { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--dy-border); flex-wrap: wrap; }
+.dockyard-root .cm-search { display: inline-flex; align-items: center; gap: 7px; min-width: 230px; flex: 1; max-width: 380px; padding: 6px 10px; border: 1px solid var(--dy-border); border-radius: 9px; background: var(--dy-surface-subtle); color: var(--dy-text-3); }
+.dockyard-root .cm-search:focus-within { border-color: var(--dy-accent-border); }
+.dockyard-root .cm-search svg { width: 14px; height: 14px; flex: none; }
+.dockyard-root .cm-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--dy-text); font: inherit; font-size: 12.5px; }
+.dockyard-root .cm-search input::placeholder { color: var(--dy-text-3); }
+.dockyard-root .cm-chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border: 1px solid var(--dy-border); border-radius: 9px; background: transparent; color: var(--dy-text-2); font: 620 11.5px/1.2 inherit; cursor: pointer; white-space: nowrap; }
+.dockyard-root .cm-chip:hover { border-color: var(--dy-control-border); color: var(--dy-text); }
+.dockyard-root .cm-chip svg { width: 11px; height: 11px; }
+.dockyard-root .cm-spacer { flex: 1; }
+.dockyard-root .cm-count { font-size: 11px; color: var(--dy-text-3); white-space: nowrap; }
+.dockyard-root .cm-anchor { position: relative; display: inline-flex; }
+.dockyard-root .cm-anchor .cm-menu { top: calc(100% + 6px); left: 0; }
+.dockyard-root .dockyard-filterbar { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding: 8px 12px; border-bottom: 1px solid var(--dy-border); background: var(--dy-surface); }
+.dockyard-root .filterbar-title { color: var(--dy-text-3); font-size: 10px; font-weight: 760; letter-spacing: .06em; text-transform: uppercase; margin-right: 2px; }
+.dockyard-root .cm-filter { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--dy-text-2); font-size: 10px; font-weight: 650; }
+.dockyard-root .cm-filter select { max-width: 180px; min-width: 110px; height: 29px; padding: 4px 22px 4px 8px; border: 1px solid var(--dy-control-border); border-radius: 7px; background: var(--dy-surface-subtle); color: var(--dy-text); font: 550 11px/1.2 inherit; }
+.dockyard-root .cm-reset-filters { border: 0; border-radius: 6px; background: transparent; color: var(--dy-accent-text); font: 650 10px/1.2 inherit; padding: 6px 7px; cursor: pointer; }
+.dockyard-root .cm-reset-filters:hover { background: var(--dy-accent-soft); }
+.dockyard-root .backlog-create-toolbar { align-items: center; gap: 10px; }
+.dockyard-root .backlog-create-toolbar .dockyard-meta { margin-right: auto; color: var(--dy-text-3); font-size: 11px; }
+.dockyard-root button.th-sort { border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; display: inline-flex; gap: 3px; align-items: center; padding: 0; }
+.dockyard-root .th-cell { flex: none; }
+.dockyard-root .th-type, .dockyard-root .tree-type-cell { width: 82px; flex: none; }
+.dockyard-root .th-title { flex: 1; min-width: 200px; }
+.dockyard-root .th-initiative, .dockyard-root .tree-initiative { width: 140px; flex: none; }
+.dockyard-root .th-estimate { width: 70px; text-align: right; justify-content: flex-end; }
+.dockyard-root .tree-estimate { width: 70px; flex: none; text-align: right; color: var(--dy-text-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.dockyard-root .tree-estimate.is-empty { color: var(--dy-text-3); }
+.dockyard-root .tree-type-cell { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--dy-text-2); font-size: 10.5px; white-space: nowrap; }
+.dockyard-root .tree-type-cell > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.dockyard-root .tree-type-cell .tree-type { width: 14px; }
+.dockyard-root .tree-title { flex: 1; min-width: 200px; }
+.dockyard-root .tree-initiative { min-width: 0; overflow: hidden; }
+.dockyard-root .initiative-cell-value { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.dockyard-root .initiative-cell-value strong { overflow: hidden; color: var(--dy-text-2); font-size: 10.5px; font-weight: 640; text-overflow: ellipsis; white-space: nowrap; }
+.dockyard-root .initiative-cell-value small { overflow: hidden; color: var(--dy-text-3); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.dockyard-root .initiative-cell-empty { color: var(--dy-text-3); font-size: 11px; }
+.dockyard-root .tree-menu-field { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 8px; margin: 2px 0; padding: 5px 8px; color: var(--dy-text-2); font-size: 11px; font-weight: 620; }
+.dockyard-root .tree-menu-field select { width: 100%; min-width: 0; margin: 0; }
+.dockyard-root .tree-menu-static { display: flex; justify-content: space-between; padding: 7px 9px; color: var(--dy-text-3); font-size: 11px; }
+.dockyard-root .tree-menu-static strong { color: var(--dy-text-2); font-weight: 650; }
+.dockyard-root .tree-menu-rank-actions, .dockyard-root .tree-menu-status-actions { margin-top: 4px; padding-top: 3px; border-top: 1px solid var(--dy-border); }
+@media (max-width: 760px) {
+  .dockyard-root .th-who, .dockyard-root .tree-who { display: none !important; }
+  .dockyard-root .th-title, .dockyard-root .tree-title { min-width: 220px; }
+}
+@media (max-width: 1180px) {
+  .dockyard-root .th-rank, .dockyard-root .tree-rank,
+  .dockyard-root .th-estimate, .dockyard-root .tree-estimate,
+  .dockyard-root .th-due, .dockyard-root .tree-due { display: none !important; }
+  .dockyard-root .th-gutter, .dockyard-root .tree-gutter { width: 52px; }
+  .dockyard-root .th-type, .dockyard-root .tree-type-cell { width: 76px; }
+  .dockyard-root .th-status, .dockyard-root .tree-status { width: 88px; }
+  .dockyard-root .th-initiative, .dockyard-root .tree-initiative { width: 120px; }
+  .dockyard-root .th-who, .dockyard-root .tree-who { width: 104px; }
+  .dockyard-root .th-title, .dockyard-root .tree-title { min-width: 150px; }
+}
+
+.dockyard-root .cm-menu { position: absolute; top: 44px; z-index: 40; min-width: 200px; max-height: 62vh; overflow: auto; padding: 5px; display: grid; gap: 1px; border: 1px solid var(--dy-border); border-radius: 11px; background: var(--dy-surface-strong); box-shadow: var(--dy-shadow); }
+.dockyard-root .cm-menu button { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 0; border-radius: 7px; background: transparent; color: var(--dy-text); font: 560 12px/1.2 inherit; cursor: pointer; text-align: left; }
+.dockyard-root .cm-menu button:hover { background: var(--dy-accent-soft); color: var(--dy-accent-text); }
+.dockyard-root .cm-menu .menu-label { font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--dy-text-3); padding: 7px 9px 3px; font-weight: 760; }
+.dockyard-root .tree-head { display: flex; align-items: center; gap: 8px; padding: 0 12px 0 10px; min-height: 26px; border-bottom: 1px solid var(--dy-border); background: var(--dy-surface-subtle); color: var(--dy-text-3); font-size: 9.5px; font-weight: 760; letter-spacing: .07em; text-transform: uppercase; user-select: none; }
+.dockyard-root button.th-sort { border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; display: inline-flex; gap: 3px; align-items: center; padding: 0; }
+.dockyard-root button.th-sort:hover { color: var(--dy-text-2); }
+.dockyard-root button.th-sort.active { color: var(--dy-accent-text); }
+.dockyard-root button.th-sort svg { width: 9px; height: 9px; opacity: 0; }
+.dockyard-root button.th-sort.active svg { opacity: .8; transform: none; }
+.dockyard-root button.th-sort.active[data-dir="desc"] svg { transform: rotate(180deg); }
+.dockyard-root .th-gutter { width: 60px; flex: none; }
+.dockyard-root .th-cell { flex: none; }
+.dockyard-root .th-rank { width: 54px; text-align: right; justify-content: flex-end; }
+.dockyard-root .th-status { width: 100px; }
+.dockyard-root .th-who { width: 118px; }
+.dockyard-root .th-due { width: 86px; text-align: right; justify-content: flex-end; }
+.dockyard-root .th-act { width: 26px; }
+.dockyard-root .tree-group-head { display: flex; align-items: center; gap: 7px; padding: 5px 12px; background: var(--dy-surface-subtle); border-bottom: 1px solid var(--dy-border); font-size: 11px; font-weight: 720; color: var(--dy-text-2); }
+.dockyard-root .tree-group-head .grp-count { font-weight: 500; color: var(--dy-text-3); }
+.dockyard-root .dockyard-tree-row { position: relative; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 12px 0 10px; border-bottom: 1px solid var(--dy-border); background: var(--dy-surface); }
+.dockyard-root .dockyard-tree-row:last-child { border-bottom: 0; }
+.dockyard-root .dockyard-tree-row:hover { background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-tree-row { cursor: pointer; }
+.dockyard-root .dockyard-tree-row:hover .cell-title { color: var(--dy-accent-text); }
+.dockyard-root .import-drop { border: 1.5px dashed var(--dy-control-border); border-radius: 10px; padding: 16px 12px; text-align: center; color: var(--dy-text-3); font-size: 12px; margin: 8px 0; }
+.dockyard-root .import-drop.dragover { border-color: var(--dy-accent-border); background: var(--dy-accent-soft); color: var(--dy-accent-text); }
+.dockyard-root .import-drop strong { color: var(--dy-text-2); }
+.dockyard-root .tree-gutter { flex: none; width: 60px; display: inline-flex; align-items: center; }
+.dockyard-root .tree-guide { position: relative; flex: none; width: 17px; height: 34px; }
+.dockyard-root .tree-guide.line::before, .dockyard-root .tree-guide.tee::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; width: 1.5px; background: color-mix(in srgb, var(--dy-control-border) 45%, transparent); }
+.dockyard-root .tree-guide.elbow::before { content: ''; position: absolute; left: 8px; top: 0; height: 17px; width: 1.5px; background: color-mix(in srgb, var(--dy-control-border) 45%, transparent); }
+.dockyard-root .tree-guide.elbow::after, .dockyard-root .tree-guide.tee::after { content: ''; position: absolute; left: 8px; top: 16px; width: 9px; height: 1.5px; background: color-mix(in srgb, var(--dy-control-border) 45%, transparent); }
+.dockyard-root .tree-twisty { flex: none; width: 17px; height: 17px; display: inline-grid; place-items: center; border: 0; border-radius: 5px; background: transparent; color: var(--dy-text-2); cursor: pointer; padding: 0; }
+.dockyard-root .tree-twisty:hover { background: var(--dy-accent-soft); color: var(--dy-accent-text); }
+.dockyard-root .tree-twisty svg { width: 11px; height: 11px; transition: transform .15s ease; }
+.dockyard-root .tree-twisty[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.dockyard-root .tree-type { flex: none; width: 16px; height: 16px; display: inline-grid; place-items: center; color: var(--dy-text-2); }
+.dockyard-root .tree-type svg { width: 13px; height: 13px; }
+.dockyard-root .tree-type.epic { color: var(--dy-info); }
+.dockyard-root .tree-type.feature { color: var(--dy-accent-text); }
+.dockyard-root .tree-type.initiative { color: var(--dy-info); }
+.dockyard-root .tree-type.bug { color: var(--dy-danger); }
+.dockyard-root .tree-type.spike { color: var(--dy-warning); }
+.dockyard-root .tree-check { flex: none; width: 13px; height: 13px; accent-color: var(--dy-action); opacity: 0; margin: 0 4px 0 0; }
+.dockyard-root .dockyard-tree-row:hover .tree-check, .dockyard-root .tree-check:checked { opacity: 1; }
+.dockyard-root .tree-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.dockyard-root .tree-title-stack { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1; gap: 1px; }
+.dockyard-root .tree-title-line { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; max-width: 100%; }
+.dockyard-root .tree-title .tree-desc { align-self: flex-start; padding-left: 2px; }
+.dockyard-root .cell-edit { border: 1px solid transparent; background: transparent; border-radius: 6px; padding: 3px 5px; font: inherit; color: var(--dy-text); min-width: 0; cursor: text; text-align: left; }
+.dockyard-root .cell-edit:hover { border-color: var(--dy-control-border); background: var(--dy-surface); }
+.dockyard-root .cell-edit:focus-within, .dockyard-root .cell-edit.is-input { border-color: var(--dy-accent-border); background: var(--dy-surface); outline: none; }
+.dockyard-root .cell-edit:disabled { cursor: not-allowed; opacity: .6; }
+.dockyard-root .cell-title { display: block; font-size: 12.5px; font-weight: 560; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.dockyard-root .tree-ref-chip { flex: none; padding: 1px 6px; border: 1px solid var(--dy-border); border-radius: 5px; background: var(--dy-surface-subtle); color: var(--dy-text-3); font-size: 9.5px; font-weight: 700; letter-spacing: .03em; }
+.dockyard-root .tree-desc { color: var(--dy-text-3); font-size: 11px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.dockyard-root .cell-title-input { border: 0; outline: 0; background: transparent; font: inherit; font-weight: 600; color: var(--dy-text); width: 100%; min-width: 0; }
+.dockyard-root .cell-reason { font-size: 10.5px; color: var(--dy-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; max-width: 30%; }
+.dockyard-root .cell-reason:hover { color: var(--dy-text-2); }
+.dockyard-root .tree-rank { flex: none; width: 54px; text-align: right; display: inline-flex; justify-content: flex-end; }
+.dockyard-root .tree-rank .cell-rank { font: 620 11px/1 ui-monospace, SFMono-Regular, monospace; color: var(--dy-text-3); text-align: right; }
+.dockyard-root .tree-rank input { width: 46px; text-align: right; font: 620 11px/1 ui-monospace, SFMono-Regular, monospace; border: 1px solid var(--dy-accent-border); border-radius: 6px; background: var(--dy-surface); color: var(--dy-text); outline: none; padding: 3px 4px; }
+.dockyard-root .tree-status { flex: none; width: 100px; }
+.dockyard-root .cell-status { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dy-text-2); width: 100%; }
+.dockyard-root .cell-status:hover { color: var(--dy-text); }
+.dockyard-root .tree-status-icon { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 1.6px solid currentColor; box-sizing: border-box; position: relative; }
+.dockyard-root .tree-status.neutral .tree-status-icon { color: var(--dy-text-3); }
+.dockyard-root .tree-status.info .tree-status-icon { color: var(--dy-info); }
+.dockyard-root .tree-status.warning .tree-status-icon { color: var(--dy-warning); }
+.dockyard-root .tree-status.danger .tree-status-icon { color: var(--dy-danger); }
+.dockyard-root .tree-status.success .tree-status-icon { color: var(--dy-success); }
+.dockyard-root .tree-status.info .tree-status-icon::before { content: ''; position: absolute; inset: -1.6px; border-radius: 50%; background: conic-gradient(currentColor 0 270deg, transparent 270deg); }
+.dockyard-root .tree-status.warning .tree-status-icon::before { content: ''; position: absolute; inset: -1.6px; border-radius: 50%; background: conic-gradient(currentColor 0 180deg, transparent 180deg); }
+.dockyard-root .tree-status.danger .tree-status-icon::before { content: ''; position: absolute; left: 1.5px; right: 1.5px; top: 50%; height: 1.6px; margin-top: -.8px; background: currentColor; }
+.dockyard-root .tree-status.success .tree-status-icon { background: currentColor; }
+.dockyard-root .tree-status.success .tree-status-icon::before { content: ''; position: absolute; left: 2px; top: 0; width: 3.5px; height: 6px; border: solid var(--dy-surface); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+.dockyard-root .tree-who { flex: none; width: 118px; }
+.dockyard-root .cell-who { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dy-text-2); width: 100%; min-width: 0; }
+.dockyard-root .cell-who:hover { color: var(--dy-text); }
+.dockyard-root .tree-avatar { flex: none; width: 19px; height: 19px; display: inline-grid; place-items: center; border-radius: 6px; color: var(--dy-surface); background: var(--dy-info); font-size: 8px; font-weight: 800; }
+.dockyard-root .tree-avatar.none { background: var(--dy-neutral-bg); color: var(--dy-text-3); border: 1px dashed var(--dy-control-border); }
+.dockyard-root .who-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dockyard-root .tree-due { flex: none; width: 86px; display: inline-flex; justify-content: flex-end; position: relative; }
+.dockyard-root .cell-due { font-size: 11px; color: var(--dy-text-3); font-variant-numeric: tabular-nums; text-align: right; width: 100%; }
+.dockyard-root .cell-due.empty { opacity: 0; }
+.dockyard-root .dockyard-tree-row:hover .cell-due.empty { opacity: .7; }
+.dockyard-root .cell-due.overdue { color: var(--dy-danger); font-weight: 700; opacity: 1; }
+.dockyard-root .cell-due-input { border: 1px solid var(--dy-accent-border); border-radius: 6px; background: var(--dy-surface); color: var(--dy-text); font: inherit; font-size: 11px; outline: none; padding: 3px 4px; color-scheme: light dark; width: 118px; position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 30; box-shadow: var(--dy-shadow); }
+.dockyard-root .tree-actions { flex: none; width: 26px; display: flex; justify-content: flex-end; }
+.dockyard-root .tree-menu-btn { width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--dy-text-2); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 0 4px; opacity: 0; }
+.dockyard-root .dockyard-tree-row:hover .tree-menu-btn, .dockyard-root .tree-menu-btn[aria-expanded="true"] { opacity: .9; }
+.dockyard-root .tree-menu-btn:hover { background: var(--dy-surface-strong); color: var(--dy-text); }
+.dockyard-root .tree-menu { position: absolute; right: 10px; top: 32px; z-index: 50; min-width: 218px; max-height: 62vh; overflow: auto; padding: 5px; display: grid; gap: 1px; border: 1px solid var(--dy-border); border-radius: 11px; background: var(--dy-surface-strong); box-shadow: var(--dy-shadow); }
+.dockyard-root .tree-menu .menu-label { font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--dy-text-3); padding: 7px 9px 3px; font-weight: 760; }
+.dockyard-root .tree-menu button { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 0; border-radius: 7px; background: transparent; color: var(--dy-text); font: 560 12px/1.2 inherit; cursor: pointer; text-align: left; width: 100%; }
+.dockyard-root .tree-menu button svg, .dockyard-root .cm-menu button svg { width: 13px; height: 13px; flex: none; }
+.dockyard-root .tree-menu button:hover:not(:disabled) { background: var(--dy-accent-soft); color: var(--dy-accent-text); }
+.dockyard-root .tree-menu button:disabled { opacity: .45; cursor: not-allowed; }
+.dockyard-root .tree-menu button.danger:hover:not(:disabled) { background: var(--dy-danger-bg); color: var(--dy-danger); }
+.dockyard-root .tree-menu select { margin: 0 9px 2px; padding: 4px 6px; border: 1px solid var(--dy-border); border-radius: 7px; background: var(--dy-surface); color: var(--dy-text); font: 560 11.5px/1.3 inherit; outline: none; }
+.dockyard-root .sel-pop { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 3px; padding: 7px 9px; border: 1px solid var(--dy-border); border-radius: 12px; background: var(--dy-surface-strong); box-shadow: var(--dy-shadow); }
+.dockyard-root .sel-pop .sel-count { font-size: 12px; font-weight: 760; color: var(--dy-accent-text); padding: 0 8px 0 3px; white-space: nowrap; }
+.dockyard-root .sel-pop .sel-sep { width: 1px; align-self: stretch; background: var(--dy-border); margin: 2px 5px; }
+.dockyard-root .sel-pop button { border: 0; background: transparent; color: var(--dy-text-2); font: 590 11.5px/1.2 inherit; padding: 6px 9px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.dockyard-root .sel-pop button:hover:not(:disabled) { background: var(--dy-accent-soft); color: var(--dy-accent-text); }
+.dockyard-root .sel-pop button:disabled { opacity: .5; cursor: not-allowed; }
+.dockyard-root .sel-pop select { border: 1px solid var(--dy-border); border-radius: 8px; background: var(--dy-surface); color: var(--dy-text); font: 590 11.5px/1.2 inherit; padding: 5px 7px; outline: none; }
+.dockyard-root .tree-parent { font-size: 10.5px; color: var(--dy-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; max-width: 180px; }
+.dockyard-root .field-required { color: var(--dy-text); }
+.dockyard-root .field-required::after { content: ' *'; color: var(--dy-danger); font-weight: 760; }
+.dockyard-root .field-optional-hint { color: var(--dy-text-3); font-weight: 500; }
+.dockyard-root .field-optional-hint::after { content: ' (optional)'; color: var(--dy-text-3); font-weight: 500; }
+.dockyard-root .create-help { margin: -2px 0 0; font-size: 10.5px; color: var(--dy-text-3); }
+.dockyard-root .create-help.bad { color: var(--dy-danger); }
+.dockyard-root .drag-grip { flex: none; width: 12px; color: var(--dy-text-3); opacity: 0; cursor: grab; font-size: 11px; letter-spacing: -2px; user-select: none; }
+.dockyard-root .dockyard-tree-row:hover .drag-grip { opacity: .6; }
+.dockyard-root .tree-dragging { opacity: .5; }
+.dockyard-root .tree-drop { box-shadow: inset 0 2px 0 var(--dy-info); }
+.dockyard-root .dockyard-backlog-item {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto auto;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--dy-border);
+  border-radius: 12px;
+  background: var(--dy-surface);
+  cursor: grab;
+}
+.dockyard-root .dockyard-backlog-item:active { cursor: grabbing; }
+.dockyard-root .dockyard-rank { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; color: var(--dy-accent-text); background: var(--dy-accent-soft); font-weight: 760; }
+.dockyard-root .dockyard-backlog-copy { min-width: 0; }
+.dockyard-root .dockyard-backlog-copy strong { display: block; color: var(--dy-text); font-size: 14px; }
+.dockyard-root .dockyard-backlog-copy span { display: block; margin-top: 3px; color: var(--dy-text-2); font-size: 11px; }
+.dockyard-root .dockyard-rank-actions { display: flex; gap: 6px; }
+.dockyard-root .dockyard-modal-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(12, 17, 28, .48);
+  backdrop-filter: blur(3px);
+}
+.dockyard-root .dockyard-modal-layer[hidden] { display: none; }
+.dockyard-root .dockyard-modal { width: min(540px, 100%); max-height: calc(100vh - 40px); padding: 22px; overflow-y: auto; border: 1px solid var(--dy-border); border-radius: 16px; background: var(--dy-surface); box-shadow: var(--dy-shadow); }
+.dockyard-root .dockyard-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.dockyard-root .dockyard-modal-head > div { min-width: 0; }
+.dockyard-root .dockyard-detail-modal { width: min(920px, 100%); }
+/* Archived projects (11/10/2026): the one list that shows them, with Restore. */
+.dockyard-root .dy-arch-modal { width: min(680px, 100%); }
+.dockyard-root .dy-arch-head h2 { margin: 0; }
+.dockyard-root .dy-arch-head p { margin: 6px 0 14px; color: var(--dy-text-2); font-size: 13px; }
+.dockyard-root .dy-arch-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dockyard-root .dy-arch-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; border: 1px solid var(--dy-border); border-radius: 10px; background: var(--dy-surface); }
+.dockyard-root .dy-arch-copy { display: grid; gap: 3px; min-width: 0; flex: 1 1 260px; }
+.dockyard-root .dy-arch-copy strong { color: var(--dy-text); font-size: 14px; overflow-wrap: anywhere; }
+.dockyard-root .dy-arch-mission { color: var(--dy-text-2); font-size: 13px; overflow-wrap: anywhere; }
+.dockyard-root .dy-arch-meta { color: var(--dy-text-3); font-size: 12px; }
+.dockyard-root .dy-arch-row .dockyard-button svg { width: 15px; height: 15px; margin-right: 6px; vertical-align: -3px; }
+.dockyard-root .dy-arch-confirm { display: grid; gap: 8px; flex: 1 1 100%; padding: 10px 12px; border: 1px solid var(--dy-accent-border); border-radius: 8px; background: var(--dy-accent-soft); color: var(--dy-text); font-size: 13px; }
+.dockyard-root .dy-arch-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.dockyard-root .dy-arch-empty { margin: 0; color: var(--dy-text-2); font-size: 13px; }
+.dockyard-root .dockyard-detail-columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 14px; }
+.dockyard-root .dockyard-detail-side { display: grid; gap: 2px; align-content: start; padding: 14px; border: 1px solid var(--dy-border); border-radius: 10px; background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-detail-side h3 { margin: 6px 0 2px; font-size: 12px; }
+.dockyard-root .dockyard-field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dockyard-root .dockyard-field-pair label { min-width: 0; }
+.dockyard-root .dockyard-field-pair input, .dockyard-root .dockyard-field-pair select { width: 100%; min-width: 0; }
+.dockyard-root .dockyard-dirty-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 8px 12px; border: 1px solid var(--dy-warning); border-radius: 9px; background: var(--dy-warning-bg); color: var(--dy-warning); font-size: 12px; font-weight: 700; }
+.dockyard-root .dockyard-dirty-actions { display: flex; gap: 8px; }
+.dockyard-root .dockyard-dirty-note { color: var(--dy-warning); font-size: 12px; font-weight: 700; }
+.dockyard-root .dockyard-dirty-confirm { margin-top: 12px; padding: 14px; border: 1px solid var(--dy-warning); border-radius: 10px; background: var(--dy-warning-bg); }
+.dockyard-root .dockyard-dirty-confirm p { margin: 6px 0 10px; font-size: 12px; color: var(--dy-text-2); }
+.dockyard-root .dockyard-dirty-confirm .dockyard-modal-actions { margin: 0; }
+.dockyard-root .dockyard-detail-footer { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--dy-border); }
+.dockyard-root .dockyard-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 18px 0 0; overflow: hidden; border: 1px solid var(--dy-border); border-radius: 10px; background: var(--dy-border); }
+.dockyard-root .dockyard-detail-grid > div { min-width: 0; padding: 12px; background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-detail-grid dt { color: var(--dy-text-3); font-size: 9px; font-weight: 760; letter-spacing: .05em; text-transform: uppercase; }
+.dockyard-root .dockyard-detail-grid dd { margin: 4px 0 0; overflow-wrap: anywhere; color: var(--dy-text); font-size: 12px; font-weight: 650; }
+.dockyard-root .dockyard-modal h2 { margin: 0; font-size: 20px; }
+.dockyard-root .dockyard-modal p { margin: 7px 0 16px; color: var(--dy-text-2); font-size: 13px; }
+.dockyard-root .dockyard-modal label { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 700; }
+.dockyard-root .dockyard-work-editor { display: grid; gap: 2px; }
+.dockyard-root .dockyard-work-editor input,
+.dockyard-root .dockyard-work-editor select { width: 100%; min-width: 0; min-height: 34px; padding: 7px 9px; border: 1px solid var(--dy-control-border); border-radius: 8px; background: var(--dy-surface-subtle); color: var(--dy-text); font: inherit; box-sizing: border-box; }
+.dockyard-root .dockyard-modal textarea { width: 100%; min-height: 110px; padding: 10px 11px; border: 1px solid var(--dy-control-border); border-radius: 9px; background: var(--dy-surface-subtle); color: var(--dy-text); font: inherit; resize: vertical; }
+.dockyard-root .dockyard-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.dockyard-root .dockyard-toast-region {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 140;
+  width: min(390px, calc(100vw - 32px));
+  display: grid;
+  gap: 9px;
+  pointer-events: none;
+}
+.dockyard-root .dockyard-toast {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  gap: 10px;
+  align-items: center;
+  min-height: 52px;
+  padding: 10px 11px;
+  border: 1px solid var(--dy-border);
+  border-left: 4px solid var(--dy-success);
+  border-radius: 10px;
+  background: var(--dy-surface);
+  color: var(--dy-text);
+  box-shadow: var(--dy-shadow);
+  pointer-events: auto;
+  font-size: 12px;
+  font-weight: 650;
+}
+.dockyard-root .dockyard-toast.danger { border-left-color: var(--dy-danger); }
+.dockyard-root .dockyard-toast-icon { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: var(--dy-success-bg); color: var(--dy-success); }
+.dockyard-root .dockyard-toast.danger .dockyard-toast-icon { background: var(--dy-danger-bg); color: var(--dy-danger); }
+.dockyard-root .dockyard-toast-icon svg { width: 16px; height: 16px; }
+.dockyard-root .dockyard-toast button,
+.dockyard-root .dockyard-modal-close { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--dy-text-2); cursor: pointer; font-size: 20px; line-height: 1; }
+.dockyard-root .dockyard-toast button:hover,
+.dockyard-root .dockyard-modal-close:hover { background: var(--dy-surface-strong); color: var(--dy-text); }
+.dockyard-root .dockyard-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(12, 17, 28, .58);
+  backdrop-filter: blur(4px);
+}
+.dockyard-root .dockyard-onboarding {
+  width: min(860px, 100%);
+  max-height: min(820px, calc(100vh - 40px));
+  overflow-y: auto;
+  border: 1px solid var(--dy-border);
+  border-radius: 18px;
+  background: var(--dy-surface);
+  color: var(--dy-text);
+  box-shadow: 0 24px 80px rgba(5, 9, 18, .34);
+}
+.dockyard-root .dockyard-onboarding-head { display: flex; justify-content: space-between; gap: 20px; padding: 23px 24px 18px; border-bottom: 1px solid var(--dy-border); }
+.dockyard-root .dockyard-onboarding-head h2 { margin: 5px 0 0; font-size: 23px; letter-spacing: -.025em; }
+.dockyard-root .dockyard-onboarding-head p { margin: 5px 0 0; color: var(--dy-text-2); font-size: 12px; }
+.dockyard-root .dockyard-wizard-progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; padding: 14px 24px; border-bottom: 1px solid var(--dy-border); background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-wizard-progress > div { display: grid; grid-template-columns: 27px minmax(0, 1fr); gap: 8px; align-items: center; min-width: 0; color: var(--dy-text-3); }
+.dockyard-root .dockyard-wizard-progress > div > span:first-child { width: 25px; height: 25px; display: grid; place-items: center; border: 1px solid var(--dy-border); border-radius: 999px; background: var(--dy-surface); font-size: 10px; font-weight: 750; }
+.dockyard-root .dockyard-wizard-progress > div.complete { color: var(--dy-accent-text); }
+.dockyard-root .dockyard-wizard-progress > div.complete > span:first-child { border-color: var(--dy-accent-border); background: var(--dy-accent-soft); }
+.dockyard-root .dockyard-wizard-progress strong,
+.dockyard-root .dockyard-wizard-progress small { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dockyard-root .dockyard-wizard-progress strong { font-size: 10px; }
+.dockyard-root .dockyard-wizard-progress small { margin-top: 1px; font-size: 8px; }
+.dockyard-root .dockyard-wizard-body { min-height: 330px; padding: 24px; }
+.dockyard-root [data-bulk-import-layer] .dockyard-wizard-body textarea { width: 100%; min-height: 220px; padding: 12px 14px; border: 1px solid var(--dy-control-border); border-radius: 10px; background: var(--dy-surface-subtle); color: var(--dy-text); font: 11.5px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; box-sizing: border-box; resize: vertical; }
+.dockyard-root [data-bulk-import-layer] .dockyard-wizard-step h3 { margin-bottom: 4px; }
+.dockyard-root [data-bulk-import-layer] .dockyard-import-actions-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.dockyard-root [data-bulk-import-layer] .import-drop { flex: 1 1 260px; margin: 0; padding: 13px 12px; }
+.dockyard-root [data-bulk-import-layer] [data-import-preview] { max-height: 300px; margin: 12px 0 0; padding: 0; overflow-y: auto; display: grid; gap: 6px; list-style: none; }
+.dockyard-root [data-bulk-import-layer] [data-import-preview] li { padding: 8px 11px; border: 1px solid var(--dy-border); border-radius: 8px; background: var(--dy-surface-subtle); font-size: 12px; }
+.dockyard-root .dockyard-wizard-step[hidden] { display: none; }
+.dockyard-root .dockyard-wizard-step h3 { margin: 0; font-size: 18px; }
+.dockyard-root .dockyard-wizard-step > p { max-width: 620px; margin: 6px 0 20px; color: var(--dy-text-2); font-size: 12px; }
+.dockyard-root .dockyard-wizard-step label { display: block; margin: 15px 0 6px; font-size: 11px; font-weight: 720; }
+.dockyard-root .dockyard-wizard-step input,
+.dockyard-root .dockyard-wizard-step textarea { width: 100%; padding: 10px 11px; border: 1px solid var(--dy-control-border); border-radius: 8px; background: var(--dy-surface-subtle); color: var(--dy-text); font: inherit; }
+.dockyard-root .dockyard-wizard-step textarea { resize: vertical; }
+.dockyard-root .dockyard-wizard-step > small { display: block; margin-top: 5px; color: var(--dy-text-3); font-size: 9px; }
+.dockyard-root .dockyard-onboarding-review { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 0; margin: 20px 0 0; border: 1px solid var(--dy-border); border-radius: 11px; overflow: hidden; }
+.dockyard-root .dockyard-onboarding-review dt,
+.dockyard-root .dockyard-onboarding-review dd { margin: 0; padding: 11px 12px; border-top: 1px solid var(--dy-border); }
+.dockyard-root .dockyard-onboarding-review dt:nth-of-type(1),
+.dockyard-root .dockyard-onboarding-review dd:nth-of-type(1) { border-top: 0; }
+.dockyard-root .dockyard-onboarding-review dt { background: var(--dy-surface-subtle); color: var(--dy-text-3); font-size: 10px; font-weight: 750; }
+.dockyard-root .dockyard-onboarding-review dd { min-width: 0; overflow-wrap: anywhere; color: var(--dy-text); font-size: 12px; }
+.dockyard-root .dockyard-review-note { padding: 11px 12px; border-radius: 9px; background: var(--dy-info-bg); color: var(--dy-info) !important; }
+.dockyard-root .dockyard-wizard-actions { display: flex; justify-content: space-between; gap: 10px; padding: 16px 24px 20px; border-top: 1px solid var(--dy-border); }
+.dockyard-root .dockyard-onboarding > .dockyard-inline-error { margin: 0 24px 12px; }
+.dockyard-root .dockyard-workload-card {
+  display: grid;
+  grid-template-columns: minmax(220px, .6fr) minmax(0, 1.4fr);
+  gap: 22px;
+  align-items: center;
+  margin-bottom: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--dy-border);
+  border-radius: 14px;
+  background: var(--dy-surface);
+}
+.dockyard-root .dockyard-workload-card h2 { margin: 0; font-size: 17px; }
+.dockyard-root .dockyard-workload-card p { margin: 5px 0 0; color: var(--dy-text-2); font-size: 12px; }
+.dockyard-root .dockyard-teams-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, .8fr); gap: 18px; }
+.dockyard-root .dockyard-bot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.dockyard-root .dockyard-bot-card { padding: 14px; border: 1px solid var(--dy-border); border-radius: 11px; background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-bot-card header { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.dockyard-root .dockyard-bot-card .dockyard-avatar { margin: 0; }
+.dockyard-root .dockyard-bot-card strong { display: block; font-size: 13px; }
+.dockyard-root .dockyard-bot-card small { display: block; margin-top: 2px; color: var(--dy-text-3); font-size: 10px; }
+.dockyard-root .dockyard-capabilities { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 11px; }
+.dockyard-root .dockyard-capabilities span { padding: 3px 6px; border-radius: 6px; background: var(--dy-neutral-bg); color: var(--dy-neutral); font-size: 9px; }
+.dockyard-root .dockyard-bot-session-button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 7px;
+  align-items: center;
+  width: 100%;
+  min-height: 34px;
+  margin-top: 12px;
+  padding: 7px 9px;
+  border: 1px solid var(--dy-border);
+  border-radius: 8px;
+  background: var(--dy-surface);
+  color: var(--dy-text-2);
+  font: 650 10px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.dockyard-root .dockyard-bot-session-button:hover,
+.dockyard-root .dockyard-bot-session-button[aria-expanded="true"] { border-color: var(--dy-accent-border); background: var(--dy-accent-soft); color: var(--dy-accent-text); }
+.dockyard-root .dockyard-bot-session-button svg { width: 14px; height: 14px; }
+.dockyard-root .dockyard-bot-session-panel { margin-top: 18px; }
+.dockyard-root .dockyard-session-layout { display: grid; grid-template-columns: minmax(240px, .65fr) minmax(0, 1.35fr); gap: 14px; margin-top: 17px; }
+.dockyard-root .dockyard-session-list { display: grid; align-content: start; gap: 7px; min-width: 0; }
+.dockyard-root .dockyard-session-list h3 { margin: 0 0 4px; font-size: 13px; }
+.dockyard-root .dockyard-session-list > button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--dy-border);
+  border-radius: 9px;
+  background: var(--dy-surface-subtle);
+  color: var(--dy-text);
+  text-align: left;
+  cursor: pointer;
+}
+.dockyard-root .dockyard-session-list > button:hover,
+.dockyard-root .dockyard-session-list > button.active { border-color: var(--dy-accent-border); background: var(--dy-accent-soft); }
+.dockyard-root .dockyard-session-list strong,
+.dockyard-root .dockyard-session-list small { display: block; min-width: 0; overflow-wrap: anywhere; }
+.dockyard-root .dockyard-session-list strong { font-size: 11px; }
+.dockyard-root .dockyard-session-list small { margin-top: 3px; color: var(--dy-text-3); font-size: 9px; }
+.dockyard-root .dockyard-transcript { min-width: 0; padding: 13px; border: 1px solid var(--dy-border); border-radius: 10px; background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-transcript > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.dockyard-root .dockyard-transcript h3 { margin: 0; font-size: 14px; }
+.dockyard-root .dockyard-transcript header span:not(.dockyard-status-tag):not(.dockyard-status-mark) { display: block; margin-top: 3px; color: var(--dy-text-3); font-size: 9px; }
+.dockyard-root .dockyard-transcript-messages { display: grid; gap: 9px; max-height: 520px; margin-top: 14px; overflow-y: auto; }
+.dockyard-root .dockyard-transcript-message { min-width: 0; padding: 10px 11px; border: 1px solid var(--dy-border); border-radius: 9px; background: var(--dy-surface); }
+.dockyard-root .dockyard-transcript-message.user { border-left: 3px solid var(--dy-accent-border); }
+.dockyard-root .dockyard-transcript-message.assistant { border-left: 3px solid var(--dy-success); }
+.dockyard-root .dockyard-transcript-message.tool { border-left: 3px solid var(--dy-info); background: var(--dy-info-bg); }
+.dockyard-root .dockyard-transcript-message > div { display: flex; justify-content: space-between; gap: 10px; color: var(--dy-text-3); font-size: 9px; text-transform: capitalize; }
+.dockyard-root .dockyard-transcript-message pre { margin: 8px 0 0; overflow: visible; color: var(--dy-text); white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.dockyard-root .dockyard-transcript-message small { display: block; margin-top: 6px; color: var(--dy-warning); font-size: 9px; }
+.dockyard-root .dockyard-transcript-scope { margin: 12px 0 0; color: var(--dy-text-3); font-size: 9px; }
+.dockyard-root .dockyard-transcript-placeholder { display: grid; place-items: center; min-height: 260px; padding: 20px; border: 1px dashed var(--dy-control-border); border-radius: 10px; color: var(--dy-text-3); font-size: 11px; text-align: center; }
+.dockyard-root .dockyard-group-list { display: grid; gap: 10px; margin-top: 16px; }
+.dockyard-root .dockyard-group-card { padding: 13px; border: 1px solid var(--dy-border); border-radius: 11px; background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-group-card > header { display: flex; justify-content: space-between; gap: 10px; }
+.dockyard-root .dockyard-group-card header span { color: var(--dy-text-3); font-size: 10px; }
+.dockyard-root .dockyard-group-card p { font-size: 11px; }
+.dockyard-root .dockyard-group-members { display: flex; margin-top: 10px; }
+.dockyard-root .dockyard-group-members .dockyard-avatar { margin-left: -5px; }
+.dockyard-root .dockyard-group-members .dockyard-avatar:first-child { margin-left: 0; }
+.dockyard-root .dockyard-handoff-list { display: grid; gap: 7px; margin-top: 12px; }
+.dockyard-root .dockyard-handoff-list > div { padding: 9px 10px; border-radius: 8px; background: var(--dy-surface); }
+.dockyard-root .dockyard-handoff-list strong { display: block; font-size: 11px; }
+.dockyard-root .dockyard-handoff-list span { display: block; margin-top: 2px; color: var(--dy-text-3); font-size: 9px; }
+.dockyard-root .dockyard-saved-views-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, .85fr); gap: 18px; margin-top: 18px; }
+.dockyard-root .dockyard-saved-views-layout > .dockyard-feature-card { align-self: start; }
+.dockyard-root .dockyard-saved-views-notice,
+.dockyard-root .dockyard-lifecycle-panel,
+.dockyard-root .dockyard-creator-summary {
+  margin-top: 16px;
+  padding: 13px 14px;
+  border: 1px solid var(--dy-border);
+  border-radius: 10px;
+  background: var(--dy-surface-subtle);
+  color: var(--dy-text-2);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.dockyard-root .dockyard-saved-views-notice strong,
+.dockyard-root .dockyard-creator-summary strong { display: block; margin-bottom: 3px; color: var(--dy-text); font-size: 12px; }
+.dockyard-root .dockyard-saved-views { display: grid; gap: 7px; margin-top: 14px; }
+.dockyard-root .dockyard-saved-views button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid var(--dy-border);
+  border-radius: 9px;
+  background: var(--dy-surface-subtle);
+  color: var(--dy-text);
+  text-align: left;
+  cursor: pointer;
+}
+.dockyard-root .dockyard-saved-views button:hover,
+.dockyard-root .dockyard-saved-views button.active { border-color: var(--dy-accent-border); background: var(--dy-accent-soft); }
+.dockyard-root .dockyard-saved-views strong,
+.dockyard-root .dockyard-saved-views small { display: block; min-width: 0; overflow-wrap: anywhere; }
+.dockyard-root .dockyard-saved-views strong { font-size: 11px; }
+.dockyard-root .dockyard-saved-views small { margin-top: 3px; color: var(--dy-text-3); font-size: 9px; }
+.dockyard-root .dockyard-saved-views svg { width: 14px; height: 14px; }
+.dockyard-root .dockyard-saved-view-editor { display: grid; gap: 7px; }
+.dockyard-root .dockyard-saved-view-editor label { margin-top: 5px; font-size: 10px; font-weight: 700; }
+.dockyard-root .dockyard-saved-view-editor input,
+.dockyard-root .dockyard-saved-view-editor select { min-height: 36px; padding: 7px 9px; border: 1px solid var(--dy-control-border); border-radius: 7px; background: var(--dy-surface); color: var(--dy-text); font: inherit; }
+.dockyard-root .dockyard-project-state-summary,
+.dockyard-root .dockyard-lifecycle-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dockyard-root .dockyard-lifecycle-panel { display: grid; gap: 10px; }
+.dockyard-root .dockyard-lifecycle-panel header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.dockyard-root .dockyard-lifecycle-panel h3,
+.dockyard-root .dockyard-lifecycle-panel p { margin: 0; }
+.dockyard-root .dockyard-lifecycle-panel h3 { color: var(--dy-text); font-size: 13px; }
+.dockyard-root .dockyard-lifecycle-panel p { margin-top: 3px; }
+.dockyard-root .dockyard-settings-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.dockyard-root .dockyard-form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 7px; }
+.dockyard-root .dockyard-view-only-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--dy-info);
+  border-radius: 9px;
+  background: var(--dy-info-bg);
+  color: var(--dy-info);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.dockyard-root .dockyard-view-only-note svg { width: 17px; height: 17px; flex: 0 0 auto; }
+.dockyard-root .dockyard-inline-editor { display: grid; gap: 9px; margin-top: 16px; padding: 14px; border: 1px solid var(--dy-accent-border); border-radius: 10px; background: var(--dy-accent-soft); }
+.dockyard-root .dockyard-inline-editor > label { display: grid; gap: 6px; color: var(--dy-text-2); font-size: 10px; font-weight: 730; }
+.dockyard-root .dockyard-inline-editor input,
+.dockyard-root .dockyard-inline-editor textarea,
+.dockyard-root .dockyard-inline-editor select { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid var(--dy-control-border); border-radius: 8px; background: var(--dy-surface); color: var(--dy-text); font: inherit; }
+.dockyard-root .dockyard-inline-editor textarea { resize: vertical; }
+.dockyard-root .dockyard-content-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr); gap: 16px; align-items: start; }
+.dockyard-root .dockyard-content-list { display: grid; gap: 7px; margin-top: 16px; }
+.dockyard-root .dockyard-content-list button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 11px 12px; border: 1px solid var(--dy-border); border-radius: 9px; background: var(--dy-surface-subtle); color: var(--dy-text); text-align: left; cursor: pointer; }
+.dockyard-root .dockyard-content-list button:hover { border-color: var(--dy-accent-border); background: var(--dy-accent-soft); }
+.dockyard-root .dockyard-content-list strong,
+.dockyard-root .dockyard-content-list small { display: block; min-width: 0; overflow-wrap: anywhere; }
+.dockyard-root .dockyard-content-list strong { font-size: 12px; }
+.dockyard-root .dockyard-content-list small { margin-top: 4px; color: var(--dy-text-3); font-size: 9px; }
+.dockyard-root .dockyard-content-list svg { width: 15px; height: 15px; }
+.dockyard-root .dockyard-upload-panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--dy-border); }
+.dockyard-root .dockyard-upload-dropzone { position: relative; display: grid; gap: 3px; min-width: 0; padding: 12px; overflow: hidden; border: 1px dashed var(--dy-control-border); border-radius: 9px; background: var(--dy-surface-subtle); color: var(--dy-text); cursor: pointer; }
+.dockyard-root .dockyard-upload-dropzone:hover { border-color: var(--dy-accent-border); background: var(--dy-accent-soft); }
+.dockyard-root .dockyard-upload-dropzone span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 720; }
+.dockyard-root .dockyard-upload-dropzone small { color: var(--dy-text-3); font-size: 9px; }
+.dockyard-root .dockyard-upload-dropzone input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.dockyard-root .dockyard-content-preview-card { min-height: 360px; }
+.dockyard-root .dockyard-content-preview { max-height: 580px; margin: 17px 0 0; padding: 15px; overflow: auto; border: 1px solid var(--dy-border); border-radius: 9px; background: var(--dy-surface-subtle); color: var(--dy-text-2); white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.dockyard-root .dockyard-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, .8fr);
+  gap: 18px;
+  align-items: start;
+}
+.dockyard-root .dockyard-main-grid .dockyard-section { margin-top: 0; }
+.dockyard-root .dockyard-project-mission { max-width: 430px; }
+.dockyard-root .dockyard-avatar-stack { display: flex; align-items: center; margin: 7px 0 0 45px; }
+.dockyard-root .dockyard-avatar {
+  width: 27px;
+  height: 27px;
+  margin-left: -6px;
+  display: inline-grid;
+  place-items: center;
+  border: 2px solid var(--dy-surface);
+  border-radius: 8px;
+  color: var(--dy-surface);
+  background: var(--dy-info);
+  font-size: 9px;
+  font-weight: 800;
+}
+.dockyard-root .dockyard-avatar:first-child { margin-left: 0; }
+.dockyard-root .dockyard-activity-card {
+  overflow: hidden;
+  border: 1px solid var(--dy-border);
+  border-radius: 14px;
+  background: var(--dy-surface);
+}
+.dockyard-root .dockyard-activity-list { padding: 5px 20px 14px; }
+.dockyard-root .dockyard-activity-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 0;
+}
+.dockyard-root .dockyard-activity-item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 48px;
+  bottom: -5px;
+  width: 1px;
+  background: var(--dy-border);
+}
+.dockyard-root .dockyard-activity-item p { margin: 0; color: var(--dy-text); font-size: 13px; }
+.dockyard-root .dockyard-activity-item time { display: block; margin-top: 4px; color: var(--dy-text-3); font-size: 11px; }
+.dockyard-root .dockyard-activity-item .dockyard-notification-marker { grid-area: auto; }
+.dockyard-root .dockyard-evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 17px 0;
+  padding: 16px;
+  border: 1px solid var(--dy-border);
+  border-radius: 12px;
+  background: var(--dy-surface-subtle);
+}
+.dockyard-root .dockyard-evidence-cell { min-width: 0; padding: 0 13px; border-left: 1px solid var(--dy-border); }
+.dockyard-root .dockyard-evidence-cell:first-child { padding-left: 0; border-left: 0; }
+.dockyard-root .dockyard-evidence-cell:last-child { padding-right: 0; }
+.dockyard-root .dockyard-evidence-cell span { display: block; color: var(--dy-text-3); font-size: 10px; font-weight: 750; }
+.dockyard-root .dockyard-evidence-cell strong { display: block; margin-top: 7px; color: var(--dy-text); font-size: 13px; line-height: 1.4; }
+.dockyard-root .dockyard-comment-thread { display: grid; gap: 5px; }
+.dockyard-root .dockyard-comment-thread p { margin: 0; color: var(--dy-text-2); font-size: 11px; line-height: 1.5; }
+.dockyard-root .dockyard-comment-thread strong { color: var(--dy-text); }
+.dockyard-root .dockyard-comment-form { display: flex; gap: 8px; }
+.dockyard-root .dockyard-comment-form input { flex: 1 1 auto; min-width: 0; min-height: 34px; padding: 6px 10px; border: 1px solid var(--dy-border); border-radius: 7px; background: var(--dy-surface); color: var(--dy-text); font: inherit; font-size: 12px; }
+.dockyard-root .dockyard-comment-form input:focus-visible { outline: 2px solid var(--dy-focus); outline-offset: 1px; }
+.dockyard-root .dockyard-initiative-revision { display: grid; gap: 9px; padding: 11px; border: 1px solid var(--dy-accent-border); border-radius: 9px; background: var(--dy-accent-soft); }
+.dockyard-root .dockyard-initiative-revision input { min-height: 34px; padding: 6px 10px; border: 1px solid var(--dy-border); border-radius: 7px; background: var(--dy-surface); color: var(--dy-text); font: inherit; font-size: 12px; }
+.dockyard-root .dockyard-feed-group { box-shadow: 0 4px 18px rgba(31, 42, 68, 0.04); }
+@container dockyard (min-width: 821px) and (max-width: 1350px) {
+  .dockyard-root .dockyard-main-grid .dockyard-project-head,
+  .dockyard-root .dockyard-main-grid .dockyard-project-row {
+    grid-template-columns: minmax(180px, 1.35fr) 100px minmax(160px, 1fr) 80px;
+    gap: 12px;
+  }
+}
+@container dockyard (max-width: 980px) {
+  .dockyard-root .dockyard-main-grid { grid-template-columns: 1fr; }
+  .dockyard-root .dockyard-attention-card { grid-template-columns: 1fr; }
+  .dockyard-root .dockyard-project-overview-grid { grid-template-columns: 1fr; }
+  .dockyard-root .dockyard-content-layout { grid-template-columns: 1fr; }
+}
+@container dockyard (max-width: 820px) {
+  .dockyard-root .dockyard-shell {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .dockyard-root .dockyard-consolebar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    margin: -14px -16px 26px;
+    padding: 10px 16px;
+  }
+  .dockyard-root .dockyard-brand { grid-column: 1; grid-row: 1; }
+  .dockyard-root .dockyard-tabs { flex-wrap: wrap; grid-column: 1 / -1; grid-row: 2; width: 100%; }
+  .dockyard-root .dockyard-tab { padding-right: 8px; padding-left: 8px; }
+  .dockyard-root .dockyard-console-action { width: 38px; padding: 6px; justify-content: center; }
+  .dockyard-root .dockyard-brand-copy { display: none; }
+  .dockyard-root .dockyard-console-action-label { display: none; }
+  .dockyard-root .dockyard-console-action svg { flex: 0 0 auto; margin: 0; }
+  .dockyard-root .dockyard-project-toolbar { flex-wrap: wrap; overflow-x: visible; }
+  .dockyard-root .dockyard-project-tabs { display: flex; flex: 1 1 100%; width: 100%; margin-left: 0; gap: 4px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; padding-bottom: 3px; }
+  .dockyard-root .dockyard-project-tabs button { flex: 0 0 auto; min-width: max-content; min-height: 40px; padding: 8px 12px; font-size: 12px; white-space: nowrap; }
+  .dockyard-root .dockyard-wizard-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 4px; }
+  .dockyard-root .dockyard-metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dockyard-root .dockyard-portfolio-visual { grid-template-columns: 1fr; gap: 14px; }
+  .dockyard-root .dockyard-project-grid { grid-template-columns: 1fr; }
+  .dockyard-root .dockyard-session-layout { grid-template-columns: 1fr; }
+  .dockyard-root .dockyard-workload-card,
+  .dockyard-root .dockyard-teams-layout,
+  .dockyard-root .dockyard-saved-views-layout { grid-template-columns: 1fr; }
+  .dockyard-root .dockyard-backlog-item { grid-template-columns: 42px minmax(0, 1fr); }
+  .dockyard-root .dockyard-backlog-item > .dockyard-status-tag,
+  .dockyard-root .dockyard-rank-actions { grid-column: 2; justify-self: start; }
+  .dockyard-root .dockyard-evidence-grid { grid-template-columns: 1fr; gap: 13px; }
+  .dockyard-root .dockyard-evidence-cell { padding: 13px 0 0; border-top: 1px solid var(--dy-border); border-left: 0; }
+  .dockyard-root .dockyard-evidence-cell:first-child { padding-top: 0; border-top: 0; }
+}
+@container dockyard (max-width: 640px) {
+  .dockyard-root .dockyard-metric-strip,
+  .dockyard-root .dockyard-settings-grid { grid-template-columns: 1fr; }
+  .dockyard-root .dockyard-field-wide { grid-column: auto; }
+  .dockyard-root .dockyard-bot-grid,
+  .dockyard-root .dockyard-upload-panel,
+  .dockyard-root .dockyard-detail-grid { grid-template-columns: 1fr; }
+}
+@container dockyard (max-width: 520px) {
+  .dockyard-root .dockyard-modal-backdrop { padding: 8px; }
+  .dockyard-root .dockyard-onboarding { max-height: calc(100vh - 16px); border-radius: 13px; }
+  .dockyard-root .dockyard-onboarding-head,
+  .dockyard-root .dockyard-wizard-body { padding: 18px; }
+  .dockyard-root .dockyard-wizard-progress { padding: 12px 18px; }
+  .dockyard-root .dockyard-wizard-actions { padding: 14px 18px 17px; }
+  .dockyard-root .dockyard-onboarding-review { grid-template-columns: 84px minmax(0, 1fr); }
+  .dockyard-root .dockyard-toast-region { right: 16px; bottom: 16px; }
+  .dockyard-root .dockyard-attention-decision { grid-template-columns: auto minmax(0, 1fr); }
+  .dockyard-root .dockyard-attention-decision .dockyard-button { grid-column: 2; justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dockyard-root *,
+  .dockyard-root *::before,
+  .dockyard-root *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+/* ==== Workflows: v6 composition (canvas-first, three zones) ====
+   Left = workflow library + the create/define editor; centre = toolbar above
+   the production canvas; right = run inspector (canonical runs + stored
+   versions + lifecycle). The canvas draws its own styling; these rules only
+   place it and the zones around it. Tokens: the shared dockyard palette. */
+.dockyard-root .dockyard-workflows-v6 { display: grid; gap: 0; }
+.dockyard-root .dockyard-wf3 { display: grid; grid-template-columns: 250px minmax(0, 1fr); transition: grid-template-columns .22s ease; gap: 0; margin-top: 16px; overflow: hidden; border: 1px solid var(--dy-border); border-radius: 14px; background: var(--dy-surface); }
+.dockyard-root .dockyard-wf3-lib { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--dy-border); background: var(--dy-surface-subtle); overflow: hidden; }
+/* Collapsible library: the column folds to zero so the canvas takes the width. */
+.dockyard-root .dockyard-wf3.lib-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+.dockyard-root .dockyard-wf3.lib-collapsed .dockyard-wf3-lib { visibility: hidden; border-right: 0; pointer-events: none; }
+.dockyard-root .dockyard-wf3-libtoggle { width: 30px; height: 30px; padding: 0; border: 1px solid var(--dy-border); border-radius: 8px; background: var(--dy-surface); color: var(--dy-text-2); font-size: 15px; line-height: 1; cursor: pointer; }
+.dockyard-root .dockyard-wf3-libtoggle:hover { border-color: var(--dy-accent-border); color: var(--dy-accent-text); }
+@media (prefers-reduced-motion: reduce) { .dockyard-root .dockyard-wf3 { transition: none; } }
+.dockyard-root .dockyard-wf3-lib-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--dy-border); }
+.dockyard-root .dockyard-wf3-lib-head strong { font-size: 12.5px; }
+.dockyard-root .dockyard-wf3-lib-head span { color: var(--dy-text-3); font-size: 11px; }
+.dockyard-root .dockyard-wf3-lib-list { display: grid; gap: 4px; align-content: start; padding: 8px; }
+.dockyard-root .dockyard-wf3-lib-list button { display: block; width: 100%; min-width: 0; padding: 9px 11px; text-align: left; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--dy-text); font: inherit; cursor: pointer; }
+.dockyard-root .dockyard-wf3-lib-list button:hover { border-color: var(--dy-border); background: var(--dy-surface); }
+.dockyard-root .dockyard-wf3-lib-list button.active { border-color: var(--dy-accent-border); background: var(--dy-accent-soft); color: var(--dy-accent-text); }
+.dockyard-root .dockyard-wf3-lib-list strong { display: block; overflow: hidden; font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.dockyard-root .dockyard-wf3-lib-list small { display: block; margin-top: 2px; color: var(--dy-text-3); font-size: 11px; }
+.dockyard-root .dockyard-wf3-lib .dockyard-inline-editor { margin: 8px; }
+.dockyard-root .dockyard-wf3-stage { display: flex; flex-direction: column; min-width: 0; }
+.dockyard-root .dockyard-wf3-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--dy-border); background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-wf3-sep { width: 1px; height: 18px; background: var(--dy-border); margin: 0 4px; }
+.dockyard-root .dockyard-wf3-validation { margin: 0; padding: 8px 14px; border-bottom: 1px solid var(--dy-border); background: var(--dy-warning-bg); color: var(--dy-warning); font-size: 12px; }
+.dockyard-root .dockyard-wf3-stage .dockyard-workflow-graph { min-width: 0; }
+.dockyard-root .dockyard-wf3-stage .dockyard-workflow-graph .dy-wf { height: 62vh; border: 0; border-radius: 0; }
+/* Toolbar lifecycle controls + versions menu (the inspector column is gone). */
+.dockyard-root .dockyard-wf3-toolbar { position: relative; }
+.dockyard-root .dockyard-wf3-versions { position: relative; }
+.dockyard-root .dockyard-wf3-versions > summary { list-style: none; cursor: pointer; padding: 5px 10px; border: 1px solid var(--dy-border); border-radius: 8px; background: var(--dy-surface); color: var(--dy-text); font-size: 12px; font-weight: 600; }
+.dockyard-root .dockyard-wf3-versions > summary::-webkit-details-marker { display: none; }
+.dockyard-root .dockyard-wf3-versions[open] > summary { border-color: var(--dy-accent-border); color: var(--dy-accent-text); }
+.dockyard-root .dockyard-wf3-versions-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; width: min(420px, 80vw); max-height: 360px; overflow: auto; display: grid; gap: 10px; padding: 12px; border: 1px solid var(--dy-border); border-radius: 12px; background: var(--dy-surface); box-shadow: 0 16px 40px rgba(0,0,0,.28); }
+.dockyard-root .dockyard-wf3-version-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dockyard-root .dockyard-wf3-versions-menu pre { margin: 6px 0 0; max-height: 140px; overflow: auto; font-size: 11px; }
+/* Run readout: one line above the canvas. */
+.dockyard-root .dockyard-wf3-run { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 8px 14px; border-bottom: 1px solid var(--dy-border); background: var(--dy-surface-subtle); font-size: 12px; }
+.dockyard-root .dockyard-wf3-runkey { color: var(--dy-text); font-weight: 600; }
+.dockyard-root .dockyard-wf3-counts { color: var(--dy-text-3); }
+.dockyard-root .dockyard-wf3-steps { margin-left: auto; position: relative; }
+.dockyard-root .dockyard-wf3-steps > summary { cursor: pointer; color: var(--dy-text-2); }
+.dockyard-root .dockyard-wf3-steps ul { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 260px; margin: 0; padding: 10px 12px 10px 28px; display: grid; gap: 4px; border: 1px solid var(--dy-border); border-radius: 10px; background: var(--dy-surface); box-shadow: 0 16px 40px rgba(0,0,0,.28); }
+.dockyard-root .dockyard-wf3-steps li { color: var(--dy-text-2); font-size: 12px; }
+.dockyard-root .dockyard-wf3-steps li[data-wf-needs-attention="true"] { color: var(--dy-warning); }
+.dockyard-root .dockyard-wf3-timer { color: var(--dy-text-3); }
+.dockyard-root .dockyard-wf3-timer[data-wf-timer="off"] { color: var(--dy-warning); }
+.dockyard-root .dockyard-wf3-movenote { flex-basis: 100%; margin: 0; color: var(--dy-text-2); }
+@media (max-width: 1250px) {
+  .dockyard-root .dockyard-wf3 { grid-template-columns: 220px minmax(0, 1fr); }
+  .dockyard-root .dockyard-wf3.lib-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .dockyard-root .dockyard-wf3 { display: block; }
+  /* Phones: the library sits above the canvas and its list scrolls sideways.
+     It used to be hidden here, so no other workflow could be opened
+     (07/10/2026, WORKFLOWS-R1.md finding 5). The toggle still hides it. */
+  .dockyard-root .dockyard-wf3-lib { border-right: 0; border-bottom: 1px solid var(--dy-border); }
+  .dockyard-root .dockyard-wf3.lib-collapsed .dockyard-wf3-lib { display: none; }
+  .dockyard-root .dockyard-wf3-lib-list { display: flex; gap: 6px; overflow-x: auto; }
+  .dockyard-root .dockyard-wf3-lib-list button { flex: 0 0 auto; width: auto; max-width: 70vw; }
+  .dockyard-root .dockyard-wf3-stage { min-width: 0; }
+  .dockyard-root .dockyard-wf3-stage .dockyard-wf3-toolbar { overflow: visible; flex-wrap: wrap; justify-content: flex-start; gap: 4px; }
+  .dockyard-root .dockyard-wf3-stage .dockyard-wf3-toolbar .dockyard-button { flex: 0 0 auto; min-height: 38px; padding-inline: 8px; white-space: nowrap; }
+  .dockyard-root .dockyard-wf3-stage .dockyard-workflow-graph .dy-wf { height: 70vh; min-height: 520px; }
+  .dockyard-root .dockyard-wf3-steps { margin-left: 0; }
+  .dockyard-root .dockyard-wf3-steps ul { left: 0; right: auto; }
+}
+
+/* Command Center: screenshot-led wide scan tables with a contextual inspector. */
+.dockyard-root .dockyard-command { display: grid; gap: 20px; }
+.dockyard-root .dockyard-command-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding: 10px 2px 0; }
+.dockyard-root .dockyard-command-eyebrow { color: var(--dy-accent-text); font-size: 10px; font-weight: 800; letter-spacing: .09em; }
+.dockyard-root .dockyard-command-head h1 { margin: 5px 0; color: var(--dy-text); font-size: clamp(25px, 2.5vw, 34px); letter-spacing: -.035em; }
+.dockyard-root .dockyard-command-head p { margin: 0; color: var(--dy-text-2); font-size: 13px; }
+.dockyard-root .dockyard-command-head-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: end; }
+.dockyard-root .dockyard-command-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.dockyard-root .dockyard-command-metric { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 17px; border: 1px solid var(--dy-border); border-radius: 11px; background: var(--dy-surface); }
+.dockyard-root .dockyard-command-metric > span { color: var(--dy-text-3); font-size: 10px; font-weight: 800; letter-spacing: .065em; }
+.dockyard-root .dockyard-command-metric strong { color: var(--dy-text); font-size: 25px; line-height: 1.1; }
+.dockyard-root .dockyard-command-metric small { color: var(--dy-text-2); font-size: 11px; }
+.dockyard-root .dockyard-command-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(260px, 1fr); align-items: start; gap: 16px; }
+.dockyard-root .dockyard-command-main { display: grid; gap: 16px; min-width: 0; }
+.dockyard-root .dockyard-command-section, .dockyard-root .dockyard-command-detail { min-width: 0; border: 1px solid var(--dy-border); border-radius: 11px; background: var(--dy-surface); }
+.dockyard-root .dockyard-command-section .dockyard-section-head { padding: 15px 17px; }
+.dockyard-root .dockyard-command-section h2 { margin: 0; color: var(--dy-text); font-size: 15px; }
+.dockyard-root .dockyard-command-section .dockyard-section-head p { margin: 3px 0 0; color: var(--dy-text-3); font-size: 11px; }
+/* A Dashboard list that folds (Sahil 04/10): the whole title is the button. */
+.dockyard-root .dockyard-section-fold { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; margin: -6px 0 -6px -8px; padding: 4px 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dockyard-root .dockyard-section-fold:hover { background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-section-count { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--dy-surface-subtle); color: var(--dy-text-2); font-size: 11px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.dockyard-root .dockyard-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Content previews (Sahil 04/10): images, PDFs and videos show in the Content tab. */
+.dockyard-root .dockyard-content-image { display: block; max-width: 100%; max-height: 520px; margin: 0 auto; object-fit: contain; border: 1px solid var(--dy-border); border-radius: 8px; background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-content-pdf { display: block; width: 100%; height: 560px; border: 1px solid var(--dy-border); border-radius: 8px; background: var(--dy-surface); }
+.dockyard-root .dockyard-content-video { display: block; width: 100%; max-height: 520px; border-radius: 8px; background: var(--dy-surface-subtle); }
+/* App settings (Sahil 04/10): the whole app only; project settings stay in the project. */
+.dockyard-root .dockyard-app-settings { display: grid; gap: 14px; max-width: 880px; }
+.dockyard-root .dockyard-app-settings-project { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 11px 13px; border: 1px solid var(--dy-border); border-radius: 9px; background: var(--dy-surface-subtle); color: var(--dy-text-2); font-size: 13px; }
+.dockyard-root .dockyard-app-settings-section { display: grid; gap: 10px; padding: 15px 17px; border: 1px solid var(--dy-border); border-radius: 11px; background: var(--dy-surface); color: var(--dy-text); }
+.dockyard-root .dockyard-app-settings-section header h2 { margin: 0; font-size: 15px; }
+.dockyard-root .dockyard-app-settings-section header p, .dockyard-root .dockyard-app-settings-section > p { margin: 0; color: var(--dy-text-2); font-size: 13px; }
+.dockyard-root .dockyard-app-settings-section > button { justify-self: start; }
+/* The shared notification form sits flat inside its App settings card (no card in a card). */
+.dockyard-root .dockyard-app-settings-section .dy-notif-settings { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.dockyard-root .dockyard-app-settings-section .dy-notif-settings > h3 { display: none; }
+.dockyard-root .dockyard-app-settings-check { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-size: 13px; cursor: pointer; }
+/* A gentle note, never a blocker (Sahil 04/10): unassigned work is never picked up by a bot. */
+.dockyard-root .dockyard-soft-alert { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; padding: 11px 13px; border: 1px solid var(--dy-border); border-left: 3px solid var(--dy-warning); border-radius: 9px; background: var(--dy-surface); color: var(--dy-text); }
+.dockyard-root .dockyard-soft-alert > svg { flex: none; width: 17px; height: 17px; margin-top: 1px; color: var(--dy-text-2); }
+.dockyard-root .dockyard-soft-alert-body { display: grid; flex: 1; gap: 6px; min-width: 0; font-size: 13px; }
+.dockyard-root .dockyard-soft-alert-items { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--dy-text-2); font-size: 12px; }
+.dockyard-root .dockyard-soft-alert-item { min-height: 28px; padding: 3px 9px; border: 1px solid var(--dy-control-border); border-radius: 6px; background: var(--dy-surface-subtle); color: var(--dy-text); font: inherit; font-size: 12px; cursor: pointer; }
+.dockyard-root .dockyard-soft-alert-item:hover { border-color: var(--dy-accent-border); }
+.dockyard-root .dockyard-command-table-wrap { overflow-x: auto; }
+.dockyard-root .dockyard-command-row { display: grid; align-items: center; gap: 10px; width: 100%; min-width: 760px; padding: 11px 17px; border: 0; border-top: 1px solid var(--dy-border); text-align: left; background: transparent; color: var(--dy-text); }
+.dockyard-root .dockyard-command-attention-head, .dockyard-root .dockyard-command-attention-row { grid-template-columns: 82px minmax(160px, 2fr) minmax(90px, 1fr) minmax(95px, 1fr) 68px; }
+.dockyard-root .dockyard-command-project-head, .dockyard-root .dockyard-command-project-row { grid-template-columns: minmax(110px, 1.3fr) minmax(75px, .7fr) 95px minmax(125px, 1fr) minmax(120px, 1.2fr) minmax(110px, 1fr); }
+.dockyard-root .dockyard-command-attention-head, .dockyard-root .dockyard-command-project-head { background: var(--dy-surface-subtle); color: var(--dy-text-3); font-size: 10px; font-weight: 750; }
+.dockyard-root button.dockyard-command-row { cursor: pointer; font-size: 11px; }
+.dockyard-root button.dockyard-command-row:hover, .dockyard-root button.dockyard-command-row.is-selected { background: var(--dy-accent-soft); }
+.dockyard-root .dockyard-command-row strong { display: block; overflow-wrap: anywhere; font-size: 11px; }
+.dockyard-root .dockyard-command-row small { display: block; margin-top: 3px; color: var(--dy-text-3); font-size: 10px; }
+.dockyard-root .dockyard-command-type { display: inline-block; width: fit-content; padding: 3px 6px; border-radius: 5px; background: var(--dy-surface-subtle); color: var(--dy-text-2); font-size: 10px; font-weight: 700; }
+.dockyard-root .dockyard-command-type.approval { background: var(--dy-warning-bg); color: var(--dy-warning); }
+.dockyard-root .dockyard-command-health { font-weight: 700; }
+.dockyard-root .dockyard-command-health.at_risk, .dockyard-root .dockyard-command-health.stalled, .dockyard-root .dockyard-command-health.unlinked { color: var(--dy-warning); }
+.dockyard-root .dockyard-command-progress { display: grid; gap: 5px; }
+.dockyard-root .dockyard-command-progress-track { display: block; height: 5px; border-radius: 5px; background: var(--dy-border); }
+.dockyard-root .dockyard-command-progress-track > span { display: block; height: 100%; border-radius: 5px; background: var(--dy-action); }
+.dockyard-root .dockyard-command-empty { padding: 12px 17px; color: var(--dy-text-2); font-size: 12px; }
+.dockyard-root .dockyard-command-detail { position: sticky; top: 18px; display: grid; align-content: start; gap: 12px; padding: 16px; }
+.dockyard-root .dockyard-command-detail-head { display: flex; align-items: center; justify-content: space-between; }
+.dockyard-root .dockyard-command-detail h2, .dockyard-root .dockyard-command-detail h3, .dockyard-root .dockyard-command-detail h4, .dockyard-root .dockyard-command-detail p { margin: 0; }
+.dockyard-root .dockyard-command-detail h2 { font-size: 14px; }
+.dockyard-root .dockyard-command-detail h3 { font-size: 17px; line-height: 1.35; }
+.dockyard-root .dockyard-command-detail h4 { padding-top: 10px; border-top: 1px solid var(--dy-border); font-size: 11px; }
+.dockyard-root .dockyard-command-detail p, .dockyard-root .dockyard-command-detail dd { color: var(--dy-text-2); font-size: 11px; line-height: 1.5; }
+.dockyard-root .dockyard-command-detail dl { display: grid; grid-template-columns: 100px 1fr; gap: 8px; margin: 0; font-size: 11px; }
+.dockyard-root .dockyard-command-detail dt { color: var(--dy-text-3); }
+.dockyard-root .dockyard-command-detail dd { margin: 0; overflow-wrap: anywhere; }
+.dockyard-root .dockyard-command-detail-activity { display: grid; gap: 8px; }
+/* Deliberate colour hierarchy: numeric state is coloured, supporting copy stays neutral. */
+.dockyard-root .dockyard-command-metric { --dy-metric: var(--dy-accent-text); --dy-metric-bg: var(--dy-accent-soft); border-top: 3px solid var(--dy-metric); padding-top: 14px; text-align: left; font: inherit; }
+.dockyard-root .dockyard-command-metric-info { --dy-metric: var(--dy-info); --dy-metric-bg: var(--dy-info-bg); }
+.dockyard-root .dockyard-command-metric-warning { --dy-metric: var(--dy-warning); --dy-metric-bg: var(--dy-warning-bg); }
+.dockyard-root .dockyard-command-metric-success { --dy-metric: var(--dy-success); --dy-metric-bg: var(--dy-success-bg); }
+.dockyard-root .dockyard-command-metric-accent { --dy-metric: var(--dy-accent-text); --dy-metric-bg: var(--dy-accent-soft); }
+.dockyard-root .dockyard-command-metric-neutral { --dy-metric: var(--dy-neutral); --dy-metric-bg: var(--dy-neutral-bg); }
+.dockyard-root .dockyard-command-metric .dockyard-command-metric-label { display: flex; gap: 8px; align-items: center; min-height: 25px; color: var(--dy-text-2); }
+.dockyard-root .dockyard-command-metric-label svg { width: 24px; height: 24px; flex: 0 0 auto; padding: 4px; border-radius: 6px; color: var(--dy-metric); background: var(--dy-metric-bg); }
+.dockyard-root .dockyard-command-metric strong { color: var(--dy-metric); font-size: 27px; letter-spacing: -.025em; }
+.dockyard-root .dockyard-command-metric.is-actionable { cursor: pointer; }
+.dockyard-root .dockyard-command-metric.is-actionable:hover { box-shadow: var(--dy-shadow); transform: translateY(-1px); }
+.dockyard-root .dockyard-command-section-actions { display: flex; gap: 7px; flex-wrap: wrap; justify-content: end; }
+.dockyard-root .dockyard-command-section h2 { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.dockyard-root .dockyard-command-section h2 svg { width: 17px; height: 17px; flex: 0 0 auto; color: var(--dy-accent-text); }
+.dockyard-root .dockyard-command-section:first-child h2 svg { color: var(--dy-warning); }
+.dockyard-root button.dockyard-command-row { font-size: 12px; }
+.dockyard-root .dockyard-command-row strong { font-size: 12px; }
+.dockyard-root .dockyard-command-health-summary { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; margin-top: -7px; padding: 11px 16px; border: 1px solid var(--dy-border); border-radius: 9px; background: var(--dy-surface); }
+.dockyard-root .dockyard-command-health-summary > span:first-child { color: var(--dy-text-2); font-size: 10px; font-weight: 800; letter-spacing: .06em; white-space: nowrap; }
+.dockyard-root .dockyard-command-health-track { display: flex; overflow: hidden; flex: 1 1 150px; height: 9px; min-width: 100px; border-radius: 7px; background: var(--dy-surface-strong); }
+.dockyard-root .dockyard-health-segment { display: block; height: 100%; }
+.dockyard-root .dockyard-health-segment.on_track, .dockyard-root .dockyard-health-dot.on_track { background: var(--dy-success); }
+.dockyard-root .dockyard-health-segment.at_risk, .dockyard-root .dockyard-health-dot.at_risk { background: var(--dy-warning); }
+.dockyard-root .dockyard-health-segment.stalled, .dockyard-root .dockyard-health-dot.stalled { background: var(--dy-danger); }
+.dockyard-root .dockyard-health-segment.idle, .dockyard-root .dockyard-health-dot.idle { background: var(--dy-info); }
+/* Not linked to a Hermes project (10/10/2026): hatched amber, so the bar never reads it as "At risk" (solid amber). */
+.dockyard-root .dockyard-health-segment.unlinked, .dockyard-root .dockyard-health-dot.unlinked { background: repeating-linear-gradient(135deg, var(--dy-warning) 0 3px, var(--dy-warning-bg) 3px 6px); }
+.dockyard-root .dockyard-health-segment.unknown, .dockyard-root .dockyard-health-dot.unknown { background: var(--dy-neutral); }
+.dockyard-root .dockyard-command-health-legend { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dockyard-root .dockyard-command-health-legend span { display: inline-flex; align-items: center; gap: 4px; color: var(--dy-text-2); font-size: 10px; white-space: nowrap; }
+.dockyard-root .dockyard-health-dot { width: 7px; height: 7px; border-radius: 50%; }
+.dockyard-root .dockyard-command-directory { align-content: start; }
+.dockyard-root .dockyard-command-directory > button:first-child { width: fit-content; }
+.dockyard-root .dockyard-command-directory-search { width: min(330px, 100%); min-height: 37px; padding: 8px 12px; border: 1px solid var(--dy-control-border); border-radius: 7px; color: var(--dy-text); background: var(--dy-surface); font: inherit; font-size: 12px; }
+.dockyard-root .dockyard-command-directory-list { overflow-x: auto; }
+.dockyard-root .dockyard-command-directory-list .dockyard-command-row { min-width: 930px; }
+.dockyard-root .dockyard-command-issue-filters { display: flex; gap: 7px; flex-wrap: wrap; }
+.dockyard-root .dockyard-command-issue-filters button { padding: 7px 11px; border: 1px solid var(--dy-border); border-radius: 7px; background: var(--dy-surface); color: var(--dy-text-2); font: inherit; font-size: 11px; cursor: pointer; }
+.dockyard-root .dockyard-command-issue-filters button.is-active { color: var(--dy-accent-text); border-color: var(--dy-accent-border); background: var(--dy-accent-soft); font-weight: 700; }
+@container dockyard (max-width: 1080px) {
+  .dockyard-root .dockyard-command-layout { grid-template-columns: 1fr; }
+  .dockyard-root .dockyard-command-detail { position: static; }
+}
+@container dockyard (max-width: 760px) {
+  .dockyard-root .dockyard-command-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dockyard-root .dockyard-command-head { align-items: start; flex-direction: column; }
+}
+
+/* Dashboard shell: v6 top tabs; search and project context above them. */
+.dockyard-root .dockyard-consolebar {
+  display: grid;
+  grid-template-columns: auto minmax(210px, 1fr) auto auto;
+  grid-template-areas: 'brand search project action' 'tabs tabs tabs tabs';
+  gap: 12px 16px;
+  padding: 14px 18px 8px;
+}
+.dockyard-root .dockyard-brand { grid-area: brand; }
+.dockyard-root .dockyard-fleet-search { grid-area: search; position: relative; min-width: 0; max-width: 440px; justify-self: center; width: 100%; }
+.dockyard-root .dockyard-project-switcher { grid-area: project; }
+/* New project + Onboard existing project (Sahil 05/10) share the action slot. */
+.dockyard-root .dockyard-brand-zone { grid-area: brand; }
+.dockyard-root .dockyard-console-actions { grid-area: action; display: flex; align-items: center; gap: 8px; }
+.dockyard-root .dockyard-tabs { flex-wrap: wrap; grid-area: tabs; overflow-x: auto; width: 100%; background: transparent; border-top: 1px solid var(--dy-border); border-radius: 0; padding: 7px 0 0; }
+.dockyard-root .dockyard-tab[aria-selected='true'] { background: transparent; box-shadow: none; color: var(--dy-accent-text); }
+.dockyard-root .dockyard-fleet-search input { width: 100%; min-height: 38px; padding: 7px 48px 7px 13px; border: 1px solid var(--dy-border); border-radius: 9px; background: var(--dy-surface-subtle); color: var(--dy-text); font: inherit; font-size: 12px; }
+.dockyard-root .dockyard-fleet-search input:focus-visible { outline: 2px solid var(--dy-focus); outline-offset: 1px; }
+.dockyard-root .dockyard-search-shortcut { position: absolute; right: 10px; top: 10px; pointer-events: none; color: var(--dy-text-3); font-size: 11px; }
+.dockyard-root .dockyard-search-results { position: absolute; top: calc(100% + 5px); left: 0; right: 0; z-index: 40; max-height: 280px; overflow-y: auto; border: 1px solid var(--dy-border); border-radius: 10px; background: var(--dy-surface); box-shadow: 0 12px 24px rgba(0, 0, 0, .16); }
+.dockyard-root .dockyard-search-results p { margin: 0; padding: 12px; color: var(--dy-text-2); font-size: 12px; }
+.dockyard-root .dockyard-search-results button { display: block; width: 100%; padding: 9px 12px; border: 0; border-bottom: 1px solid var(--dy-border); background: transparent; text-align: left; cursor: pointer; }
+.dockyard-root .dockyard-search-results button:hover,
+.dockyard-root .dockyard-search-results button:focus-visible { background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-search-results strong,
+.dockyard-root .dockyard-search-results small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dockyard-root .dockyard-search-results strong { font-size: 12px; }
+.dockyard-root .dockyard-search-results small { color: var(--dy-text-3); font-size: 10px; }
+@container dockyard (max-width: 820px) {
+  .dockyard-root .dockyard-consolebar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'brand action' 'search project' 'tabs tabs'; margin: -14px -16px 26px; }
+  .dockyard-root .dockyard-fleet-search { justify-self: stretch; }
+}
+@container dockyard (max-width: 560px) {
+  .dockyard-root .dockyard-consolebar { grid-template-areas: 'brand action' 'search search' 'project project' 'tabs tabs'; }
+}
+/* Backlog queue: one aligned, legible two-line row at working density. */
+.dockyard-root [data-backlog-board] .backlog-create-toolbar { margin: 0 0 12px; padding: 0; background: transparent; border: 0; }
+.dockyard-root [data-backlog-board] .backlog-create-toolbar .dockyard-meta { color: var(--dy-text-2); font-size: 12px; font-weight: 650; }
+.dockyard-root [data-backlog-board] .dockyard-cmdbar { padding: 11px 14px 5px; border: 0; }
+.dockyard-root [data-backlog-board] .dockyard-filterbar { padding: 6px 14px 12px; gap: 10px; }
+/* Approved design: single-line toolbar \u2014 search and every control on one
+   row; the filter row folds into the same line at desktop width. */
+.dockyard-root [data-backlog-board] .cm-search { max-width: 440px; background: var(--dy-surface); }
+/* LANE-TOOLBAR: backlog toolbar \u2014 one line at desktop width, wraps (never
+   scrolls) when narrow; icon Sort/Group buttons with floating popovers. */
+.dockyard-root [data-backlog-board] .dockyard-cmdbar { flex-wrap: wrap; overflow: visible; row-gap: 8px; gap: 8px; z-index: 30; }
+.dockyard-root [data-backlog-board] .dockyard-cmdbar .cm-search { flex: 1 1 180px; min-width: 160px; max-width: 360px; height: 29px; padding: 0 9px; border-color: var(--dy-control-border); border-radius: 7px; box-sizing: border-box; }
+.dockyard-root [data-backlog-board] .dockyard-cmdbar .cm-search input { font-size: 12px; }
+.dockyard-root .cm-icon-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 29px; height: 29px; padding: 0; box-sizing: border-box; border: 1px solid var(--dy-control-border); border-radius: 7px; background: var(--dy-surface-subtle); color: var(--dy-text-2); cursor: pointer; }
+.dockyard-root .cm-icon-btn svg { width: 14px; height: 14px; }
+.dockyard-root .cm-icon-btn:hover { color: var(--dy-text); border-color: var(--dy-accent-border); }
+.dockyard-root .cm-icon-btn:focus-visible { outline: 2px solid var(--dy-accent-border); outline-offset: 1px; }
+.dockyard-root .cm-icon-btn[aria-expanded="true"] { color: var(--dy-accent-text); border-color: var(--dy-accent-border); background: var(--dy-accent-soft); }
+.dockyard-root .cm-icon-btn.is-modified { color: var(--dy-accent-text); }
+.dockyard-root .cm-icon-dot { position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--dy-accent-text); }
+.dockyard-root .cm-anchor { position: relative; display: inline-flex; flex: none; }
+.dockyard-root .cm-anchor .cm-menu.cm-popover { position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; min-width: 190px; max-height: 62vh; overflow: auto; padding: 5px; border: 1px solid var(--dy-border); border-radius: 9px; background: var(--dy-surface-strong); box-shadow: var(--dy-shadow); }
+.dockyard-root .cm-popover button { width: 100%; font-size: 12px; padding: 6px 8px; }
+.dockyard-root .cm-popover button:focus-visible { outline: 0; background: var(--dy-accent-soft); color: var(--dy-accent-text); }
+.dockyard-root .cm-popover button.is-active { font-weight: 680; }
+.dockyard-root .cm-popover .cm-check { display: inline-flex; width: 13px; flex: none; color: var(--dy-accent-text); }
+.dockyard-root .cm-popover .cm-option-label { flex: 1; }
+.dockyard-root .cm-popover .cm-dir { display: inline-flex; color: var(--dy-text-3); }
+.dockyard-root [data-backlog-board] .cm-divider { width: 1px; height: 18px; background: var(--dy-border); flex: none; margin: 0 2px; }
+.dockyard-root [data-backlog-board] .dockyard-cmdbar .cm-filter { flex: none; }
+.dockyard-root [data-backlog-board] .dockyard-cmdbar .cm-filter > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dockyard-root [data-backlog-board] .dockyard-cmdbar .cm-filter select { min-width: 0; width: auto; max-width: 150px; }
+.dockyard-root [data-backlog-board] .dockyard-cmdbar .cm-count { margin-left: auto; font-size: 11px; color: var(--dy-text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* /LANE-TOOLBAR */
+.dockyard-root [data-backlog-board] .tree-head { min-height: 37px; }
+.dockyard-root [data-backlog-board] .dockyard-tree-row { min-height: 55px; }
+.dockyard-root [data-backlog-board] .th-gutter, .dockyard-root [data-backlog-board] .tree-gutter { width: 34px; }
+.dockyard-root [data-backlog-board] .tree-check { opacity: .55; }
+.dockyard-root [data-backlog-board] .th-rank, .dockyard-root [data-backlog-board] .tree-rank { width: 48px; text-align: left; justify-content: flex-start; }
+.dockyard-root [data-backlog-board] .tree-rank .cell-rank { color: var(--dy-text); font-weight: 750; font-variant-numeric: tabular-nums; }
+.dockyard-root [data-backlog-board] .th-type, .dockyard-root [data-backlog-board] .tree-type-cell { width: 84px; }
+.dockyard-root [data-backlog-board] .th-title, .dockyard-root [data-backlog-board] .tree-title { min-width: 210px; flex: 2.6; }
+.dockyard-root [data-backlog-board] .th-status, .dockyard-root [data-backlog-board] .tree-status { width: 95px; }
+.dockyard-root [data-backlog-board] .th-initiative, .dockyard-root [data-backlog-board] .tree-initiative { width: 125px; }
+.dockyard-root [data-backlog-board] .th-who, .dockyard-root [data-backlog-board] .tree-who { width: 110px; }
+.dockyard-root [data-backlog-board] .th-age, .dockyard-root [data-backlog-board] .tree-age { width: 42px; flex: none; font-size: 11px; color: var(--dy-text-2); font-variant-numeric: tabular-nums; }
+.dockyard-root [data-backlog-board] .th-reason, .dockyard-root [data-backlog-board] .tree-priority-reason { min-width: 110px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--dy-text-2); }
+.dockyard-root [data-backlog-board] .tree-title-stack { gap: 3px; }
+.dockyard-root [data-backlog-board] .cell-title { font-size: 12.5px; font-weight: 650; }
+.dockyard-root [data-backlog-board] .tree-desc { font-size: 10.5px; }
+.dockyard-root [data-backlog-board] .tree-ref-chip { background: transparent; border: 0; padding: 0; font-size: 10.5px; color: var(--dy-accent-text); }
+.dockyard-root [data-backlog-board] .initiative-cell-value small { display: none; }
+.dockyard-root [data-backlog-board] .tree-menu-btn { opacity: .75; }
+@media (max-width: 1190px) {
+  .dockyard-root [data-backlog-board] .th-rank, .dockyard-root [data-backlog-board] .tree-rank { display: inline-flex !important; }
+  .dockyard-root [data-backlog-board] .th-reason, .dockyard-root [data-backlog-board] .tree-priority-reason { display: none; }
+  .dockyard-root [data-backlog-board] .th-title, .dockyard-root [data-backlog-board] .tree-title { min-width: 160px; }
+}
+@media (max-width: 850px) {
+  .dockyard-root [data-backlog-board] .th-age, .dockyard-root [data-backlog-board] .tree-age,
+  .dockyard-root [data-backlog-board] .th-initiative, .dockyard-root [data-backlog-board] .tree-initiative { display: none; }
+}
+/* Import: explicit source, validation and result stages. */
+.dockyard-root [data-bulk-import-layer] .dockyard-onboarding { width: min(780px, 100%); padding: 0; }
+.dockyard-root [data-bulk-import-layer] .dockyard-wizard-progress { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dockyard-root [data-bulk-import-layer] .dockyard-wizard-progress strong { font-size: 12px; }
+.dockyard-root [data-bulk-import-layer] .dockyard-wizard-progress small { font-size: 10.5px; color: var(--dy-text-2); }
+.dockyard-root [data-bulk-import-layer] .dockyard-wizard-body { min-height: 300px; padding: 20px 24px; }
+.dockyard-root [data-bulk-import-layer] .dockyard-wizard-body textarea { min-height: 125px; max-height: 210px; background: var(--dy-surface); }
+.dockyard-root [data-bulk-import-layer] .import-drop { text-align: left; padding: 12px 14px; }
+.dockyard-root [data-bulk-import-layer] .import-drop strong { display: block; font-size: 12px; }
+.dockyard-root [data-bulk-import-layer] .import-drop small { color: var(--dy-text-2); font-size: 11px; }
+.dockyard-root [data-bulk-import-layer] .import-drop input { max-width: 100%; margin-top: 8px; }
+.dockyard-root [data-bulk-import-layer] .dockyard-import-actions-row { align-items: stretch; }
+.dockyard-root [data-bulk-import-layer] [data-import-preview] { max-height: 360px; }
+.dockyard-root [data-bulk-import-layer] [data-import-preview] li { display: grid; grid-template-columns: 72px minmax(0,1fr) 98px; align-items: start; gap: 10px; background: var(--dy-surface); }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-footer { margin: 0; padding: 13px 24px 18px; justify-content: space-between; }
+.dockyard-root .dockyard-detail-footer-right { display: inline-flex; align-items: center; gap: 10px; }
+.dockyard-root .dockyard-detail-breadcrumb { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--dy-text-2); }
+.dockyard-root .dockyard-detail-breadcrumb svg { width: 12px; height: 12px; opacity: 0.7; }
+.dockyard-root .dockyard-detail-breadcrumb span:last-child { color: var(--dy-text); font-weight: 600; }
+.dockyard-root .dockyard-field-iconed { display: grid; gap: 4px; min-width: 0; }
+.dockyard-root .dockyard-field-shell { display: inline-flex; align-items: center; gap: 7px; padding: 0 9px; border: 1px solid var(--dy-control-border); border-radius: 9px; background: var(--dy-surface-subtle); min-width: 0; }
+.dockyard-root .dockyard-field-shell svg { width: 13px; height: 13px; flex: none; color: var(--dy-text-2); }
+.dockyard-root .dockyard-field-shell input, .dockyard-root .dockyard-field-shell select { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; padding: 8px 0; color: var(--dy-text); font: inherit; }
+.dockyard-root .dockyard-field-shell input:focus-visible, .dockyard-root .dockyard-field-shell select:focus-visible { outline: none; }
+.dockyard-root .dockyard-field-shell:focus-within { outline: 2px solid var(--dy-accent-text); outline-offset: 1px; }
+.dockyard-root .dockyard-status-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--dy-text-2); }
+.dockyard-root .dockyard-status-dot.status-backlog { background: var(--dy-neutral); }
+.dockyard-root .dockyard-status-dot.status-in_progress { background: var(--dy-info); }
+.dockyard-root .dockyard-status-dot.status-in_review { background: var(--dy-warning); }
+.dockyard-root .dockyard-status-dot.status-blocked { background: var(--dy-danger); }
+.dockyard-root .dockyard-status-dot.status-done { background: var(--dy-success); }
+.dockyard-root .dockyard-field-clear { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--dy-text-2); cursor: pointer; flex: none; }
+.dockyard-root .dockyard-field-clear svg { width: 12px; height: 12px; }
+.dockyard-root .dockyard-field-clear:hover:not(:disabled) { color: var(--dy-text); background: var(--dy-surface); }
+.dockyard-root .dockyard-field-clear:disabled { opacity: 0.35; cursor: default; }
+.dockyard-root .dockyard-assignee-field { display: flex; align-items: end; gap: 6px; }
+.dockyard-root .dockyard-assignee-field .dockyard-picker, .dockyard-root .dockyard-assignee-field > :first-child { flex: 1 1 auto; min-width: 0; }
+.dockyard-root .dockyard-detail-activity { margin: 0; padding: 4px 24px 10px; }
+.dockyard-root .dockyard-detail-activity-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dockyard-root .dockyard-detail-activity-head h3 { margin: 6px 0 2px; font-size: 12px; }
+.dockyard-root .dockyard-activity-scope { display: inline-flex; align-items: center; gap: 8px; }
+.dockyard-root .dockyard-activity-scope-shell { padding: 0 8px; }
+.dockyard-root .dockyard-activity-scope-shell select { padding: 6px 0; font-size: 11.5px; }
+.dockyard-root .dockyard-detail-modal .dockyard-history-list { margin: 7px 0 0; padding: 0 0 0 2px; list-style: none; max-height: 180px; overflow-y: auto; }
+.dockyard-root .dockyard-detail-modal .dockyard-history-list li { padding: 9px 0; border-top: 1px solid var(--dy-border); font-size: 11px; }
+.dockyard-root .dockyard-detail-modal .dockyard-history-list strong { display: block; color: var(--dy-text); font-size: 11px; }
+.dockyard-root .dockyard-detail-modal .dockyard-history-list span { display: block; margin-top: 2px; color: var(--dy-text-2); }
+.dockyard-root .dockyard-detail-modal .dockyard-history-changes { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
+.dockyard-root .dockyard-detail-modal .dockyard-history-change { display: grid; grid-template-columns: minmax(78px, 118px) minmax(0, 1fr) 18px minmax(0, 1fr); align-items: start; gap: 6px; padding: 4px 7px; border: 1px solid var(--dy-border); border-radius: 5px; background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-detail-modal .dockyard-history-change > strong { color: var(--dy-text-2); font-size: 10px; font-weight: 600; }
+.dockyard-root .dockyard-detail-modal .dockyard-history-change > span { min-width: 0; max-height: 3.6em; margin: 0; overflow: auto; overflow-wrap: anywhere; color: var(--dy-text); font-size: 10px; line-height: 1.35; }
+.dockyard-root .dockyard-detail-modal .dockyard-history-change > .dockyard-history-from { color: var(--dy-text); text-decoration: line-through; text-decoration-color: var(--dy-danger); }
+.dockyard-root .dockyard-detail-modal .dockyard-history-change > .dockyard-history-arrow { color: var(--dy-accent-text); text-align: center; font-weight: 700; text-decoration: none; }
+.dockyard-root .dockyard-detail-modal .dockyard-history-change > .dockyard-history-to { color: var(--dy-success, var(--dy-accent-text)); font-weight: 600; }
+@media (max-width: 520px) { .dockyard-root .dockyard-detail-modal .dockyard-history-change { grid-template-columns: 78px minmax(0, 1fr) 16px minmax(0, 1fr); gap: 4px; padding-inline: 4px; } }
+.dockyard-root [data-bulk-import-layer] .import-row-error { color: var(--dy-danger); grid-column: 2 / -1; font-size: 11px; }
+.dockyard-root [data-bulk-import-layer] .import-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 10px; align-items: center; margin: 10px 0 6px; }
+.dockyard-root [data-bulk-import-layer] .import-stat { display: inline-flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--dy-border); border-radius: 10px; background: var(--dy-surface-subtle); font-size: 12px; }
+.dockyard-root [data-bulk-import-layer] .import-stat strong { font-size: 14px; }
+.dockyard-root [data-bulk-import-layer] .import-stat svg { width: 14px; height: 14px; flex: none; }
+.dockyard-root [data-bulk-import-layer] .import-stat.valid svg { color: var(--dy-success); }
+.dockyard-root [data-bulk-import-layer] .import-stat.warn svg { color: var(--dy-warning); }
+.dockyard-root [data-bulk-import-layer] .import-stat.errored svg { color: var(--dy-danger); }
+.dockyard-root [data-bulk-import-layer] .import-warnings-toggle { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--dy-text-2); white-space: nowrap; cursor: pointer; }
+.dockyard-root [data-bulk-import-layer] .import-split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr); gap: 14px; align-items: start; }
+.dockyard-root [data-bulk-import-layer] .import-badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+.dockyard-root [data-bulk-import-layer] .import-badge.ok { color: var(--dy-success); background: var(--dy-success-bg); }
+.dockyard-root [data-bulk-import-layer] .import-badge.warning { color: var(--dy-warning); background: var(--dy-warning-bg); }
+.dockyard-root [data-bulk-import-layer] .import-badge.error { color: var(--dy-danger); background: var(--dy-danger-bg); }
+.dockyard-root [data-bulk-import-layer] [data-import-preview] li { cursor: pointer; }
+.dockyard-root [data-bulk-import-layer] [data-import-preview] li.selected { border-color: var(--dy-accent-border); outline: 1px solid var(--dy-accent-border); }
+.dockyard-root [data-bulk-import-layer] [data-import-preview] li.has-warning { border-left: 3px solid var(--dy-warning); }
+.dockyard-root [data-bulk-import-layer] [data-import-preview] li.has-error { border-left: 3px solid var(--dy-danger); }
+.dockyard-root [data-bulk-import-layer] .import-row-detail { display: grid; gap: 10px; padding: 13px; border: 1px solid var(--dy-border); border-radius: 10px; background: var(--dy-surface-subtle); font-size: 12px; }
+.dockyard-root [data-bulk-import-layer] .import-row-detail h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; }
+.dockyard-root [data-bulk-import-layer] .import-warning-text { margin: 0; color: var(--dy-warning); font-size: 11.5px; }
+.dockyard-root [data-bulk-import-layer] .import-parsed { display: grid; gap: 6px; }
+.dockyard-root [data-bulk-import-layer] .import-parsed strong { font-size: 11px; color: var(--dy-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.dockyard-root [data-bulk-import-layer] .import-parsed dl { margin: 0; display: grid; gap: 3px; font-size: 11.5px; }
+.dockyard-root [data-bulk-import-layer] .import-parsed dl > div { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 8px; }
+.dockyard-root [data-bulk-import-layer] .import-parsed dt { color: var(--dy-text-2); }
+.dockyard-root [data-bulk-import-layer] .import-parsed dd { margin: 0; overflow-wrap: anywhere; }
+.dockyard-root [data-bulk-import-layer] .import-as { display: grid; gap: 4px; padding-top: 9px; border-top: 1px solid var(--dy-border); }
+.dockyard-root [data-bulk-import-layer] .import-as strong { font-size: 11px; color: var(--dy-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.dockyard-root [data-bulk-import-layer] .import-as p { margin: 0; font-weight: 700; }
+.dockyard-root [data-bulk-import-layer] .dockyard-wizard-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dockyard-root [data-bulk-import-layer] .dockyard-wizard-actions-left, .dockyard-root [data-bulk-import-layer] .dockyard-wizard-actions-right { display: inline-flex; gap: 9px; }
+@media (max-width: 760px) { .dockyard-root [data-bulk-import-layer] .import-split { grid-template-columns: 1fr; } .dockyard-root [data-bulk-import-layer] .import-summary { grid-template-columns: 1fr 1fr; } }
+/* LANE-IMPORT */
+.dockyard-root [data-bulk-import-layer] .import-drop svg { width: 28px; height: 28px; }
+.dockyard-root [data-bulk-import-layer] .import-drop { min-height: 72px; display: grid; grid-template-columns: 32px 1fr; gap: 4px 10px; align-items: center; }
+.dockyard-root [data-bulk-import-layer] .import-drop small, .dockyard-root [data-bulk-import-layer] .import-drop input { grid-column: 2; }
+.dockyard-root [data-bulk-import-layer] .import-column-reference { margin: 12px 0; border: 1px solid var(--dy-border); border-radius: 10px; background: var(--dy-surface-subtle); }
+.dockyard-root [data-bulk-import-layer] .import-column-reference summary { cursor: pointer; padding: 10px 12px; font-weight: 700; }
+.dockyard-root [data-bulk-import-layer] .import-column-reference table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.dockyard-root [data-bulk-import-layer] .import-column-reference th, .dockyard-root [data-bulk-import-layer] .import-column-reference td { padding: 7px 9px; text-align: left; border-top: 1px solid var(--dy-border); vertical-align: top; }
+.dockyard-root [data-bulk-import-layer] .import-required, .dockyard-root [data-bulk-import-layer] .import-optional { display: inline-block; padding: 2px 6px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+.dockyard-root [data-bulk-import-layer] .import-required { color: var(--dy-accent); background: var(--dy-accent-bg); }
+.dockyard-root [data-bulk-import-layer] .import-optional { color: var(--dy-text-2); background: var(--dy-surface); }
+
+.dockyard-root [data-backlog-board] :is(button,input,select):focus-visible { outline: 2px solid var(--dy-accent-text); outline-offset: 2px; }
+.dockyard-root .dockyard-detail-modal { width: min(870px, 100%); padding: 0; }
+.dockyard-root .dockyard-detail-modal > .dockyard-modal-head { padding: 20px 24px 15px; border-bottom: 1px solid var(--dy-border); }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-columns { grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: 18px; padding: 18px 24px 12px; margin: 0; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-side { padding: 12px; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-footer { margin: 0; padding: 13px 24px 18px; }
+.dockyard-root .dockyard-detail-modal .dockyard-work-editor { gap: 5px; }
+.dockyard-root .dockyard-detail-modal .dockyard-work-editor textarea { min-height: 80px; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-grid { margin-top: 8px; }
+.dockyard-root .dockyard-history-list { margin: 7px 0 0; padding: 0; list-style: none; }
+.dockyard-root .dockyard-history-list li { padding: 9px 0; border-top: 1px solid var(--dy-border); font-size: 11px; }
+.dockyard-root .dockyard-history-list strong { display: block; color: var(--dy-text); font-size: 11px; }
+.dockyard-root .dockyard-history-list span { display: block; margin-top: 2px; color: var(--dy-text-2); }
+@media (max-width: 720px) { .dockyard-root .dockyard-detail-modal .dockyard-detail-columns { grid-template-columns: 1fr; } }
+
+/* LANE-DETAIL */
+.dockyard-root .dockyard-detail-modal { position: relative;
+  width: min(960px, calc(100vw - 32px)); max-height: min(900px, calc(100vh - 32px));
+  display: flex; flex-direction: column; padding: 0; overflow: hidden;
+  border: 1px solid var(--dy-border); border-radius: 14px; background: var(--dy-surface); box-shadow: 0 24px 80px rgb(0 0 0 / .22);
+}
+.dockyard-root .dockyard-detail-modal > .dockyard-modal-head { padding: 20px 28px 18px; border-bottom: 1px solid var(--dy-border); background: var(--dy-surface); }
+.dockyard-root .dockyard-detail-modal > .dockyard-modal-head h2 { margin: 7px 0 8px; font-size: 22px; line-height: 1.18; letter-spacing: -.02em; font-weight: 700; }
+.dockyard-root .dockyard-detail-modal > .dockyard-modal-head > button { width: 34px; height: 34px; padding: 0; font-size: 0; border-radius: 8px; }
+.dockyard-root .dockyard-detail-modal > .dockyard-modal-head > button::after { content: '\xD7'; font-size: 24px; font-weight: 400; line-height: 1; }
+.dockyard-root .dockyard-detail-status-pill { display: inline-flex; align-items: center; gap: 7px; width: max-content; padding: 4px 9px; border: 1px solid var(--dy-border); border-radius: 999px; color: var(--dy-text-2); font-size: 11px; font-weight: 650; }
+.dockyard-root .dockyard-detail-status-pill.status-done { color: var(--dy-success); }
+.dockyard-root .dockyard-detail-status-pill.status-blocked { color: var(--dy-danger); }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-columns { flex: 0 1 auto; min-height: 0; overflow-y: auto; grid-template-columns: minmax(0, 1.6fr) minmax(270px, 1fr); gap: 24px; padding: 24px 28px 18px; margin: 0; }
+.dockyard-root .dockyard-detail-modal .dockyard-work-editor { gap: 14px; align-content: start; }
+.dockyard-root .dockyard-detail-modal .dockyard-work-editor > label, .dockyard-root .dockyard-detail-modal .dockyard-field-iconed, .dockyard-root .dockyard-detail-modal .dockyard-profile-picker { gap: 6px; color: var(--dy-text-2); font-size: 11px; font-weight: 700; letter-spacing: .02em; }
+.dockyard-root .dockyard-detail-modal .dockyard-work-editor > label > input, .dockyard-root .dockyard-detail-modal .dockyard-work-editor > textarea { margin-top: 0; }
+.dockyard-root .dockyard-detail-modal .dockyard-field-pair { gap: 12px; }
+.dockyard-root .dockyard-detail-modal .dockyard-work-editor input, .dockyard-root .dockyard-detail-modal .dockyard-work-editor select, .dockyard-root .dockyard-detail-modal .dockyard-work-editor textarea, .dockyard-root .dockyard-detail-modal .dockyard-profile-picker input, .dockyard-root .dockyard-detail-modal .dockyard-profile-picker select { min-height: 36px; border-radius: 7px; border-color: var(--dy-control-border); background: var(--dy-surface-subtle); color: var(--dy-text); }
+.dockyard-root .dockyard-detail-modal .dockyard-work-editor textarea { min-height: 104px; resize: vertical; line-height: 1.45; }
+.dockyard-root .dockyard-detail-modal .dockyard-field-shell { min-height: 36px; border-radius: 7px; background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-side { gap: 10px; padding: 12px; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-side h3 { margin: 0 0 2px; color: var(--dy-text); font-size: 13px; font-weight: 700; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-grid { margin: 0; gap: 1px; border-radius: 8px; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-grid > div { padding: 11px; }
+.dockyard-root .dockyard-detail-modal .dockyard-dependency-editor { padding-top: 2px; }
+.dockyard-root .dockyard-detail-modal .dockyard-dependency-editor h3 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--dy-text-2); }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-activity { padding: 12px 28px 18px; border-top: 1px solid var(--dy-border); }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-activity-head h3 { margin: 0; color: var(--dy-text); font-size: 13px; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-activity-head h3::before { content: '\u25F7'; margin-right: 7px; color: var(--dy-accent-text); }
+.dockyard-root .dockyard-detail-modal .dockyard-history-list { max-height: 190px; margin-top: 9px; padding-left: 17px; border-left: 1px solid var(--dy-accent-border); }
+.dockyard-root .dockyard-detail-modal .dockyard-history-list li { position: relative; padding: 8px 8px 8px 12px; border-top: 0; }
+.dockyard-root .dockyard-detail-modal .dockyard-history-list li::before { content: ''; position: absolute; left: -22px; top: 13px; width: 7px; height: 7px; border: 2px solid var(--dy-surface); border-radius: 50%; background: var(--dy-accent-text); box-shadow: 0 0 0 1px var(--dy-accent-border); }
+.dockyard-root .dockyard-detail-modal .dockyard-dirty-confirm { position: absolute; z-index: 5; top: 50%; left: 50%; right: auto; width: min(440px, calc(100% - 48px)); transform: translate(-50%, -50%); margin: 0; box-shadow: var(--dy-shadow); pointer-events: none; }
+.dockyard-root .dockyard-detail-modal .dockyard-dirty-confirm button { pointer-events: auto; }
+.dockyard-root .dockyard-detail-modal .dockyard-dirty-banner { position: relative; z-index: 2; margin: 0; border-radius: 0; border-width: 0 0 1px; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-footer-right { margin-left: auto; }
+@media (max-width: 720px) { .dockyard-root .dockyard-detail-modal { width: calc(100vw - 20px); max-height: calc(100vh - 20px); } .dockyard-root .dockyard-detail-modal .dockyard-detail-columns { grid-template-columns: 1fr; padding: 18px; } .dockyard-root .dockyard-detail-modal .dockyard-detail-activity, .dockyard-root .dockyard-detail-modal .dockyard-detail-footer, .dockyard-root .dockyard-detail-modal > .dockyard-modal-head { padding-left: 18px; padding-right: 18px; } }
+/* Direct visual reconciliation: compact source, structured review and aligned detail. */
+.dockyard-root [data-bulk-import-layer] .dockyard-onboarding { width: min(920px, calc(100vw - 32px)); max-height: calc(100vh - 32px); display: flex; flex-direction: column; overflow: hidden; }
+.dockyard-root [data-bulk-import-layer] .dockyard-wizard-body { min-height: 0; overflow-y: auto; padding: 18px 24px; }
+.dockyard-root [data-bulk-import-layer] .dockyard-wizard-body textarea { min-height: 92px; height: 100px; max-height: 180px; }
+.dockyard-root [data-bulk-import-layer] .import-source-hint { margin: 4px 0 12px; font-size: 12px; color: var(--dy-text-2); }
+.dockyard-root [data-bulk-import-layer] .import-source-divider { display: flex; align-items: center; gap: 12px; margin: 12px 0; color: var(--dy-text-3); font-size: 11px; }
+.dockyard-root [data-bulk-import-layer] .import-source-divider::before, .dockyard-root [data-bulk-import-layer] .import-source-divider::after { content: ''; height: 1px; flex: 1; background: var(--dy-border); }
+.dockyard-root [data-bulk-import-layer] .import-drop { min-height: 0; padding: 10px 12px; grid-template-columns: 24px minmax(0, 1fr); gap: 2px 10px; }
+.dockyard-root [data-bulk-import-layer] .import-drop svg { width: 20px !important; height: 20px !important; }
+.dockyard-root [data-bulk-import-layer] .import-drop input { margin-top: 4px; font-size: 11px; }
+.dockyard-root [data-bulk-import-layer] .dockyard-import-actions-row { margin-top: 0; }
+.dockyard-root [data-bulk-import-layer] .import-column-reference { margin: 12px 0 2px; }
+.dockyard-root [data-bulk-import-layer] .import-column-reference summary { font-size: 12px; color: var(--dy-text); }
+.dockyard-root [data-bulk-import-layer] .import-column-scroll { max-height: 255px; overflow: auto; }
+.dockyard-root [data-bulk-import-layer] .import-column-reference code { font-size: 11px; color: var(--dy-text); }
+.dockyard-root [data-bulk-import-layer] .import-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 14px 0 10px; }
+.dockyard-root [data-bulk-import-layer] .import-stat { min-height: 42px; justify-content: center; border-radius: 8px; }
+.dockyard-root [data-bulk-import-layer] .import-review-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.dockyard-root [data-bulk-import-layer] .import-review-toolbar p { margin: 0; }
+.dockyard-root [data-bulk-import-layer] .import-split { grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); gap: 12px; align-items: stretch; }
+.dockyard-root [data-bulk-import-layer] [data-import-preview] { margin: 0; max-height: 390px; align-content: start; }
+.dockyard-root [data-bulk-import-layer] [data-import-preview] li { grid-template-columns: 60px minmax(0,1fr) 72px; gap: 8px; align-items: center; min-height: 42px; border-radius: 7px; }
+.dockyard-root [data-bulk-import-layer] .import-row-detail { align-content: start; min-width: 0; border-radius: 8px; }
+.dockyard-root [data-bulk-import-layer] .import-parsed dl > div { grid-template-columns: 90px minmax(0,1fr); padding: 2px 0; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-columns { gap: 20px; }
+.dockyard-root .dockyard-detail-modal .dockyard-work-editor > .dockyard-field-pair:last-child { grid-template-columns: 1fr; gap: 14px; }
+.dockyard-root .dockyard-detail-modal .dockyard-assignee-field { display: flex; align-items: end; }
+.dockyard-root .dockyard-detail-modal .dockyard-assignee-field .dockyard-field-clear { margin-bottom: 7px; }
+.dockyard-root .dockyard-detail-modal .dockyard-side-planning { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-width: 0; }
+.dockyard-root .dockyard-detail-modal .dockyard-side-planning > label { min-width: 0; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-grid > div:last-child { grid-column: 1 / -1; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-grid > div:last-child dd { margin-top: 4px; }
+.dockyard-root .dockyard-detail-modal .dockyard-dependency-editor .dockyard-form-actions { display: flex; align-items: center; gap: 8px; }
+.dockyard-root .dockyard-detail-modal .dockyard-dependency-editor .dockyard-form-actions input { min-width: 0; height: 36px; flex: 1; }
+.dockyard-root .dockyard-detail-modal .dockyard-dependency-editor .dockyard-form-actions button { min-height: 36px; white-space: nowrap; }
+.dockyard-root [data-bulk-import-layer] .import-result-refs { margin-top: 16px; padding: 14px; border: 1px solid var(--dy-border); border-radius: 8px; background: var(--dy-surface-subtle); }
+.dockyard-root [data-bulk-import-layer] .import-result-refs ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font: 12px/1.4 ui-monospace, monospace; }
+.dockyard-root [data-bulk-import-layer] .import-result-refs li { overflow-wrap: anywhere; }
+@media (max-width: 760px) { .dockyard-root [data-bulk-import-layer] .import-split { grid-template-columns: 1fr; } .dockyard-root [data-bulk-import-layer] .import-review-toolbar { flex-wrap: wrap; } }
+/* Shared work-item editor: one reading surface, compact identity and status, one scroll region. */
+.dockyard-root .dockyard-detail-modal, .dockyard-root .dockyard-create-modal { width: min(960px, calc(100vw - 36px)); max-height: min(760px, calc(100dvh - 32px)); padding: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; }
+.dockyard-root .dockyard-detail-modal > .dockyard-modal-head, .dockyard-root .dockyard-create-modal > .dockyard-modal-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px 22px 14px; border-bottom: 1px solid var(--dy-border); background: var(--dy-surface); }
+.dockyard-root .dockyard-detail-modal > .dockyard-modal-head h2, .dockyard-root .dockyard-create-modal > .dockyard-modal-head h2 { margin: 7px 0 0; font-size: 19px; line-height: 1.25; letter-spacing: -.025em; font-weight: 700; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-breadcrumb, .dockyard-root .dockyard-create-eyebrow { display: flex; align-items: center; gap: 7px; font-size: 11px; line-height: 1.3; color: var(--dy-text-2); font-weight: 600; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-breadcrumb svg { width: 13px; height: 13px; color: var(--dy-accent-text); }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-project { padding-left: 9px; margin-left: 3px; border-left: 1px solid var(--dy-border); color: var(--dy-text-3); font-weight: 400; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-heading { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-heading h2 { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-status-control { display: inline-flex; align-items: center; gap: 7px; flex: none; min-height: 29px; margin-top: 7px; padding: 0 8px; border: 1px solid var(--dy-control-border); border-radius: 6px; background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-status-control select { min-width: 88px; padding: 3px 0; border: 0; background: transparent; color: var(--dy-text); font-size: 11px; font-weight: 650; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-status-control:focus-within { outline: 2px solid var(--dy-accent-text); outline-offset: 1px; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 26px; flex: 1 1 auto; min-height: 0; margin: 0; padding: 18px 22px; overflow-y: auto; align-items: start; }
+.dockyard-root .dockyard-detail-modal .dockyard-work-editor { gap: 10px; align-content: start; }
+.dockyard-root .dockyard-detail-modal .dockyard-work-editor > label, .dockyard-root .dockyard-detail-modal .dockyard-field-iconed { gap: 5px; font-size: 11px; font-weight: 650; color: var(--dy-text-2); }
+.dockyard-root .dockyard-detail-modal .dockyard-work-editor textarea { min-height: 75px; max-height: 175px; }
+.dockyard-root .dockyard-detail-modal .dockyard-field-pair, .dockyard-root .dockyard-detail-modal .dockyard-work-editor > .dockyard-field-pair:last-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-side { display: grid; gap: 10px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; align-content: start; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-side h3 { margin: 0 0 1px; font-size: 12px; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-identity { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 12px; padding: 9px 11px; border: 1px solid var(--dy-border); border-radius: 7px; background: var(--dy-surface-subtle); }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-identity > span { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-identity small { color: var(--dy-text-2); font-size: 10px; line-height: 1.3; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-identity strong { color: var(--dy-text); font-size: 12px; overflow-wrap: anywhere; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-evidence { display: grid; gap: 6px; padding-top: 9px; border-top: 1px solid var(--dy-border); }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-section-heading span { color: var(--dy-text-2); }
+.dockyard-root .dockyard-detail-modal .dockyard-dependency-editor { padding-top: 9px; border-top: 1px solid var(--dy-border); }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-activity { flex: none; padding: 9px 22px; border-top: 1px solid var(--dy-border); }
+.dockyard-root .dockyard-detail-modal .dockyard-history-list { max-height: 100px; overflow-y: auto; margin: 5px 0 0; padding-left: 16px; }
+.dockyard-root .dockyard-detail-modal .dockyard-history-list li { padding: 4px 8px; }
+.dockyard-root .dockyard-detail-modal .dockyard-history-list li strong { font-size: 11px; }
+.dockyard-root .dockyard-detail-modal .dockyard-activity-actions { display: inline-flex; align-items: center; gap: 10px; }
+.dockyard-root .dockyard-detail-modal .dockyard-activity-expand { border: 0; padding: 4px; background: none; color: var(--dy-accent-text); cursor: pointer; font-size: 11px; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-footer, .dockyard-root .dockyard-create-modal > .dockyard-modal-actions { flex: none; padding: 11px 22px; border-top: 1px solid var(--dy-border); background: var(--dy-surface); }
+.dockyard-root .dockyard-create-modal .dockyard-create-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 22px; }
+.dockyard-root .dockyard-create-modal .dockyard-create-context { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--dy-text-2); font-size: 11px; }
+.dockyard-root .dockyard-create-modal .dockyard-create-fields { gap: 10px 14px; }
+.dockyard-root .dockyard-create-modal .dockyard-create-fields .dockyard-field { min-width: 0; }
+.dockyard-root .dockyard-create-modal .dockyard-create-fields .field-required::after { content: none; }
+.dockyard-root .dockyard-create-modal .dockyard-create-fields .field-required > span:first-child::after { content: ' *'; color: var(--dy-danger); }
+.dockyard-root .dockyard-create-modal .dockyard-create-fields textarea { min-height: 67px; resize: vertical; }
+.dockyard-root .dockyard-create-modal .dockyard-create-fields input, .dockyard-root .dockyard-create-modal .dockyard-create-fields select, .dockyard-root .dockyard-create-modal .dockyard-create-fields textarea { background: var(--dy-surface-subtle); border: 1px solid var(--dy-control-border); border-radius: 7px; color: var(--dy-text); }
+@media (max-width: 690px) { .dockyard-root .dockyard-detail-modal, .dockyard-root .dockyard-create-modal { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); } .dockyard-root .dockyard-detail-modal .dockyard-detail-columns { grid-template-columns: 1fr; gap: 16px; padding: 14px; } .dockyard-root .dockyard-detail-modal > .dockyard-modal-head, .dockyard-root .dockyard-detail-modal .dockyard-detail-activity, .dockyard-root .dockyard-detail-modal .dockyard-detail-footer, .dockyard-root .dockyard-create-modal > .dockyard-modal-head, .dockyard-root .dockyard-create-modal .dockyard-create-body, .dockyard-root .dockyard-create-modal > .dockyard-modal-actions { padding-left: 14px; padding-right: 14px; } }
+/* Edit mirrors Create's field grid; Activity stays outside the scrolling fields. */
+.dockyard-root .dockyard-detail-modal .dockyard-edit-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 22px; }
+.dockyard-root .dockyard-detail-modal .dockyard-edit-context { gap: 8px; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-task-id { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; border: 1px solid var(--dy-border); border-radius: 5px; background: var(--dy-surface-subtle); color: var(--dy-text-2); white-space: nowrap; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-task-id > span { font-size: 10px; }
+.dockyard-root .dockyard-detail-modal .dockyard-detail-task-id code { color: var(--dy-text); font: 600 10px/1.3 ui-monospace, SFMono-Regular, monospace; user-select: all; }
+.dockyard-root .dockyard-detail-modal .dockyard-edit-context select { min-height: 28px; padding: 3px 7px; border: 1px solid var(--dy-control-border); border-radius: 6px; background: var(--dy-surface-subtle); color: var(--dy-text); font-size: 11px; }
+.dockyard-root .dockyard-detail-modal .dockyard-edit-fields { gap: 10px 14px; margin-top: 0; }
+.dockyard-root .dockyard-detail-modal .dockyard-edit-backlog-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 9px 11px; border: 1px solid var(--dy-border); border-radius: 7px; background: var(--dy-surface-subtle); font-size: 11px; color: var(--dy-text-2); }
+.dockyard-root .dockyard-detail-modal .dockyard-edit-backlog-fields strong { color: var(--dy-text); font-weight: 650; }
+.dockyard-root .dockyard-detail-modal .dockyard-edit-backlog-fields small { flex-basis: 100%; color: var(--dy-text-3); }
+.dockyard-root .dockyard-detail-modal .dockyard-edit-dependencies { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--dy-border); color: var(--dy-text-2); font-size: 11px; }
+.dockyard-root .dockyard-detail-modal .dockyard-edit-dependencies strong { color: var(--dy-text); }
+.dockyard-root .dockyard-detail-modal .dockyard-edit-dependencies ul { width: 100%; margin: 0; padding-left: 18px; }
+.dockyard-root .dockyard-detail-modal .dockyard-edit-dependencies input { min-width: 130px; width: min(230px, 100%); min-height: 34px; margin-left: auto; padding: 6px 8px; border: 1px solid var(--dy-control-border); border-radius: 6px; background: var(--dy-surface-subtle); color: var(--dy-text); }
+.dockyard-root .dockyard-detail-modal .dockyard-edit-dependencies button { min-height: 34px; }
+.dockyard-root .dockyard-detail-modal .dockyard-edit-unsaved { display: inline-flex; align-items: center; gap: 9px; font-size: 11px; color: var(--dy-warning); }
+.dockyard-root .dockyard-detail-modal .dockyard-edit-unsaved button { min-height: 30px; }
+@media (max-width: 690px) { .dockyard-root .dockyard-detail-modal .dockyard-edit-body { padding: 14px; } }
+
+
+/* Names some rules used without a definition (accent, accent bg, secondary
+   text): they now follow the active theme instead of fixed light colours. */
+.dockyard-root { --dy-accent: var(--dy-action); --dy-accent-bg: var(--dy-accent-soft); --dy-text-secondary: var(--dy-text-2); }
+/* Placeholder text used the browser's own grey (#757575): below 4.5:1 in every
+   theme, the default included. The theme's tertiary text passes everywhere. */
+.dockyard-root :is(input, textarea)::placeholder { color: var(--dy-text-3); opacity: 1; }
+/* Plain links had no colour and showed the browser's own (#0000ee light,
+   #9e9eff dark). They take the theme's accent text; classed links keep theirs. */
+.dockyard-root a:where(:not([class])) { color: var(--dy-accent-text); }
+@font-face { font-family: "Dockyard Space Grotesk"; src: url("data:font/woff2;base64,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") format("woff2"); font-weight: 300 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Dockyard JetBrains Mono"; src: url("data:font/woff2;base64,d09GMgABAAAAAJ3UABQAAAABfDgAAJ1eAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGoFfG4dOHIGacj9IVkFSiUwGYD9TVEFUgWInJgCFIi9qEQgKgdw4gawuC4YWADCCojABNgIkA4waBCAFiUwHowwMB1u3X3GC6aZjD165bQA/5feRJ7EK5KabcjtIaXvmyAJ27AXYOIA2Nl6c/f//eUlFjkrrJK3ZxsGPe0vJiQjkUtZVnoqpDZk2jITW1o6lySayOlsmsTuc7x7N+YLeweTE5EQKOul1EKTJpAnWK4MLsRcl7bXlKtx/uM/FDpQILw/Vx+Z727G1y+Ojue5TfpDHCTmX7myGnztttzQa90eGEX/4yR1NWGhKKEKKDNIhTUSJg27w+0IgVhWmy/s/QBMhM7ppeJsVbfMfW+mooSNQ/QePQ//wOSf52+lqLusAuwX/YpIyLMfTSvh/+Dbt3DeDDXhIvMSMujpdN/tS/6v6+v/o9b07+fLpBQ3gJBMM9deshVKtWFVbbbunx8/T3N79WxVjazbGYHNElCBgA0YTJmAmJZhgN7SBUYXZhFGUIOy2u+FJN/+h8CGgVAFRgQyySSBrXi53GZdNjiOBcIwAiUBYMlRctKJ1zO/EsUCt/+OYfEcdqwPnV+uodFHdOLsWzKBmOT5nZj1rxYpITlJrredaScVasWLdbxrEiieDWCvWipXZT0SsBBERa8W6g5hPPNcG1zykQYL72SUNYoOE7C9iRSRIEAkiYq37iYiYe1OtvgpAIRQJgpRI2bLbdqcNMd32eP3vmYQ2pNPhn/495DDJE+zpcQc5UIESwf8j9+zc9xGDPE0LKP3SFri1Ff/Pc7J3/86Z8CgMPEl8SaypNZhT/1XIIO1rujUF3NY8ADodPtwuc5XHl/uHG1PfoBBy05BlkGxLtmWCJG3zfzm1/pFGMMbGCpAKagoEdzzStYfLCRB21/Im8mvk2gpIsv8IZwIAnKiKYmfM62gQgHG1kMM9KC6taSrrqtQDh+64SAMSakpNOLVjY3ZUWETn1ppKXCiWqrg1/f9r7cv3mmjwAy/RIU4qQkXYKNc9M3/3wio+ChUpAHZXMSYK+H+d/nsl6AajAojShejG7eHfepY9J/Oaec6yZuBa+o9koGvxKV9VfeVF3ZvL+jI1uJN0dpKZWeAPxOdbZGcWjsf/7gA01IEGQ1uyVYIShL//vc63eyXDzD1PxvD0i9Bniy7wQLY+WPoYYkdqrFZugYJc7XK1PH2oAEAWddmiGiU5hsAlDvSBafphTwFo0KnfiyTYIIoASYAoAiNsk2InsdP+Xa6V6dfttukRrv9pqctUSn3dl9ccpzjFSfffW6qV/geS0qfk8gKeKU/D3gOaE5wTc+WSrD3uMz1//+5md/8GyEYDlJogLTYgedSkLLsByjIA2S6iAdAESXlJ+pKP49RcRwOUZyBKswtJVg19zXFqZ8/ziLY2iGayCTfcDbIJJwn2PrJ8k2izeIN0g2T9TzPLFPgNaF8PCBk7V7N3mYwNL3Yt71MfZB/dwM5wupuLHYDcOc+zPna9c0YkR2bIlaec5SahQikN5D+uZTbZt1MgTsuqwnyZOls1uJSdAoGrbB2iJNQVig9QAqmz9vy+Zc1OPFL2h8PI3X1YMXTYmrhDiqF/1YW53lO4EP0ZA1hcFBIZjZAYAfTyQ2dzLSMftsTpFuk7VkIfY3mErJDsMCaUWxITwf3oo8jRh8gSgpTz3ap6nvZy2qWRppDCLyGEECS9OfO3+5wEawoZGoHdbIphcZHiCCF89fDfQv/V547d9dKG4LrRL25iGJRFWcTyvOi3lLYsZ4vAxAkVJUHW7/1v2k/rHxq39DdJt2JHQEFBJQpm727+4xWLWquISBEPmA5NpKopuC18fObc/Rlr/vBY2+1+/27HVUlKSkqKgID4NLbbQziknP9RdRNEPhFEeDQQTZqIrH7AAEfAEHpgFCMwhhuYxgvMEAGWigErZIH18sBGFeCII8RJJ0kLCTFaTI7RcqkYbXEco13OhSOgOwdoDWpAmgMYoENuljrjAELHiZYLCI7/EAFh7/UegD52kQCPGu3YgLfeTm0r7kKK2nABvvSoW35qQBNirlh4EDlrdvt7gB2GCEuP3sOERwvbsRJdKD5CW7OwUEuN2W4uK5Hcejh242NXn5ZHtRQ5l1iGTCXxSY5gZDFzySa3ruGzzD9A+zU86HnYH81pNAgyrzy+W/jsjGMOBnqkPWcEwRZYVDwraEk0VSeMm7h0kX2e63B6Z3nlGMs10Z4ZtW13J6XtQvU+oRyXGi+rTUu30Sba1gplJO/3dV4QWHI6PO656ASyiRPhDL4WqIFAn8qUVAkbu99IvJGKjxJB1GMUO9iDEiqYYYEXfnDgsXh2iTbwWWIdqhj5Uy+YEXwEH8T7NHeDWVfoRf8hxoct6Y7LKC3XtFgqgGGhbBwjpoVfCUbvSUhOIwJVDHrOODudQU6f01tN+bUs6/+y98o8rLpeiaH2uNdx8BVwueM1/57r3f75d6JAuy8+maHV2+K5MurR/JnmEzSphp+FWgYsb3dYVWxaQIq4YvkbLz5CxEjKk69QsVIZVWrUa5LVSjsdddVdL/0cUdMxMLNxcPEKCuOIouKSMvKKKm4IBIeGR8bEJ6akZebkF5ZUVNfWN7a0d/f2D41NTs8tLq9ubO8fnZxdXN8+Pr99/vyDPRcgR36FFFFMSclSTZCGioGJjYtPKIeEjIKKhg4Ehth3SElNS8/IzMrOyc3LLyiM05cmuwpckPOx856zzxlwOp0RhPocJxx7hOlVAewP7Xfss+2V9jG2X22wjY3dxk5gVZjb+tB6x/qZtcBqJ/8zy2PLFQtmUbBf5k/MR8y7zKmmv01TTJXoj+hj9N6T/yE6Da1BfkcGw8t7NTIdSUH+ZRwbFxlnwuOPh4ctwQSsgLmGY4YthhXQU+gOFIaIz7T+vH5HeOF6le5b3Sc6SCf6w9Ke1R6ClzeiZWqOaNZqRqi79ju11GE1waJUQ6pXqkWqRuWQ8rHynpJQIjBXsVuxVv6n/NWnJZ8tbxySwyL7XfatbJmsRfql9KzULhVJzksOGCxN7Mb3UsT8e92/otd5T/A4vMd29872kHgw3BOX0K/WheaOkrfd2fTrx/Xi21rVqwJy00t5yXMvtIvC+fd8Nkfm5ZnqTDONpvS0OgUnqum992jMjOGRbuwcIsPyzagL9SYxp5aUOK9v95Xe3Ku/OHkmjz2lSWq6XtforJ0uHh3gcPgr12FSa368FsvTzZphE228DU8nsC/U2RquoVqifVodVspKdsm9B5rvZbn0lY79YzEr+r+Ewlfc+xLLJ3m3mYYc+pHOjrMcT6xQufm/TAtp1i9TmoLJYbLnFCq08sNicxYlRHKFbH8cj8MxXdoZBSNnBEj2f4mF/tBOS3zKz7mDa1mLlRjMxDY1NP1PeVRmoxPVkMT3NygCEZHw8y1fX9waJ5KHIXAqY5QfdPjdvWSnkSwuu1YumOT09YnZOS1hPvH1KI5cT3jlYz/prpAhRAD7LdXmND4omCvUHRWecyI8LYelyq/2TXgrnT7YB+D/C5UzfgJHXvnsZjtSnAvODvt5VKBd6KBzEQU8hMuVcG6XS0EMP5cXx2e7fskAsP3ciy/beYQ6W9FLAP+wUcPjlCJNtHq9Aq0MWuZSKNHSUNpWaDdPE6ctNuDHp94x8xsx9ov115disQKFllhqmeXhHWVQM/ABnsaWdkz1OSA1Gi1JgX0TBwRX5Qi+3fyEsdwxdw4jYQxX958/Iysnr6ColOWuXNZxGxfDiY21yrNiUQo01A2Xd6RgoeZ+09lGHdiyRqn6dZyyByMtuwxCUqsuNaiapKcXAP58fGOWeexKVW8NvN8KO/42+xOH+plXIS6Gwfy+YvlfDf3/gG91yRoqAGBGr7cXob/ciitJ/p7kl/9zFIjpJwGua40nwA3sqvzZ7uhg7hOEE6Jn2/15BdBfrbDmZ76/O/8cPbkEwHBnbmL//Fl+DFVB9Muc2/A/h61oApjYEqefeCX4AFj1O6AH1B8nKbDAn1amZXU0+kFutG6U+kGOj3bSQPenH2t7MbvwocKz1a5GXDRdof0yMcJ22f4LsS12yQa6FX58F4nRH6usEwVmItIHUqcdx/pDyOLYMdAx7aSxXj/1eLqRHzkQWIACMC/F59/a8ql9W0by+9wg9Yb4yThBUXGhlL2z7Dbw6Xb58SljlfpThQ2I9Qbn5Qsr9/Ug6gXRHqdRQ0yn8ZOmjun+o7dKAAOxxUMgFnzUA+Hr86ADjByuKYGI34zBrjD99a12I6wwbg7dEG5Y16hvoja6kgY60k9y7pXpr47eHiOZxcriIiv1++pS+qFZfT3Zv3H+v6tUvPiy28AwDGjaNp3gf7VtRZ2gF7Et1pO15se3OWYl1/Ppo4DAG90sDmKJVVQfRCuqp4G+4kfc6Ww2qvQ72AaGBdD1ifLl0e0uTqa6uNwM55eQH270zRR690w9GCkDWV/CqYX8rBHSlB2rcPFlhS2Qsml8ctNs7G5zD7WBZGNjqCdLyo9vlGhzhS2QtBErreDYVrRqBfFGURhi+nt21KJpS8UtEMGEh9JtlGGfgJumRilHu6mzflkqg4f7nJdWxpP43M8YwdtSHBPFr2AG+01NpwjLtzVeRbAxVh8NQZ3Kjq/apt0VzGCpYSp5mKJlQHkwLdLAENPh7SQ6N+2paAadTigj0ZCFUYGipuKQjUais54iZUHoPtnEf8eTyONnjSBYPEjBqdAO7JvyCSn0xJZppcBXsYzqyXhox5c+tKNCO7BqMEAMNVh0KAbmIpoMMX3ajlKbdlZsB1omSBZVCSEXmCamKBJGqeisz0ohkLM/VUWdCTlaqv/7EdOx6EPrQ6v+smRUNCDWjGQaIWY7TNUI0MWhV08GkafhjN+MzaK3lILfVtULYTFXYJPMZz4d+NS3nxnqgNU9/5kQRshWQxufRpTIJM2rloe1b/ZR8RQRu1/opwjFvdpA5/aNvUQJjioWAZkLpbgLjt1m+i5Ycesb6Ch2/NbcIG09xSXRKjDrnPS2oSs+5mGWzBajPX7MjLPeK7XDTPHGh+iVzIgEOunpzi7FhVPsGDH24ZIyprrdMkhBL0NtuCyPTd7P/4VSIjNGvfJF7xsmSDJCbdMWB/5nBrjS+oVgRPzs0muxvqOWtRPN+PAsG8fuplyW2A/pcdYfZFHzM46PgBvJPPjbACRb8zANfNqyL81wu2o36zS5U2GKd/LJFlyBnXFPxs2BWfo0xvcznfUNqRHvgP1taTmJJ70GfpZtYpdjSTSr4gyv3OQpcZlBCu9D5ZNdmAs1c+rQKqXwcu0/JouEgLQIy7d7dBcO03n5jAB4c00e+y8WSbwb4RE3LxLJ+K4NY4+xkuWbZGk/LvCkN44zX954VAu44g6eF5OlcawXrbiD5cQc/qKd6XToe6rFc39/2Tz0eNIz4f+CFvSAuK54B7aGJBz3ZHxa20AVXp381LiD6viq6qyXSVW4mxZPrjzprvIletIy0Gg6/Aw4j7kWHy0ailzY8uOdO4piptVZfyiVY04uHrvypDnsS/RYz1CFpDjHeTYyOC5ganG9bGsySsujfaEN+/T6RwSAHtL6kHJMbTMvOl5ZPhiSpBh5mvrxD7AppLFYLC8rYNzfTJCzXk4ChwbIZEYeiXjIxllPkxK4x/aR+FtI2BLpE75vQGzuX16BfuTvxV8Fk1Jrk6EtB0V4K1moqBBQZB58oAClzDHdYcNtvIA0nj2IsWoQo6KrQkDPxy1nQNeyJFKsbyqGG3oDCGst+eY9Fgfaez7VJyDsqIKvQvItgdqNI/c1EMHzBUaqUasUxOd2nfU+qQDqThx6j/VKSu9LNDQcVKAsKzPRfUUbAcUywzb5eIrtsKp89NO3DP5rKGV/5nhTZHNmbgOf7p1vDpoMUil/vboK6FOcNDChEx4H6MNmAMmNj+Q49GflojezUbUSolu1BNpQ5VOZHleTScbbGG7vC1vyBd5srwprRtdZn5eyIJu8ccvoleQbCTu4NaNJFWuoBZmIm/E1kIH7PrYlI4Okx3u8jJUOrQtj3BbkBEmlUMaNlAEmKVQQY21ESbOhQIJbSqAACjyjwtiurxDWzUXXwJNW1JeoO81QhWytnFEIq45tu9ZfAKXt24jrdUadbwRkvMXqrLujLSCxMnijfqAhviVIYLP+5gyXEZbPzGYnbMy2d4a9mLdHbuzLGBiBKW5h4lJoasdfMCcWKm+g3Et7bS8rwbLEXj/qssdXAWvfPS2IWTPO7nkB8Kxe8BEh0BZEtNs+XdqYvsQXOAfbxjGRtkI+1k5cmK9mBF243sMCjtbqCDrjVa+zrqgt6MSajXPrsaFmbdKXaC47CDetvAoibLEz0EAd2LtlBxVaao97rQ4t1+2CFzumnCBJF/TYETPAjN0KUsyMuHhpKNoEsr2sNOMpWmfwMHYaqlZMzbgoHscrTW98aYvAl+tMzC6F+CNT3jnGjKAZl/7WTt2CJuwA49TCtTtDrTqoFLfWiN7SD3VnNAlH8AeXAKYFP/NAQecnkomUldh/dpxyDRhkhV9FIDXHqRb9woWZkVQO+hkv4DAWcdQPIApbyyvBTBIdTq7yIuMIvwbx3AwojUZoBN+wxTGK/MwDSI9HlnZkmGRsj9ItuvP7z47A9M8YQHKLUxl4tyF0oKJR0N8AP9LAdBCYMuUmRDSNq4D/HrnRzo9kfAR1WA8gg37mQTOK0llPbjp+krS0TvGywgaanFFD+bnprLvqHPUZDRrVu4aYzusbqgAs+iWoafWmoVGaLE4fsZzZLKg+ouGMM6dCQilpM0tDYIf3jUy7ad9Q9+H4t63PoV+u3+Cg91hMtj5U71DvMXy89uqEBkF/VekH8XkKJcJxqkVvMI9yCctBr+PcHme9QuoVSj5vbV6pZEggjhdG1X5JAFw4G+pQngeKHiTr/Sn4SS5q5qAXmBFblNRzFE8Yp1r3YIqMXr74XzXeBM6wmEe+7gcAni4vsHZkqCcYCUzuBnBpCFCMwhZj6DBO/rqduoZNLD+uxW4sDLtGCugRJp+V8+oRhkCUYKeBwnl9N87EncU3uq79NZwPc8KEyOSe4qEg2hzRDwX5hlyXVqFmMYfqyWrgx+fi3brD6oGv6GAPlWcXnZwR3MeIQmVGHW8E9+K4PM7uoQE8cw3Kw8tntwMytIgEHttBBjlKJpALryBeCt8mVM0p7kiCYJrMSrfj8DGMzTTqNvrPvJycyZT6toQTM14GKhF+DU6HRJ8ziYtuYgjbxKJuokdjokmI6Ly+mShMZmY/ua9oV6NfYlNChK5jYKIXGTGia+MBNIJWtNU19EQmysvHC50KcszJokCSHYQdL7JNoH+sL5nf4M8aQyH3GT5J2EVXoHyQ65wk9NDlqBBd5vIkrpu8dDtOac35PXyAZ/WSnBlt+UDQQspWLoFzNuSQE7rStTXuNgnCJG+qY9AF9E2EIVN76XzsX42zHpE6j9DEG2tYrxSqJNCJ9fVbxQz3v4NYG6IQEu9Mi/G+obPoNUizKqazsZfV2QWps+Dld6fBGJAlXvCzUOqMBudcutfkWN0/wAMmFdNpyFObstVpcNM4pUhXh1Kq9wBldCf3zWTYsU7BgZB1g5M5TrXoJCSc2UQOOhGlYhjLOuo4WJWt5ZXYsYRxrjRG3dz80UTR0U/s3nzUNW+ClX/GMBEQxSk4EFztzMjuoMPodJZO1SHQHrNXtAA9Y/h47dE3Gmy1oYYja1cJmjKVkarRtmylVNWgy7GSNCzfIb5RcTH29q0/FBLD7xSVwme5XlcKauSQgQ5rG1yMgcAaDyoHUjH5aVt+EnSb51U5yEHMt+vJZNNzvl6WeXAefb1ip1hlrUG2LXJlJPBroFI0CRCFycVUMm6CTdDmLFWCnBQJHb5eKZv4EhG8A92ftaBV8H9jQrhZoxPDMCFZYD87BdsuWz3tR0PL2TPuBwD2hb8Z0GGztNqLDGX4PEhPgZn0zD34PGUhFAgvJyRsdRKIM9QpZOC+OTnjmIN2o3bbjKp2IQOYPZseGfbTISByOrS9tMUAY677ujzOArQFv8v9tl4hU8mel+4DRi5EO1CNHyRVYOavfyQEiBx3GivckTx5nrJoCtsuyTTO9uopdWo1p5DvksCnSokUH3DmNMi3hqCBkGIn9DTF0jZUWtBnJhnQ1nEl14bZ5ExtRXIaKfr4eqUk70tEPQ5bmSZXwdNwUGiSBJIAbUJZzondHLQ5lkfj0Aa1CRRcJBCeREa+RIkoL9c/Y0gTTha/tQy9O0YmR+6gDSiXLNlX60ESjJOP2glr1ZmuePIVrEWCqI2I0FoUDSuW1VoQXhS28UGl0M0Zr0NwB/qmgI4+vykPdb+zTv9vrX+OzihCk8xdhGg1ChUyiymctCoWkjrrTVKrUChjJn3stAFrX6KM65WHkYPKe2Mq8EuJlLd1/CwVlXlBVI2foKKY75exflAVlWK6zPqNhHq1PWe/KOmXlIi1pna8hchPol7Uo+XIpTmqy0ErYs4ZxkYltRzCE6McD3qDMJPIfJPpJta+RBGaQaISUPl7X5MvMvWCYLFJOhhaimwXgmSim+2SuVj9o2gR4GmKOyZsL2KmQVxjYkQ8V27ai5qD1lrAARdxwoTvqAAZ04ZHqgCxK4b7bxo2tw68fBNAng72y2Fk2r5Z/WaPGE5afOrtqF6Lk9uILOUjjViRVPk4aaMI18cjQvLp+o5rSmmXQo1Il2RpvfRIiloqT4AEDpfk1b+SsVVdBu4rYycoF0nT2iGVC3c32q56shv3420rO5Kt+oyi4BoMZ8rspqvuciIqG654zMZhKZSS866uy5G0WaMhS4f3n2WvuAaM06fHfoZT5zjVooUQ3eyU5KAFUdSGsU5OzYeTYmt5JScigTjD4FM7CG6O7MDmaOeGS6S/znzOrOS6+aJ7gbaTs0APX74kA1j2iKsl7BlzuSghB9uDWXMPxj63Qd+RRj5rn8kJl2fsPZqF+Ah2/GWzzHrVv2wHcx343CwI08a58Dnqlc9rr0MF2xPnT3Wz5GOZPyDKaSC31qkeCSfApjoEzUBMgWM3Vo+mj6NpNLVWXU2HAzExUDohTSuSQLtzNSdpW7IAxM/O7T7Vv4fr8JXn2uLsWjtHXNj1iaUL6Ham7H1p8TaiqTGCh7GWQE2BnVpYDDzJjvgSWYSsUnH6K9iRDFttOIEmITy37LOaBJsXWZvQgoIDm3HhmJlt0DdZqaWIkGUNdP3ALUDahq0WWfKO9quskhTfbjeFmeT8eGa6ZegreiAMxDthPLGJJoDPMqPhoIwx7/GeZYCaAKKItD9zY+v9TArmZwp52nlfIvoqq45LZLtKBNwyhKC5oKgaaAy4GdTNy2lE4yJX4rLW7LXR2AUXmWu9UmoMglCmInlS4PTbcbqgVbfL/Kjx95ZVAASL95ts/F4oHewZTLLRo5QeWVrG6h6VjvPHfaMTNjzp3PKzzKgFnEQTFWc4ZyZePahFquDAKxltVqTOKDJW6+lUYdv3Ur5HQMIC/kYv4k+uBXOWAkODBZuXbUSjQPfymSwHjYx0Xcb6EzUCfoet5ZX8moRxBpr4Rwz6X0zwZAxNCMKIZIEuY/cBAMMoKffCPdD90OuXPpAPhp8BpbTP7BOGhTrX3OS+LPXrczUh046cK7f1zo1h4tMC8PEGIBoMgloQqcEbXuu2o+xVbMphsTCtq3AJb91gfDFQMCz6qAcKx/WopVZn1kmo0nra9bZkB1bvXHgLHxTYHCpOTEkIMgg0EU87vWSJDVDuA8MdbySTb8cFbrlxIbxPGgmfe4obkLBHFjapfeaP4Ocx2cuww0rdWr+5BwAnX8TONFA/BEDGJndQ/3juy1isVP1wur7AYkJ8u+hLhNkZhJdQ1fKzWJBs+eggPhvUpT44ey2q932uf/8Khk7o50t5/K78apRPZrtvygsz4CiOAnGztJfqfdc8EgSh5YbRsHX5r2EI4c+5RlY0mNbLndXVhMufuHyMlnrBz8GlG0SkntFPlbEw6nsOF3Lw7gF//902Xdqg/f49Bl70tRm1qfIanOgHQbi88igOPhngnMC9LIobe2M3zqCTg+IXXntiLChUHBzxfbCIiZC7ZfkjOMwjSah+sXP42vBR3FgrWk/o0ESHgnWKhWeELjR2iWKityRj7ZyKgQ7yRjAVr6SNJNCGinAarcnv44J2yuFTawTRODWz9kzMCKLi6ZXMlpbegkhoKFsrBLceCcQZ6lfNWItTaAkYw7ImcweF4wRbjafCoNGZB+cqgFISZoTxtodHtmoI7G/+LpVb3QBcNABRCNy6BZEK2cCpfp0xalPObVwDxmzQstYwSxynWhQE157NnBwUOHYNnsGaKRUAM8zUT72S6ZZAnIH+2DSypvitatxWm02pO8gPzoU1ucoXJo1x8lE7eA2mPzbqHC6u5hW/4wrGM9apFnnDcWUjLQd5Rcc8jDVQ5Qljma3llQybBOIMN7nYXfPNyABDYAyA3GEPrD5Q7jDAG/RmgtDHUX8XjwToXasXxMFCb7wOZf/KD900C527vm9buh/mn5LSD7rZ6GjhKtXao1xLXXYRabo+eonkzLRvmlnSZtcbMkmhxHdCZe2zb+isjfxj7KXo3CrZX8EDvpda/m2wwWQqrYxUFApyjla0Ds1XplLzzOmEJC3i7AzvisPNZ8QvaEI2YWohIyzmtkZCR5BhbIFzoEV7ygD8mYm4fnw8UKDE7TvbCljCFRN2ghyM+HZV8PAWZeC4QSJyhBm0iKUcgZ3nERlDBsyALVswy1irDRhwGiwFfl9lxuzhpIEcYJJb7A2kGxsTPrFoouyBOkz91CuhmoRxXq66pj/aXNx5QFKOeuAZrLxEiSJBmtII6ZCyA3LxTltYzYBMjJPPsKPWlau/w7wl8kTJ3Q0a32gcUsHAWo36o6pzR/NuyK0Ni4tf/pFkcWJwkRTQExYfaIXIRJxqoF/1o9CY4sqdW8BI+X/AdutbND7xEVDNwCbJoLMtoEoG9OQyeKqrH4rUZbBeor/I0Dm1/l46zkn05IDhPJiQ0qccgVajL62uHBDRoABJoBmmu62TsAGdhshQ91XobypkgGgGIBID9y2IlBgwZKb37MvWTVs3yfxZKG0aVC2X51tNGbhxqGnDYz1KoG9Hn3YprXDRditNbxxXtZNE12HIoHNGEi7w4o8vRwkV3MRDgoJzKtpO6Efvf/TRjj5VKEfUa8CGVvDWTxtRFHoMmsThNKJI01Vvx9THGlF4oR0TY9WkPCjNenklIeHUGh4PTvGvod0PfONa+w0UhCKZN3BQwP8lhLs8gvKDG9j6qVciJ4kOy/sdJDf/89Goyf1ELvroncNua2qd//ZHYzdjzZSSMcUwUklKd2m1yf3ln3SwLlIW3LSgffQUWzT0K47dV9aT9sMxDS1pRGDY/2vBBR/4IQBBCIEHYYhAFGIyXCiyEdtKpDK5QqlS22m09joHvaOTwdjN5Ozi6ubu4enl7ePr5x8QGBQcEhoWHhEZJVp3MWL1ECdegp566a2PvvrpL1GSZAMMNMhgQww1zHAjjDRKilRp0o02xljjjDdBhkxZJppksimmmma6GWaaZbY55ppnvgUWWiRbjlx58i1WoNASSy2z3AorFSm2ymprrLXOehtstMlmW2y1zXY77LTLbnvstc9+B5QoVaZchUpVqh10yGFH1DjqmONOOOmU084465zzLrjoksuuuOqa62646Zbb7rjrnvseeKjWI4898dQzz73w0iuvvfHWO+998NEnn31Rp16DRl99890PP/3y2x9/NWnWolWbf9p1+K9TFzOChRUJ5v2PQEKGHOQiH/KjAAqiEPJQGEVQFMVQHCVSMqVSXkqn/FSQClNRKk4lqTSVpRYpk8pTRapMVak61aTaVJfqU0NqTE2pOWVTy9QqtU5tUtvULrVPHVLH1Cl1Tl1S19QtdU89Us/UK/VOfULf0C/0DwPCwDAoDA5DwtAwLAwPI8LIMCqMDmPC2DAujA8TwsQwKUwOU8LUMC1MDzPCzDArzA5zwtwwL8wPC8LCsCgsDkvC0rAsLA8rwsqwKqwOa8LasC6sDxvCxrApbA5bwtawLWwPO8LOsCvsDrmwPWEXhF0YdlHYxWGXhF0adlnY5WFAioBIn8rBtWnuPuXsig1NMvx1mGY1H7LJIPQ3UqqLwctAMMOwG/1mfeDR88m78TnOWRRc6N7/K7C69QcVfKhHD0B6kflq2OavXADB/78kgfZefF/qdDMKp+S63Q5DABILkMMt4pwY+6zsPa1BR1n6NIsTTa6uY50++JRBn46yzqZYym9vwbN0/2DAqYDizDNwpMidEEG9CfdiurPAz+se8nfPwSa72msCSMi7tKH2vUu7ZHucf+KEHHDtGvorVPtViiitdbXLfwm1lb+Pu7W3G2zTGBwedwX3U5ZEp9JpdXqdUeerC9HFNgct22Fdu9FR9VLyfxkB8IGFFyHsZS9NXgHgNBz4MFudQmf3gfnoghOX3+5/dAJQUgLy93Ix3wlLAEi4cF9cDQD+/Ki16nd/blYtqlN5/ccmZar84vd/1QYCeoFpfgF0V2dNvJup62wM/7p0wPWO2ao9gjxetMtuW5hd7YBi26y2JuC8/7kxNsIjTJQ4afkKFCrTQka5ClWaZLXUSmttdNRJZ110c7/t9kfj0aa3ob9DSmoGRiZmLh5ePn5BIllUTEJSTl5BUcXjbLsvxEE3aHPCUSejGaU1WtnqdTgPJdAmHaK4xLJmqFWYm5vbJQu8sdIKRTZiYLgE8REgRIQ8CUkppYoUKxGjUp1qNRrUOqteB221015XzZbb0UNPfW3rY98RPQ0tHScrGzuVAE5IWATrr/myUtIySiRlYxYmSPbSIRWqVKuEAQmGSAvgDahBkecljID834uw7hqUAZ/5Q3I6lR305BKDCsunHmUwIv/AbFRUAYmr3a7YdvJ/GafmW2ixk/60eZD50ngFXyaOhd+dd038zzu/4TOZKqUuWNLeYW/3ji4yWd0tiKFpFi61FjsVp6sZOpQJTsG20xVdrC6VlQwtksgSET1owqwo22gOrngqu0KvUrb58ztJHey9jn6tuQOKuq3RbCuqDZKUjj1Tv6VQskZLGfDS0sFQQ0Kji2kFq6RW9KZQ9YimC3wDFOgGrlVJVWmk+jIrUiUWYxozdSI+/2FAgrz724hDWtPWBUStpzihATRo7iAGEn0IDIEnJs26Yacfq0B3G2d6+xZ1zUMcar5FrUkj14bJPag6BFKXD5/yyCigk7NX9fRpDDQ2bIIoDF5ouwlvV6i7HOvbRYaegREww4l4lT+qcFBa+CUDPGGMDx4oBUuED7yccg6tVdMDKNPn4QyK+EdakpWyhEn/QqkSr+rDK0ESdcGSfgf85EftS/7e/+VuyTDAS5f5HVJFw+3ijlIv7uMRaMsHICoGQS3dfcNYVS/5gbXwtQghBwhWq2XE/BRq3LFb4jfnFlSkj5Kf0LjDZO3nSqU88YaUJyH4oKRPDhYquZY1Ti1YOEeeYVLBF/pMJDQEXshsw3OlPiHZ2BmQ8LyRgZY4mBKiyOf18x3RClbD9PvMxvqtBiGTnBhwGN0oO/l2iWCNaGP/ci9nez6sihUdwd5bUkcTA+sBCYHEAymO3JsvKGM4g9x0R8n/zye9ySbbrlH5Ei8MCuNiuQc/X++3Ead6+5xiAjaYk1TUYwcjPf8W7/DVw+sZQDJVYwk4ieu1ypjv3HTEAYVQjHJckSBvjFsxUSeyMAjL/nnwURJfPDDKwgFJCXQsGYV0yMdBSdg4IoQd6QLxGCW+KzJzVy15kyus5+snrCeU7s2ZUbyxuqic1+NrcyilRSSfOR9kmm6JIUPfJU/wJ21J5wrcXW1kzoxTI+zRDprYlod0s148v7V4I0aPhJfSnYzt3gLAuOewG0cuT/MxocaXAK2fW9Svq6yPAkHMz3TCSaWho5vD9GGwjBIwygD5a+jcnScuV9ZbXVnNszon6zClm7r1h3bWyoqsLagGHxE1uYKoCzM3zZStc91i2oV1sw2p4bPRmWfWdRE09sCnFAe0G5ApiBpOAOfDJZEh9I0GJiz7B3xW2Gc6kOuzSA6yggVInnvdr7C0/zLbCA3KkdWySrDgdkArM+NTsGWckbfVxCGoBDGa72MhKYM0PspxxcAjsoV3glzI3Gq7p8GVc8BC/6k8NcUX5Wq+i5tgGSVh+RSIYnRIY4aJF7SancUPjrT58y3JHWF2A7iQt+EuoTB1tvQeH7pRAXxhsEwhn0hgLDEMsyjDTj58lmmK14H5pLb7QeWyhzi01kTmDDDSTOCBEMnDUYt3xFZPCQXEidBMSUDlZHAgHzepdvjoJJaHrIkGoFlKsLUNpQ2lXeXm3BLtKey6ZFF+ysvMR5TrcKcvrx6XRHoNVSJirUmKLsSQw6Azkurl64rs5FP++5pcUgicaNdJBCaAsNvdmD8TTmij8qpvQ4KdKYsMO1R0pCheZIfbpDFb2BF5jN1AixIYDYKSHLyp3QEf3iM9iSoB33SX+yaywnMW8zrZmmdFuguOjxgZKgM8Ro/ABZ5gnwZCtXFryi77dtCmf4flYDJcJFJutwnDJ0AXr6i8Fd+MAoNUcvlleHapLoYbGu+wBwy63O6qSq03LCwqlNdkWMKgmGLSmh14C9i9fs/gdd57jqV8OuCAfP0RLeao7dMsCM5WVryDTTQYbWMW4CZL6ULFI0OiqBKDtvdST99KHiHc+9yWe7e4ySScUjQqx1bSDRa6PzqIdaIudquYNaZT7DKl2q9FU9G+J4JVEr2zJIyQZ4oZfq2Rh6LkY5t1FIhzjBGNBu1cdUWlSgq0xgFhCO92winsBsnaP+pc7fdRsw+axgR0kcEjhR5Br4a1tZHd32EZmeaXQaqksX5tu1KUonx1GQQmxp13/VCEcMeaLApvXxedNI4LjRT9qavgZisa36pk20KXQaEu6DNzDUfo0FoYcl9a4/qR2IlzHFKe7pH9BBWDunYyIIhuXAeFxnkWWresn2Lfo+jFnVs0D9Mz27/gOohBA6Yl907zq0vz0A8OvfY94/KuYMAurJErNZNgk7BdDr2cBItTI/X0JkM/TnE9VpQbXPTPpGasu0eG14K8mveUDLKQbhhw96tmnVhb7b11ItnHg2revmni4ezTN54JVwGrpdl3N4WaTyh0t1+M2NCr75QvdmExdyeMm+pKq7yp1SKraJB02+9zPc0NKI4Qqq50O47esA7aqIfH3HAWRisRpjnX3rEMAmpLFkUaayBXUwS8rOvohOKmsEg5m0Dc+DWu+6hEBRrcZPblqBa3+XcR3HNdTDSvHd+wzQUO+vBR42yjeBlENwpuVSwixfVrivF8TjDUEYbHrZHcbh8fM+dDFZVeNSBVCdxuZsVS5qlBSrcMKoiCSto6drnID5B543EsJpEz4Zj6g2GS7tCoUpKP73I9v7ipife2DVwnRYvIITrqjdSppk/7eUk2HbtomGCgoZu25ce6wFuYcEB9zJ9XSc+oiTlQUxskIpl0K1tTXB8cFaRfqVZhx2530/lX0L9zr1Md3tiVNq5Ipe1IaYDHXaSMCnVh6ZZMw3K2I2ezT1pLmvid1hA/pJc8ccxGFRq6UGTSc2EJVijK4qK2rIx4gXjSFj/kY9mivQrIKAKBUzKYdoqqcpTVo5ZtqligV1V3GL3IriC5v06pX9P+2bR/F0Uhx0jCTTo7GHMz9FPOaEtdpQeb9AXqSTvbTUUybU21RvX7XK+iUqfT3KZ4mr41YFrk7YNDfHHi6mNu4aHc19nj5vGZXksf7qieszBwpEmG7SXkuxtNxeM85bbXWX63ODHorf4H+kuGQW/Nzw2Dir5/G/YR/z/iiGqf9X/UaqJWLX9AGFtJ+Hr6KBkAiSVRpNxxHs38fLyE3NssvJwR5VRHSpnz9WbLzcGAticA1tu6LETXOZ7tNiZ3zNnjxh3V5ohNW6uFurbr6y6rxqkT/VyC327qPQjoOHTEYKBVcBZNj9SZ+dh45DXBUE2dXUzmtRnaYEVgToSOdBfG9BVkaMqzbjqXKzrLZYjWmZl5SSalvLDgmTDPU/3DRJ343pByTgsZfWveiMk+07iMSSjFCZuny02NWvLbBMX07+mmPwvmau9joWI/QQks9i43Ia4Piob7+be00NrJtu+V9pnycmtenzODgesxU/Y8Yt/YYSu2D4z0MR+xgcpkRys/vhs3FzhHvLAtNi5uFxc6yA8v9FjyzNDD64XjD230MN+ifKeyj5IVDLbKDcNQcKgj9qUJLp7FvCbINxTKFaXzDffihtM3RggPxgt9Q7BZwxL5367Qb7UMMxa5POHgCef0mD9jqBY74bSWUQdNW8JN26xnnOvP7ItnQYWmikrkw1uRHe61z9Ldh3yTLrafrTq9ulXbvjFuyN+10+pBe3YoAdS2xH5+RXVS4Zs3ru3izA3yhlV4dap5aRmUaYTyHPK8IK33IuWoaA6qSuKV2tJdHgWoL4RR8y4v0HneeZyLSebcjme07U4zzcCihEXbTye2iLNPZ6wXdijtpS+nkgcfztorhU++etu/37jjcywZ0WLBqHaysKI0XAoTtmJW0a7ZGCkFHZIXODvNLV2yNIt6BqdKjTL7IrepD+LEJ02AOzuXMoDMlCskPbrBTR4peKR1LW7z4KrtG85G0BQuej6r6bNjdVlo9iZFmAlOSL01bYlRWlUCnxvzRHImfIbO8zlKvyfpbrsZ2lGjGShFrKqR5MRUClmqjlKYJfT0jwDaYI5B1ix5j8oo1XZuOKZSI7YAj2Y4ommmaPvGTLTla/hEoWPVYxKuU8DScqw+0xanNb3pUUkOXsbPRyGKmjNC5WUu8iVUbHnzQZIxUoe6nKoWLBPVq4dHmi9Q347RE9tKfbsx/7doz1Z4nv02z2t2oJe356fB54vfqxefCR30jAtImYzbc84S3aY2YbtrZHk+pjfO8rm7LVAaik7xNtEz0iJIE7mdYDNOgUKjYqJkybJFsn3OOt1yLYdLpI7ZwZXSnMxLWK9f0A3FqYxZO5spTa2OGkltt1fTPUAMs2R/amCoT69/+tXFWj7/dK31s9vH3VYYjU52k0CFhfpZsRavUP6iaYazFUYiu9VTWB5M9A3SlHEXSRAZdSPxKfRPB9yMgCxb3M4+Lv9+Yj0FR7t/q0oN94t8MYU0PPpFiVJuHCphELv+YrT3v0o0kFqZlrGrEfcom0wGtdGWxlbADnxyTD6sq5zHv2WuVmH0yQP2VU9F5S5zSbK+HcWRgJRd3NIelDrW3meGpyavidhdpZhtYdYdtFzfiNWnZn5rieENVX1QWuuySaPRSBmSGOJ0OrsgB3Tq+GpDvhEucdb74Zui5X5INZ2MKLtqYbKapM4IgUyDZkRnvhWRtaaVHWbBrCMXmld7vWWyf1d/qTRbbxwW6rKB7MyDGacfFIsvfBM80NEn1APDY/0ZGfINawjQVj5YShx7vJXYCo4Ro64u511RjvugRQNK+/8/tilUJMtyuHn4eyt9OSK/HpYXByXm+fhso92kg+xO4+zcaTqTQalEDbo2IKaYyqWKMtRpUpSWS02moExeipIwYtLrTSjsgk0jWdkwicjL9J+9gVtXArHU3aPH3pUxy7Tu1a35aUxUooo7X9y7pP+MrUqpqTCzzJpKqmOr9IZMToeJhcbnfwhQjq4Jrk9zk3+mDPfvIlwP+Xn8kS4CBL86QBT8BBE6SzPAjMwb1xJv9tHhLO0nNYMaspsPH8RBhFinWkcs+M8bjJ5H2qZWkWbMjiDyFdx87CBBiauaPhWU9JPa+m5NZW/Z2ZnVPXkRArT2k4ucBHD3T3O9PEiTIEMrbYPT+gOU7K8mU6bE16qn1gen1WOUqtiWmGYpBQzvn/5t04Ro+wicvamwf/o3TeNHLsWcTUBIMZVJZZT7ZaVl9JWA7kITgnkorodNsBOOKb3OeCKQBXjpj1J9ct71UvN4XqRIfpvD9uta9Gwf3W8J6+sNrBicQhx+uoHYMHSYoOAxzIdfU7yCP+Ut8j8FD96gpP9lbEihCppQVbk7fJZV2e2r9JjdAGM2/SpA9pOdG03lUmURVDy1PrSxN3qjDkXUGpNRuxF8dLT20Lro83HmSoWy3DBNyiBZZkuFAlsxIWZtyD7l/PddesxhQGDMrgfLDiOGzTAo6X8YXf4/0UuNTncETd5grF2qnKpauEhjxnR6s1WzCIgp9iqxumg0qXYazUbMoM4Woacrac5UvM6hVxQEJWh5ay0IkCoE0usQtSxHjF4P0e2p3gYnpC4KS8Hw5X3EING3GAgpVXVNFUlkEqSzGiC9FUoikyprJ4M3px6Uznp7ySagUo0JXJr5tvj0A9CQ/6BAlT4OzkqkXs3lmNNLDemcXMfo0VmacZp0wv+g2cBJdSkTEqx6rokD+LeaP6uuabo/h0s6uXNa7oc+q7jVVj372Ryuy8WZ0/4cDCe/6hu1Unji9vjxD08sF5Z+1WcD/KQ9x0JsJ+05+QT4i1IYCrg9oUL/HrX8M40U5ZvIOKw1vzDYUOGbGYi89wYqsaowJM8oy/1vjlQoegx6KLDShUAwYceczuzfWBmZVL/R7oZ42l2MaEacwoHcfueqbyMcD42RR/UbvW6UM/FDRjSjFkl1M9o5ETs9iQZRM49FLXZx3Zl0iAtcFEue3ZiSFCH7ya6o2SkpMOEw54cagt1loYYmjxY1I50IataqESvcCSNWIKaYKqXKMrTTpCytlJqCrZNGFJJsRKPRW03wethq1msQLYscUdg6CdwcTRBlfArf+4Q5EW4o6w6GGvIteQ44JSVqdhfZT0aSUox5do5HY6SIxB4NjV/IQECxVKs1k8xmRWWZyki99UddovZzL0LucOFtaltlzbk1Fjwi8TSdUyxHMG1NldbqRdxeNJuJPBLCo4KKNxBS0HK5oszYiShKgaEeuxSpKFBevpJaDIqfw2ScZQrOM3FQxAobUCtKjQHvt3YRXUE0z2nvJrrpo6h/+p74fivoOkocFEziY1GhpEToO6vZX9FYNqWsosFv9lqhxLF3i3RO0p/HZjegLYJgPYJEqoL+16g3ksxGPZg1v2JSoIWs0cOISoNYkTLgJy7N3UNE3zlJAN/R/A7YYjL87ymBxFa0NU8CwX5yfe32h9UnYk7RI9t/rvsFtElsHJ5V/PokkWxkFjAOEsDE9ZqS7otiBItSM/yRgCfiCBQaD7Ijfyfz04z0x8xd9p2sxxkZvcxdoIRLkqC+YTBnhLGmoCKG1b4glir0NWhCxjzUq0dRZDUSU3qdCRA4Lcg5Vld8vO5AsiJbpbN9vcMLmSyGTtbNEFlmuNOwaREcpZg9BY4/nR6/mZ+1FkQvQll8Mzdzdn4b5kL0NK/Wv9Vl1+h1PxwTDTZmUd10iPunjzNKervkxPDlHmYM+U4WH5WWJoTdkl9ZH+w2ZhfjUs1TkqXM9N+0CADEhyL0mbOg5wn5ZN32YZHsPppmRZ7Dkl++KVhRT+Sfceu/pPpgBB/sZG4gMi4DKXKT7sKq+tJMciIKW3TaLv5alRargZnvucgSNFug1LFZz+/1TMBH59oxZylexvUGHdvIoqEsrvwJl/nBbkdCYDTusrvLCypBSSosLymTIUhQoCAgmcCTK9QUvqIYlKVBBWoiNJAV0+ksqCE7V6CBrUrdsFqNorpUUGPLdVnNm4nNm8nNXxNfm41QJwEElGBzU0UZWQYbLWoNYoHnVipam8Db45ySGc1dGRIkY+W05uJrczCrkIOr5nMqx4yZy4HmF0Dgm/vniGa+u5gT0s3Sr6fT21yGWUB2Me1YfG19T+1lNe9ybUNP5FjChYm1U4/WXrNrXs2cdhQcPorfvYqHP8gvP2s0nsXb8isSHwCSlM/IJlaR2hlWAkz5TD1y2XgBLU2ZKbNeliq/E1xaFZ1j5vHapZP4k9I+H5c6MYN3lJ6Q8/VmMRCeVrwQ4+IXisOwmiqn4iKCiwRCytVLQRNnpcLkhuzum26wD91Ogf5NelTGNyA9vDozosBw4jPDp2vCu2bOWrSDACUl374qlpdlG0xWHWK3GckoVFMelptN5TOVBWB0htNz9KSHAAyKqXLy8yANFosBNtt0inhYzLCL7D3IJ+aRF08nhKc2lyuMqtKQAmzqci5n7Kvkn+O/O0LuAlmUouZiiod0DqmNcHvcBsNh4224QEavmUNkjfhxflLsVBoDoLIxZKtobgLZFKxGp41galpk4Bg3fMMlE6LULKhQLZ6EYZazSod5EY9vJhJDjvOCk9ELU+rJs58H/u5gy+EUKQv1KFbqZpeLesXmLMkzleq5hC8yzyvP8bJtZaaiaTVhrwGDlcIc666gyMu1FRk10rxiodGIBB0aoy1A8K3Tz8u2CFSYEZzCj/WBoiqrTVtTrbPSd0SNbc5RpcR8ed20FpknmFHgLceCkRoEfLS2sHt6cFkqdxOLtYmLjUC9HsTicaOsLJvzg7J+BKQvsXhdiJW1kcNazGJNZ9HMJYHjyDvvlMYMk8cGI14XIMMPjKEe0CNtFhY/lSqjnhxQssWg0sj9lNGvLiiRx3evS22Qpa+VTXulSum5i1khf3KdbGBtrloq7G5UyA6sxQ7i7QesC06PaS2Cbl3MUDvw4d3xb51VK4Ymeug0z8Tu7lFpWhzeIruvriWS1GatWGzVTv93kUULKdy3HN51Lvc6j3MV7NruVc3tUAHhRs6XTOaXHG4f7NzH2elJgp74Qp42c2PmmuuqdBLhp7rwgy27qIybeEYmP3SZvX+Db9XyPOC+lKycl1V5DHu8U9movKnVfKZ8sQo6jmdLFkTBIrIjqqlStTpSI9FEqO28NfD0AfLDCRnixPR6+cmAtvvbsSqFJmjSikmfsiUC3SphwfweW5VMXYZoRYU++dwIWWgFqtc5TXN0lKDMF/6sMJsVSrOJFmEyKRUmM+gttUmVnosK5Ctu5s/xWCGdSoiF9W16Wd7joSnjg4Hg+CmHCPNfS/qwgE7QSxX/86b6JcI+rPL8RKC1ww05ebF5OQ0XQD77cz9awfq8Em2cFOzKuvbuQUsS18V6ZgNnQ6p8X1DWgf3vX9Eety1nbr2+rrfSvm1BQ3Gqf6jUJ2/39npk7WXEEGhpK0ISSwlZu6fXK28v9Q35S1LnN9i3Vfau23od3G3Q+7hCJ4uyk12GNuKNaBnb6UKH4tTn4DnitLRN/kjE6kZijEuekdzIThFbQ8DXACe3uDEmK1ssB9WRDnYn0hhgCZ3zg2sN+37BN4/ajIN1DUfnL/vA0kwcAcX7QCd2y8QDONCHXAMuoJMbTQVMILnJCj5rNRaxV7n5Em/yLr+905R1/fXDFuKsg1gj8+7KIDPQm2zFoaSNnIvGX31d2wLW8Q4sErgrqN+fcIusIONvjTvqICqpv66zojN+HcjOxLfjG0QHidPIGTwIwDsldc+nmmqfcp9xI2fesDZmliEAp++YfI8FDPnaduI7Z5PmxPmqWUvwJYoZFjCZ6Qscw48lTg6+oEun4G42W87a3+uAxczPhz7VftpH/qbfszPioHT3kB/wH7SLKKWY3yaGvhJjrMwr+OgY5p/pafWCpcsEYguLi2RDfojhZ6TX65bOBvpW/sBb8VZiLdS7j9wHLA37OnDeKJ72oK+nrN2OnzoHtKVaQ+qgUCn2d6DLP3iH0TN9B2EUP6EALVSu549q7siIUybJ/ffC+c1MZTE7eaf3rJo7uPfg3YhzcTmqYp/isD9mB4tziiXsyQqdQqf6P37xpNQMRP/2tOC7q7aPxtGmAySZU/EeNMfgFs0bGKSFS2diu3Nn/4JlRrMJ27JW8q7+Wdh/lv76oxNYeo2tnarn48ff4idw2cp3xLWy1WiTOuouspGX3MxfKNi0LCoh8ghyVHugHZv+lKJ1FQV8GuysI0QBiruykovHaxnYB2Ledg6hk7vBPxtd9AHsQ09cXMWPjpdKyvF/Gn3rA/objesbYZQx+O9RLtx14ja2wOEfTXSBYDMfa5mlOeawNo9L+e/b+NG5VgWPIDOF+ztxJkvYvZeaEp+rTp237gUuSW2rDd4VS4q+Sut2ODom0qhz+mtrblp/NIpK6vBK6ptl0gXrFA5HnVJXaTaISvPVa8LkQRlqc5jQXKcV89qM0L8OXEgz2o7qtLPvUuGMdCk1ZRI6e/CMjt53bqVxMjrlwo50+ruxQGmd2ph56kS3+nSllSABThS7WVcNIk0AzY5NAOOfRyYFKfAEbaVWAfBewE/gx/+Ilxpys6/VM9KQWmhXnn101sCfLl13w9Ml13SFneei9ZSxKLPVtGdI7maPWzqrJP+tq/gWohev7MEZ+P/fJt7EDavjZgT1dOf34EXlAPeVv5NNAA/viNZeaA2LQvbBKeH990hlJz++uSN+Qvs5vRds7MGbcBmoH2LgKJoY8/izJ2AYCLvmx5Kx810gPeTSuMD4pTAEszpumxy+N00FBaWNNHpjg8/3DZH/K4XOmvCb3/+msLChlGYcys+/RhDPfqPT4575fMDI2ZHO5abv4HCOCOEghEdA0tJ5pbG1NVF+Urq/4F//+d7toPDK6vzYD6F5RGyoGuSR4vjPfp/9jVsDoqauMG7endhiybd0d31U7xh9LEYoNmIngNGsGubnoXlhifLNq/2CS0WagnrSb4HUkNVm5H+EfhQGB99osRnUiukn63Mk3xJwhVtS+BOF8KX/B3G1ciKYbTLRq0juSwjKUL1a97uSDl+9YGuSCJl2dnsLflWC1+BAP9o14PpunTu7jLbbb9sNz7p+Dj93KbC3weaFrGUf53Lm8mUrV7LOpFfkq+cIQlzXStetW8pgdvK09wLg24gfwPe/jRcKfMhUEB/hOnIZG3UywLCPv8fZ4vcfYwAZwvQ2TMfRYvf+SBk/Kx3zrwYxm/4Zpy59JYLT1+a24ddugzf/yHzfofl5k6NaP8nS3pnXEgWGHe0nw5AGgY1aBAo/WiuP1AXFyASzNzpqZvi9+N0g8f+hKuTaoo2/sxnRx+5TNmxBTagZxYswDXgTiEb/f60wABNlAnAZ5PJR8ds+O7E1wvyV8Uvk5FZirzU+Q5AaB1wo/tApZfwoSCGbjhBk/GMVWI762zHL3ICPRDqmW33uBp2uwX3Aps5gcbdJUEuue7rbkotKtvHuTKBYY7Q/89h5KjLUWuML17aUYq7orKsVisniuiz+bPF08WzwhEKUFHralSq7KPIi3caWZNtwrkrny8pxKUnqjP/R0+f50iY6sva+wt4va/psSlcILnCUl3mZrwpXX3n8zaGd/woMHR3015S6cU9NiR9fQa7AV4CMjaoAV2NpD875UkDTnuWxRROLkyyj8wM6rSMvHJueel/prCkoo3nrvRQkWD+PR5Mv5TJED4qSsMQ8v0Fn90Kx598ekec2kJWJxN2ry1msXq4j8e6VJUzu7lQgbHC36I119k67sa5F7/Y0f6DmZlKoSCT1azu1Ul+RGIKEDNRS/EYe4tNYYMVcRTQ1GvNYgKaDtHSQPlfsNJCOKvYVo3z+jV5q3GAwbXi/qOw9S4vKWlTPJZLnKtWys6q0r9PCYVOBlmZVWBYts6kW1uCZkzxLqNRaD2NSbo36m+QJioT823xqlZxRzb+Vn87mJ38DhBfMhBdFpd9syRsI7Msiy0oWCJOz+COF/JGgxFhwMxqMoYb5avbQBR85u0gcB0FSSECWRH9QubqigT/Ykze+6I9A7HoU9S7/+SozzwOON3/Cd7fYKqfPe9CD+7J0NOHOmU94u7GOpSSPeA9LFBzyFFWY/ZHwce5Y/NHGcRxzxHGYosmhPPSMHvwrHAR8ZnL2TnxnGzANsHLJYX8NMLrkRRm/3+Vhhga81ZxVWq3KAOsQn4S+YWFEFrbkke3HZX+Gf9YWNwybgWaln+mnMgL3SjSHifqa06NLw2vWVpWcHpsNotUu0YazLpN1TeWzfIH0TnxnF0aHm7Fx4V+1C+pABuuvhffzIcozIXfxp/wuACAE08ycPH/G+/An13izRxnedo/kdmb93dxBiftR5ps7rqU9jIlLWS3yeRNQMILPpdFS3OjsX37Af/glsJ8TSZ6oCiZsxDPxqjnvIM54y4kkpYavsbX9UvMNvUGZrlkZZ3dxlEjOrSMltpYbg6OAdDbAogawQwqQZMeC4/I5l14SOMWsXRBgALyEwdN0yRiA7yWWC4nrBXjty/oILoDC5KML8M7AOrygvJmf38yMLAjhHNj7NTl4eJEM+poDxv18loaebfjtqu1avME49XfjdwMQ3jTzJ2Zp0g2DjcBykwVZfl17Id2KiLSrOypak6wjX/wn5kl5bPmTmBd7AhUD4YrzZMfIgs9mkDPIq40s6JItpXuz/r/3doCtumEvkI1JU/T50I/4j32zdR4howwl9SkcT6qVPwnPGxs7g8Mk49s1C58pn6k4OQjUAyyIo4wBXGXlEN9SYGZmNQ+Tg3bjXnB56Cl5ZSitcNlUUA6uwK5QgIPLMbndfUORp5ynJKpd6trS8gp+WuHWKuQrHCcHwRCeia/Ez+Fkk0tS3hJWGehzG2vnX9qxci9D4e68zeolcz4q6k8HOugj6sNEM2kuqm46Pbakau2acClo841N5SLbsiuJabLSX3f6Pb1tzdpJ+tPjql1WWLNqMtFYQ7SXOUXo37XLJzg9tqF9JjkTjPybd2HyRCztNWU/bOYmjD+5dKwkpSL2P47UvFqn7v5u613vT4zum76lxMC4vDpU9ZzmQ/NZ3gkmUsGVm4qlvGvXIH+3yH5ZRH5UuzIUwWsuD8nPD+O+eFUU0yCs+Vq5zb0hud1rCpNga1WtZ0jWDU82MGBX3G2Kjbtraiu+v7LvRV2+BkTJKSHec+91qq78QwDKjZPHMpKuM+DjmFxTck9MHhjXZA8tI7vtJkByUbwv/ZywOxXb/bCcwHmqMYDcrsiCyDPOMzXAtgPW9ZnXDeUC/tW3YwN/PtTPV3p6tHVS6Yw430H73gmbUGTzBJDHZP2oY66Pb4zs9GRecF7wIsVSPUR4I5xrxBtwkReT/M/pFTjf2w2tDXIRV/r8klZiMAQH3PpRlf649bHz0kwpK3uTli9K5w/i6+LsG1vEUPJt9LLfaHBu2e26+NGWs4bZ/2vk+4aUy2RFgkFksGXgaXfLGMpS2hf6bBL8ErKDDrSiKbuvsRnLTo0oe0/ksk93IH1zSqY0uCU0l6+qFNDsM9jGohfKnn91jNvyykpBE9/Yn4d1/vH0D6wHjbtNJv00eNFXgHaEaOvx25pPTXcuwphfshYtCZ2UTh/HgAZB2cYo64DIpXil66Q0xhBajDjxFqMHG8zutJzaH5+EbFVPcaEooHE4JuWGH4Pv9fy9dIlJgej/jht6Cx3CAlmBWROcQBdpk6Ro1w1O6U82bOSe3PIoxaIcpdEQHPCSDbiM4RUSb1vnD+KnF8kkW8pKwVYlMG+wwUjTXnqez2H8MUrvZQEp/3VzPTiv/2Ow9Xp1QCyvkfkeM7rVEfRujUp3Gdha9ubGh2fLntLX4q1tt2f67vGPPNY4bWDNIZns4YGFn1lNm17csPHavlzjoNHqNRq9dtzEzYQ7A66XOSRRVnJmZvI/SgL8i2YUjZ18A54VZhalT7kBcy5aWTSgqGhMksFkIOFsFQrLfcVVHef70oFdGaZWY/4bAKZfrh24eZbNaBBnomk5NiY7NrH5f2BQtKt3lI6iCpdP+RJdIhodfuqoo88E4beYd772izd3AuWL3pQPiG90IXaAH+PiHGXOdHE+mfShIaHQtKcaGeaNCbvFo8uZSXiuAWeWV3s6fazrCc6cMdW62mfLrnG9UfPMBr0dy7FjhBH8R32PYAu0i7QI6EI6T5pfJ2UDciCUFvhICyV0Xsz8Dleu78CvSeVUvlmns1nPo3qqp3qqp17Ui3pRr81BQOihDMdFyqTTcdKEb1IWHRORIGVopUyg42Im1CFJGi+MzXC3g12zsQshNWZCS3ho8AzaPNIKTdFSHPihpSwCJm6ezNMmO/CDTnZnU63F305iQnEPJoC3dBMZBWB7xhEDDuzYqigQzqBRaMKVyZhvoQibDjz2Wa/yi2CnELq1Wc1FDhTXQBRxyqp4K/nOPAHVPZrYwpid1r4EVPANerDNSdSHxZDQv9raWW9fXYMOorlikQNMBqg02KdORJ3sCYHJJOVXRrEgM9TbQqPcCpqnYhwDahbfXaOCNf3rrA0xZt2N1A2koEHxkdjVtfqfbeOeZ+NbiHlkI3r2AoPw6yLrLVVDYrZBeJtxPalE1ToCIzvJmeG2xmHiDsG4Dy1/Ak3Ln4Z+myzbG7mYrbVhliIjILzp2F9bqA6HpNUQmAz1vBpQ1u8oqttSRI4CFE2BJDCl1GFt3dC2Z0AUsde6xHtInWsYu52sn5GBTGRhIiZhKuZhPhZgIbKRw3L/OjLX3JySm9f/6/Rz9O/4dQBAU7CKAS5/uzsKmSDxF68D8NY+AtF5ABRYHgR8AGTETz0j+o6Wbd1l4diQhXIJMp+ONdEeJRxekOfk0P9HBpxIpGD4YpGMXG10BJB/HO2zwccmjV3Ng0GLDefosDkOQK6lEkEmXHfsfzXeIRhpl07G+NrHVsNbg89GLVtXAv9XEwcy7n6D0bBcrOp/Jc0aO6k/QvMwaBcFxZgee4DNgI+oNJwL6+Er9hg7Q5mwF3sy+4WzyNXUetxDI8hnVIc8YadlDaCGaSt6oAFkfuOl5C05kj0Ix36STz6FQ16Wu3EUTh9LjvLJBPI4av4Je6hgrr2fSkPvZJE3KUKhlbqJmIdBXzU9QxfrEjsgxfg4slqpdQIR1jaEYzIC47VOiy3aJO5AYBGS210knawHRg0m0ztxWGsrwF25aALpAlF6hQZYJoMaHuS3lPgx1ss40U50cT+g3VbgO5wNp9ASXE5t4HkBe2AufNnTCZSGldBYWIZW4gOcV6Dd9wj9gHPKH9tBRbbjjb3Dj8Ip3AVbTk/B8wL2wFz44jyBSKyE1n2CcU+SwxMSur9BykQAlDzGIo//4gQAE96EEIOHAoLUsArqMBO2Ge8hGrJDBuSBglA0GoIOkPPkGXqPGlET6sQNeAI+DN9J7+BPaEqanuZK86dF0FayDewPXUVPopfyD4xQRj/GQkahWCW2iL3iClPATGBOY85nrpPfma1MgkVj8Vkylj3rtGawe7KPG8TJ5JwzNzgPOS85n7gi7gxuqT1ib3KfcN9xG7lN3C4enefC68ObybvD6+Ijfh/+YH4qP4M/nX/R3xL0EuwIbcIY4WzhW1GYKG3MMtFm0R5Rheio6PGYUppNH+qkXvo3+g/6f8YVF7JH7Jx/axvH47zFp6E7/HdYi34o/S76Y/Sf6JJb47/Ef43/FZ8LvPnyCPnU8acUTIVY4ac4pcSUQqVGaVL6KkdPXKX8qYpJK0qbnNaetkC1SXVAdVR1TvVA9VHVrOpSI7VC7aeOTyfTp6UvU+9Wn1C/VbdIrzKSMrwZkzO2ZDylmqlF1HnU5dQn1HfUf2hxNCotncam5dDUNBPtOzqVzqWL6Rq6iT6F3ks/T79Kv8/QMSyM7xmDmUWZPzM9zD6WjnWb7WH/zvmCy+NO4w5yf+Il8SS8Il6It4D3b95O3uGHV9fv/BD/iyx91uqsS1nXsh5nvRaMEeCCkGCRYL/ginCMkCFEhDOEj87+fSK7Kvt29ouc5Tk3RHTRFNEaUbfoqOiC6AuxT0KVItLj0ivSX2X5shpZi2yR7Ljstuwf+Th5rnyq/C8FVeFQLFDcVVKVYqVV2absUf6kEqhKVB+qzquuqL5Q/aPWq63qOvVm9S71ZfUbTaLmFxpcQ2oOat26KN1VnV83X9enz9W/hDzQYmjAEG/4paHA8KHhiGEAToGpsAGuhpvgP4y7kPnIAeQn1IA+NTWbnpmPmx+bf7RQLVqLzeK3RCzLLJct9y3DVrXVZfVby6zV1ibrDOtc61LrWus563XrV9a32FhMgTVjH2C7sYvYVewO9g32FHuL/W7LGKjs9lVuEKGCqAL3B7KTeOCtG692dvU2RhCxt00LhPw7nZSnnY0q96VH7D7bzPnTLAogsyz2tktACK8f//Wjv34mQ1yAAKlrjdOLDno6gojXMwsLqJF6s88BEyHCV4HAXH1mqie3M/vByL5jtGbhYO0+yHP4+1JTvxiWo/Lu3C9m2r1j5sfq4zfBcAjW/+hig14evQJQlX0nObtOxCYFijAumqtyHg53jTPLD1uDYwM7KxKwGD2KyfhQFa44Ps5z9AE3njciWI0nJU6iQPlnq0IoFAfP5vSziBdJyDmVh7enKu7X7PSpNuuUnOnbkQorW72zYEba3zvb94mDSIgaXs2YokJ904jRav1uaorVXmaehkTGLdhQtyzHkrBDGZltPGUIq30rPVVUAS7qljQsUAjZ6kowPb1sdb4W+HjR8MFKmpoXB1Q559Rxr4iZAm+bafk5aBUZMB5ncFzmvFjoIEKkqY28pXNXsryZyriDt7IJUStBEgk1qzy/jsuIIDUjgKCVn4RivY/gRoWSWD+O4MpXJrRurnxpRdEf66VaE1uN6LzT43Cwhb3Rq2qsYkMsRNLyZHWrGLJVi2KBO7hnDxznTAxHdA2EPKTpgSJFT9hxGSIgtrqDUAzp5PETVYMuWfOzomvm4wRPuTID/2ZYIfk6J+UsQy20/O+x1HzAF3yn1e3kpmlzzM8zqiy+uRRL7rMDARIkBR0zaaon3aPeFdu2f+8BoOtyq3gbdc6+rj59u0EDD/ESXGXaVNXAy9vF6SeOH4HFy4ogSRt/sfEArAcJNzsmgO16dOVp3awZfUmuIH2nRlCTo4EBLgZWfddJYG6sr2vKcbu9GZ8/3IOKci1VrzYPN189hlcMLVB699Hj3cePRujhNJbX/R+oMEPLNiz+/yXpQw8AXRK6HTP5s38F//wupbEhRaoBlwHHES53xowfeXAxH3N/OmdGl7rSGbW8efoJkF4Z3NaEczDcJ91mWoozPltdjZW/BBYr1gCk9gY3cYb2pjdK2y0Ws2EUgK8GNG9xzPnU/TEeNW7+utZD/zJDdtWizUtY7uuS5gUsxEpRgTTZx2vZFbaBuH5VPsfT4EOIQsFNYW5Zz2Y7H0KS3jwaHsvLgWA9VMHV1Fsahq34LodXnizCRzkCvw0/VTf4Epnq9g8+QEEJ/E4/78j3FIujlfJ4mI0RPvSuWzlcgXBfYis0kVWaoOgffS1eXogZ/q3bbT/99/oVEgAmcMyzSUs+8wU2tgj//fvBv7amP68ZuBivvfubZVHUvQ75RFfv0VLYXGhTV7f9v6OtpaVFq/3G4fLT/yGghSWUZ1IXaDcuHCopK6wsuajQfW2elt1TavHQJfhBJrLA5ykVOti+5bROTFosaVFR19sI/zeys3LW1LNxYX8YwbhsFeN1hBVEgdYXwRjyh0kjtoAIi+ocZekI2j6hJezUs7eoig1xLBT3jIJt1IwbULA1X+/CdhBdmlC4eNudeKjHuCz0uEaQhAf3Jqhk3FMUorIMx9buLd93EviBYlcCt1Smh7FBat2BicNo5iJ9JDenR8O59UT92nvY/6FXHI2Q2fANnM+CeUy6CIGoRL9ErMRF+niUILOn1nN5iZbD165X3ANvFk1r2mRhRTHmP9ZevAluSf9CMs7ZijRfA7nYKUXOtFknlYoIDnpyx8PBvnkzMkamqocglcmBEEaeuXB5/ySK/L3EXxLt7v3s9H+jpNJxQ2RQk0N0Qgnwwl4gf4jCJQWDaOUv4FI4WE4NvsG2ChFCDzpg+MPl4Gq9GuYMv1rU/TSZyHyU/gM66mfeq7n8W+nCwv8jOpwap8O/jVQR0A/61NkN/ZgpaKcMXbCCm552caMh4RBkXPHWVR2JomTHS+RrVt0ATFhK8vBlG+H6SEAJx8V3CO72jYn1OefZJSJQRd3F8zlI/h0MoSwWacQIZsEJ0eBCNRBEhbEGfPuePOwbUizrO+iTCN7g7Rw5zq03yLCDEr5Te+a/PntkmHvVwFM1Vsq8tRYBAbhQzkRENfpjeNNVHRYJcj98N3HAaMIeShPhZlK8FawOArltpzWlAIbAUM8jSXPu3zXyxB8jqAylb+QUWEbxeqDCP9a3qOExPHSM7Z4g6iV5Wml2EFKCPKsklOFShFEVWvrEA7W/PipUa9K5ZU99hLTOSyedJ/GLxYH7/6Gdz+ZIm/J5CSNOLab9psAeqEpeWmrMfg/7iYsWIsSbxu4Ud7JuRJ5YuuJwwEGcFJPI7HejkYduQUxrYOEiXJ/O/sXsLwoHRjBahRQmhobcNLEzdOAV1gkLZAL3SIoV8xD9dcz5Buhg0AEeUpUMrBdm46RHPUb4U1V3C/4FSlBmu1NnOC8lthhePSCwFW9FBSviyddukb5kaqnhEZ9ui8XTOG9925VrdPp8W+gBPd/gOxRdJpMiHzKjw00IIMnkIdTjdh06LTE5rQ6wE+rQYGea/933QgX+zblnTX1e31kKH81xjuZK3C1TCIAIVndXicbJiGn5/QEfW3V0e2tRLG5tr5VX3ymVevTWp0NjePzXD3oV9FvGyKjtp7ZdhHyCo0Mev+95qhh6T4URuBWZ3avWxDLQrbBw3skd/OkokL03alaBVZu/38/Iv6fWByD5sSqCacXJ/sa3NvpbJWAr3rdbjVbrNDtwAId9hpqg9yYmgNR0NG75NrZnYFVzgv0wi+Bh/ua5AUGO/6PK+Sa6Db9uzxQ3PsancVvJpWoXQoT19CO5fzYu/vtF8KjYbf/zP80fxdM//2vwj5+fQTLu19q3sS2/JmdeGvYHtmorSfaKrJIgDKlaugxIoDnXdbKQjn4TwiM+cNRCqrDwLNNNbqHR8ItT79Uo7+BkShKIS7kL+ENTCol4uB8McfZI9sDjbC/L/FHwtI+XHm1mS/cMsc4Nu15PpXGlcw3L4iPuuUoZdg34TecFbIA16XJOkfyrftXzetoPL8chtjM5R0eiSI4ExPPB12Fyo1Jt2UBVA7JJM/tHDNFwwybrCXHJ65RpbtAT/Cv/qDVLJtVx4ax1oXIqe993qgoCIl/NQO3EEY7q2SltMSzXT490lpWXDSMSGUdG/hx2lruJs8ioERgUe0zWvpJ1eyKxHTYYzmU4kQc3doGyw/yWeWH6k2w/L6ZMZ8AI/mzdKm6VSStOsmQiL/ZAmNZmmcwaunBDvwtgzvTEwghc1DLxeKTvuuTX0BMSinb2LVVNDjZH07ndp5nrcgXdOa0Oanh38ErrRM3iAkPGWHSs64IOESRxs6wFnS68PyC4U5tx3G2Gn5uHWRKSPgsD0s3TYJSEx4tBMaFW/AS4xYiqMsWVBr+1BPYvzzSKZOXJWkUYhEF4cnEnCBuZarS832DaKNEZ0rCauwehVTGNCNp48HGWEUVWPGTYsJBFJ5LrFdEfR0/UIPonNI00pLV7oXqJlKNIOH/eINWxlR42JyjYxQ2MgTGZi7PS8/xchaifRFcaOxByVd52UHFOm9H1wfrqMJOyMHkT61w4at7L2w0q3x+3Kk9hTJIc7KWpS7ox4orep73p0sySWtqXg64TkVREloi3OYylh1dU+IDsVFbYDYH3LYI7vkkDi5COxvhOEMg1TWevnlkwiMWTAzBjolrWmwpzwYB/kterHMVwg7SOM0iF0alCkgpty9a6KllcznNmqJZO4/1rVv9VI2TIhiSfh+wa3m5fbXHdUgmInRndKwqZrGZkVLDRgFfVw5kNGg8XOErsTNJV4WSfh9UBc39VNFTtGPuYv3RT+R9p10rTlnGWkfY1vN1M23niR8VGrBn7ipJwsToOJHF5O3+otqMJ/RY+GcURNfgrm4KoW67rFbXYrGx1yOC2RDUlRbhX8BTP1GKaafZpzlBxXNctbVSJlxpLI7oxMZzn/VE1FrYF1k1ZJTiNA2/Hehs2NSI1TpziqXBGmvLmKdow5IWWENrsGUxcMdxrX41LjR+Y5UGbkQFkA7T1YfhWxbJcR/4MLuDiqAiBXGOkvpsmV4NIR7tLD74tn87WrlMLpvuoJ0Pnp5VPU7klvln5y1DoWuZ8VtiT/2a48ZTPtC5QhkOJaWEkjHCcGP4lOOATURrH1MJ2HFvJClz3EOvigXnFnpoZs/8YERXXU3rNlheSKY902JZhi3TPfMsq1eQ6W76BJ+vD/yVMpY20oZs6SKsYiVx1edfWXW9qtPoQBGbMtyNioT0hWqvhEIDuTYW8hbjVKf2BZV9m7QcXR8vgDq7aUILs4hHiBr2yQQ5Cx2EB2DKbsWNZofAV77AzGC6G7SmON6yEhwHpzg1/al7zXmOkKkTORCCdcKaWKRltdDMCZZS1a3Fcwivu/ktgZC3b8O21E778B/BlBPQYnSHEzcvjPBNflmbhc0sYtKB1eOaSxfKr7j5sXlZR/NsMOy81SxzET3xOr8vXCkzps2pzRzkFS5h/+QSzTWV/l6xAXRetZ4a5NutsMRIM8IxbmFLWOfMf6+v0nyDyxC288gZ0SJcDoTcZs7UyELazvDqxdGhfanZmgEc4qR4adJ+XtOAo7IUqJ8UfTs2dy+uUMEFf6N/CvuGf2bJt2dzi0fKyUPKhjEQPOd2kCZ0sSEB0jgNbwlUSWTP5nYemb4UWjhE3qIGiZZMW+z1WQY1lUWyZxYE6xcQlDGiPS3xRojHnimI2X9XSSDhf8Yz+5KEiWsFbBXEns7ZGIhJcoy72ZaGerpZvoYyvoyjwRAg0mHI/WrkXjoaKrEs4JsQODQhwRUiGAFVeQ+eVHmpqrMhreQhck0koSi/vgp9OzO2Lz+78f4f2RssdDh8v28ke6KX3Q8tTBUMIT0wUV5+EZcautW8m9lotjBy/uhIr69sW3ibpxeJkpeKPsoXpI/Odl77hJl2BD+b0chT4f8lScvHAe+mjiKIMPn8cRqdPT980oGKsWQ+ycbaWcOtrC0DFVAlyVmJ3tA7vxD9YWlKLTFujxHx4T6ZoEJQ3vez3gk+YFKacU9eJZnIhFWakMbOikDa8vm4R4E+KUU753FbKfavE48qAsa97bywBK7mQSimArI7qRSG3uDcWDAcvs0dHfj4KBcO84sxWlduDk2mBpVKPEQZbhdkTWChwt+ib7ZXiG/ZZXTe3svBmu+y/OXmhUp5YjsPNgW7zeT/gmgkIMvJCSd1Smx+rmtAh1JWyzKookK2agKf1D9pdNhXffIx0qjden2RZzYwXj42Zx8u+bMUSWVrZIS3aDKXkpZsx+iBO5HHgeYd+1BvGuKP/cXhMu5HgCopZyYJWbXO0JzX0rKpSmrcPBs5htkNc6ZP0/a+085CMeRKorTbBfFa3n1GkishVJdWPUT19Pbd3XeKmqYdJ501lUKZHroK7gOEGrygR0Ul50Y53kZOtDtirrtZ3CO50ZK2jabUgqJ2UalqHEHO9exmgZ1injup8ryvMxLWXPtuwBnGPG8fDluXUKIsHPghdcPX9uBPQdpXUGRBEtVQld68u2fSKIEiyVm48LH69OgMPFbJypG55tnHhdXNVSIEU75MzSqT8P+SmZ2WkkB9c5pSvV6RwfCOsd0zgsZKLy5F1zVmkIoBo96L/aR4r9edoYlaKSIJKVc1FYCiXQxd1hQ+hPsn6kdivmmrrhq1CAcKzUb6Tq9MPhY8NL+jFBCEViPJU13bvFogwmzDGBRq4hrwfj56fUsqZu71F2NLDzlPOQ2k6vEuUghHREaI1y0FWJKydwrBFgVwRUqG1MOXhDlhUwj9IWTOrbmORkZhadL6wzuA09m5oYR+q6r/R0EzzCuiIc8u6GSLq4mQxjEamaJLwCEMOhzzCre9Xmejvs5I0xfQuWoFOPPYUI1mNqfIZKmmCV3hEoKpqD+fB/RFVuE2ndvuwVxEgR/LNlgHDYTeeiz7XRk1QPQpbsGRk2L5U0oXRCJzreIM5PkDltyu0xBJ/EOi72jpwZRlGkIo0gAfCYM019pCuZgfe9EoXFrbP5NaGSlreizZyhgdY2WGPZR7Uz/pgCfqTpBeiB5Sa4moF3Z/tQzBe7GHzt6zaHuX+12xRr8miY6V9tpfdrHPvGkI8AS29gnAIt5cEvby6EHWJMD2cn9uDkMXyuFrTSoDVj5/kr7ga0jgXhPORjA4eigo3IYXZYvk/rQAkhCSzLjeUxuZXr+XjrHWPx+nB8FtekVP322T4rdwcx+53Sfvu2z8OW61UVeCJfCOBzQM2nN/JikD2wqSbYM7cmQPvwwjJNndADndMXBd2RDGN+Kd1j1gv73EdEOK/N2L//hwY9DP4cC4SHmdfW+utvbZdgkyn/NgWL8R2IyvQgEb3jeq9CmUEwUWzx44g2l9sMMG8+MAPDHJ4pkIEwxf7xQbavDDdISG/7U/CC6hCd3vg/fAn5vI+Lv79JfDGfUDXz7zqm0T+6F/Bf797Bv1xH8YhTKiF04mF0WAl+EFQOA4lDxaPJZAcJmPHVC6mFsYKUp0ZoQjQkpOJ8NFdDbiwQXEGZkomhs02M3uF0D2sCOJuEEJ7Nzgc1J3kUU9IQloGiBqhbMmByqqU+gsgEXuk2/ulYMWjQHUrNI0WvdR6b23BTAMiXTlcU+gN1it6PEeoK+GdQiLBwm70u4QYZBjYI1BJJ0X/0BKdOWyDSqAIDMeDbjyWlBuASONejVqhQpJPgzr2XSoDokICLEXWE96JBwA7z5aLCO8aAWPNUKexSh/eLev6U2Gg8zibiQmy+Aeg9EuR4o6ueItvkSAyt88D8emj+27usODzCaGBYKBCgL8vD7vTUzYtDtcnBe/IBtFmEQBSp/bAhdA8dZx8L5v930F6Cv8HdL9LJvtJUvvsz88WgBfnwUEAghzTOeUPc3OgcbzVl+9pHL3DHuT458W5GP1/fbWY13sGhWaGppJop27xf6P6tG/HN3025NfnrdaQ8RzIq0lp89uW9YnzUI7uhufPaUucRxanEiH2farRQHfobq0kHWp19GGnredTQeGnKKw1EaOMRK5OxZgW/YAUYtnprHFPTj/VLNVOaQxz32t3vdLHqfdeX3Br/UbOdDbQf+KRiTml2gltpEPE1o93LGSDO7f/j1j4V1dQ/wyWTnBABWKwIgWlWIYgWp0Tb8i3xzm/NUt3gnURpf2HjAXiu6siWTZfL0nLdfkcxEFCva0ZmYVLM0ncXCaEtvy7qqCV2jFN1wMzxJeTAtH6zsBp5Cm+R07FF5ovqOoKTCYpl4steK7QWmrCH6S9erPsNH1lbflJKpIkZEmkFlPe5LzohUKZXv2rOMxVi+9OBSV7bwkpkShULB50ktmclnzUgKtnhCg0OHqmD9FN3SKE/weLJnXi0tF4T4TRSDaxHJMiH9G8vGleWpY89AgWO4F5cSkebXtWop76lhUMTx/axIuYZ/dj/LzSuMfUSp+HpYu4NMb6BNyn4owkkGIpOGB1EA1wSe5R1Czl4fb2bW354HAR6+GTcu6vCHkL3K1bz5/HHhQFpuPp2Hn+OJOjEM+Wb+/ICWy3oX0bdMYcOQf+wQptHdmHLJiND1GR9bcLJXW6KoxWyiqQurKpHmAdk9ICNcFriMWurG3dG2zhWvBgQlZRbS92CMZrvNEZssnVkYj6ku0oj3gEzoDmFyEz/A1SwmgGfJCExOtOmDa1qnRVNTbLFMubPWrr9Sjbcc6CyCrw6DYceSPgbuSDiimqgQ8iuTVFlXYrAP3WCEkjsWnPVJLuDWQdxg1mObZ0IFtTR3DgBwb8eFxVGsPnBDgVm/OBwM2mQsgTG2x9rCAUByGUqJ743NIt647tebYlDph3Xg+Z0Ql2x3RrXK6G9G9zgMuEBV8U5WmXqz1yAVe6xufpX0G6GdnX0CDwAz/k2cpl4qVA5zAsdasKrQWGgz+lOrr20Lgq/AB8K0JgJ1SdjhZj9XE8xkGjOORcWucT5f3dlO6OpbY8x7QYg+x412kIsRPCW9QXmEFwSArBRmkTKQ9TCT9arubsKwumsmsJNK+cQbzKBe1F6/i+rh9PD7UdhSubD0PJ/DtDlY0MLCSfMlO+imlMiNxUnGrUGOFbPksyFEkjFTBgAtOTsulNfUaDeXLXjVGAYWSWDoFzNg+r2tDwzopBDbXIpMEbVhjWnfGmb+1ZSCMv6tj4zLpsxI0gVUZ1cph0IE5nwsxlHqR3GJ0fnc/pwewSdcIizNm1SWy2anr1EegN3/ZijJS49yFkjxqWla/8qKfzEMpNS5Z38h5Gc+T0cRQx6KX0vFeU6M7tEr+1L8mHQAhNJQah0RLzWCpjPNS0FWLJAxFbQhDVInWGusLc/HyxezsI9pwU6IKExF01L/UKueW/NDGxb02bnCnosWwlkMGd+4h+kIgT1ox3ZwD9MgJIE5bsMl1ha+29lpojpLfdufETR6/+SO6yN2RuBTMppiR/Pp6sJykplK1AYhb6IoUHe/kj58bnDy/aOelFvpog1jk9pKQvW2Q7Zsz6DuMSNgGIAbEKgMqIJuc9SmVIqdK6Xq3U+utVNfnWCjuOqtKq1FGuG4mItgAWCs7JKHxHn24zbErBZxuXIQp5u3WmmAfEy+YrTQgYAUWW4vkwORpXgKlm1mF1AJF52Al1RRPeYEGZYaYv9SGXPTiCPq8g6JKXas5CRAOhp6W6Y4wNUWQ+YpijJo2BIQ3bMKYH69OLlJfVbCEMI25gwUAAh9MxX+eoqEPFT7aKyWgM5XfxOLq7mmzhVsi3XXdo+6s2Vci2zkcxP6oa8d8C/s6YLlTcZmgsPbE909wJfFBwhDTjNOg2ZWF7gL2DNOWS4HLIyZ9Qvc0tBq0o74T3fs7IcXfbrq97r7gyjuqeqJQikJs+N9lWEFz3cTPKFQz42RPFWDpPtRpwnEDaKFOPQ1oHQZnwxSqcuN2LaHEhuI843IyID90g5NIbrcLI1VEhl4fj4juwIxQOWV6RnaI5tjxUuXiKiHx9SUt6w8KpTnTfmSE3lTYP20+1tjY5BtjzXfuKZUrTZaEhBuLxgCAhXfK9uP9abeZ+ZdqML3BjiNHMpeHeDC4l7AXKoQPZe4PBnGYQhckeT8QeK5KGiK/x0QIPn72ukhruQqkpadCMWlUaEQS6s3TNn4szwXxTASkvRKpZOvGzRCugAc3qgaLH1mIT7JAdu7Mz4WE3xs2Z2m9pNv9NhmQ9ABjuVuK5SDjXEIIJEtCJFRbBwgO8c3z6sBWbzhSPO+367o3MryFZgyztdr8CGwfbvaKXLv/TQaFWfDPS4vVe2VSMYcYqjtjq3LPn0DlDtj7ZGe44wOa2h4RNt6ePYa9bg0YXdaWNQVX51mT5ZElYkCtrvbrSPOiNrJyc2ffFYnZBI/KeRCO0/rXc1EqqYs4vF59qe4rS7qC9iMcL1TEQONp6NDz5IDAxOauVaddSjutK6WlWlPnODNcU2SlP8WistHUsZLxdPv3bwLmKyTUDEVqheQ8DQJe3r7LQymrox9PyfGLIOdNDXvrbYSjLSR0l43u5ynpk6EiSRMYCdzUYXl0gruIm5EPHeXR4gS7zUCgxIebsRqBgy6xWUUqDWQO9zUskkiTpBc11QZCBVyer+eIxNR05AbQtXO6DDdnjwbZ56JeySRz+PimVu70BfMkMuoFzOnK11kNhJxN+T0ZznViEZeFa7aQRhn1HpAGMYg2rK0uZNBp+qK6yiIUhE+wtwR99KPognXfefIv4mAnzcJKaD+xa2FZIbHOv6qj/kYiVe6EoFSUzC+7FdZL8gPvRnDETlUPdrk7WhTc7VhXxUvzPv2GwfiizEfaJByiev4gS5lCixMwrlPLxZhvyLVOxR0RMxTuKVWH8iqOQwyu2ZejA4t6qBlbY9siwKI8pQVcdaWF6ff+TODWfI3ppgoX9lE9ZuAzBVkghETfCnxPgEQs5mxWTqa0B7UfQaTRRVT7PiLKTYrN52lh9HRecQiDWW4Vw6CcxY0Y7r7/0OBnxM4cxouTDkybFA5cYTg+rOEWlrh28oiKmqPpVt8jZydSsPBgyV1ap23Z2gXuyjwjXCAqPokalAJhvB+xBShabO9ib/4jZvCrlF8qsNjBMzZaNLB4j4qjIJxGbGD217dnE1MsSdwEREkpQwIIwbKdXxHk49gF7TXEaxOdfrgfCpaLT0VxeJq/Vyki51J2o3SNnfwlYN+uMjh3698sr8w74wPWi9jZmzWWch5utMb+sVF1zKDDbDc9H0DoaLuS3Q3BawqkJf5SelWUBXMwFJpUAQRnRn5K147PFf/tl2L/JfOyecfkXIAThouyhHYxsvkviQ9eHz9n/5h9V1tHfhn+4+eTdxUXXfBXYktrPOFnzyUvfhBHGaxg/tPD6/Ab6wtEfwk/dvb+A0uz04QyPAwQ+8+hLl8EOcMH/Sf5zd0GL3adcLnIOHO8Vszcv+JDjP5JPax9OMcQDQlC//DYvipd+uK7sYzHVz1ku5WeL1v/7/SXNxQi/m36UFJFi7jKldIJavxa4XZ2vcv4giQcqCNyqx3hKsoHACqSnlS1WeCku4zn7kbwOGYqodD1wAO0bKxy8yvabXCx0VfepBZFUCbDVMvcT59APTYzhzapcctPdsrLyMrO5pKS8sqCQ/eULTmeDRq0qiIGN2BLzN5aAZC8macnHPwBSSlnls/qounpyOLiiogtBlJRVVi+vr3+wnVIBwci3RVA1+wRGxsRzoiPUvq5WjlWutddqnNmnT7LGpkjxM9EqGRi1OvDC6cmNGzesJ4i16zdtOWlpsdytOHH+3PmT1budWZCX1XdCIaO+HWbWoGIZsHYhjrOQwxE5E21/myYFefgu9kNAGIW9uV4/Jeqvl12VJs4iTYPgSjTwvRA8/EMk7unI4TiFC5kIFzjb4RB+/hCVW88QxJmtn/Csn643UhyLFWIhZnSeYjihRV1ODLQFqoxbLW5dnZWq6oY8ZUiN9Wqa+T8VBFhpzlhLEXnNUTjlkRUGAdsdcVVVClHxluimHVqQaq1o2s0ystdh/d8CzQODos2qqMcUTlDoZMY3HrlFqwgGsSFC6pEv4zTL8kqUZeJ2R0+mpZEXoe5icESzGDUYjoegyvr22MVYe2YpYMnhjW++ykIleTg7lYIiLrk/QQM1642LsCrlDKUzz5q22eXoMToPj/i3cL3kX0qZ51/uwHrYMV3hlILlTE7sjE9hX6qbDwjScw9rO8eU+nYH+CStYXzF+C/rHp795f5FPP+ygtd0LCGJeCRA5nKtXShV1FYq+jc4wzlsNBS2DusNH1BNfL4fN5veUYeK5DbtRUKyKpTfOuydgm9u//L4a6Ur9d/1eikiYADDg3x42oenpD+rmzHFBYbj9DSiTFbKUAF4XF1e6qnGvGij3wgquDglD35bwrAFNjVoZLqZUit7UazS/rHbk0r6crVavHfXeO6HLtEVdsd3u6UuN9yCRJ71tdvCjkCfz6MJ+En7fNRonsSNZTjIJqmnrDlweGI35pb0HiLA4dFw1vAsglOzGHH1MpSFkPkD0fvarb83owDDMb6xQoeCthGIcazV79tC1TokDgPYJ7X6oaLESbDQTA+rkQ9X7JIOtHQmm7GR2A7nIxqC5vkEX6vyBiAjTVeFiBJxm9by9i5x9/wcrMz82jg2UyexeVDb6ek2WBxoUcSg8ktwBdd7gVNRYmVeUlLtSQLGdwKWHYxymjUi64oJ0mnDIuO8T7HzVMDVxnvc8NnOCmYf71SOaMtDjxtC4iRQw7fEqyGQheHHReEQD0ukDw5y1WJ5xHIXyV8IuD7UrSZ13o145N56pp0EkvRVNm/xa+xpAsYbAUe3AsXjVlJi7dQwOx4xy2qGTGEsueNMBGFSNxoZ6yVzdlYD7vzYJwE00KUxwB9g3dYEPJIxjIAU6t6woQ4LO169VcOqAqK+d4vAxfExZvQm5E64EQWLYXFwYjMIzH6lb0x1Rdw8OvCWcZSGR1jPd1MXSpxLsh8Jaqhrq91667t4ivYTklZn3bgClyDVcvOntgF88xgnCMInFFphw8PDoTO8Wx6okFW6ReNPcd6gFSv+dTbyTii1gcbWDAXHWEvqWN3J/fIMj9mpRj9WSqKHwROxmBkLgm/0LmLJbNBe4PH8nR1zBZGCbx52ejnqnScisyFglh+36lD8zgWJzdCGvhi8Z0HVUrtRGYQMMmKZNga0dSQilpL4GDQ5aOLVGR3K9tWjmR2CqBvhEt9NWUwB+vKVdWtLJuX6+kIEm2IbC7ZKg2f63cTEcXfSKPhqo1DbRAtSY8cRueg4d9w8QUdx/+IomldpaxEkpOQDpw4aro/aJBmNzpkiYupcz1lvygEvLr6bPN8woIzq+8tH/AiTQb6tb4Zgi6eLysqnYyypV+JENxG1yy12WksrEikGyR3Jq2y/BzE51mGgLfUq6fGM66gjHqJ6xVN+TJMqrVGnqOjz4y+3uTXMglnnJI7FWnUWtIkbYq5U/O0QWNb0eL2mrnTNRWNX1VncEhsDEcnCgjV2d901uhXUZDhY4mAiTPQYQFc9Q2xJDwg696o9V6EobFmL/I5VZsSfma6squYO4aDg40S5chMb2bSXZU36Z0VnbYR1sXVsuMo0t60SpIE4KouY3O8LDvMxiWLp78TZqJCmQKcQihtlMKdC2BQxOvKUiaksjqJhZZ6blk02mBPLR/WAlq6crty68KTh5k7+eSn707l0ls8Q8yXOjrq4mPL6chZGgRbmUWMizLl9ZKOaMxk2R6zJuY1xDGAxDmqyDS4A5vFcZEqfDUwbWWle0dL0TxqBbDNekpWyQPuE7I/lfhe5DCtb8uRYE2K4jIUy6UZzxhu1oFxtoIFcCt3ItfCTI0PEMIiFQotIZhAomVha4CWj8gVfelieAlVTojxFSpeTDSkjU2gNmsopVUqxGIorL7vKy1BeoiEDyBWJIgCeT3xB0TValVJ26a3KKTzulC5P8fJLtIwBKo8yketpXPsdtI02vjePjrmZHicVVERmK72V6O3fX6gnlsSb2nP4FHFX6pPxTb8eH3U7FTOuFSQHaNkDUIUVBn2h7w6eDRuxvEdHe3zVdXA7eOY+6sktmOMhuCABEgxeMkbZfCKZQDy/WcSG3HZMCWafG5t/K6cSAhOQz3Xy6Ew+quRmJnt0DpPXfAqapr+/LLgwgcvEcM3CrChyW9QN6YQTHxtYzVZM+kFFQP7X+Gr616LO1TWKzJOkuIYNahYFuluj5ND9f7muiP/mBI3LPxM9IPayEm0AFD6FRLLo5mOynhRrV2zpCxxObCkO/H07pLvlP6SH2YtvtvTJ8d4TlkH44ArB9XcIfn37SgY8gMMfC2iNB5ZgGK/M3Nutmm5g68ae7aJnrn+V6Cld+TQP8AFHYcn/1DZcs9OsFFUry4fD4G0JMcK/1cG8D8GUgB3YZVCpNmSSOBcCuR9i3+b5ULnUW4vH5HNaP9ivgA98I1Ezaf9XcPpMVMka3P8Z/BHcXT9ovpo5REH0Ldms6RsxeXm664nKbBOAU83U5B1bz6zGY8O4oY0EjJ+VF/Lvb0JaKXGmB4J/gp+GXGv2fjkIyP3NIJ0Tw4Prgd6xTaKstE4nRWCde+EnNE5rn9MwYVHeDKvR+wiSSA4+dr4kSoVAsDhXKNGVitLQNXLCHoOZBrJwPZJsJWSFCU+ZUhFWq02CcVo4GAogSKuMXmULZEVmhyzI8LgCOc/8u8a0FHguY+71UdAh99i4MbBEPD8OVwYseXu3aCLBFEpH1A6ldUqQzxV2XiEpJ838aJrq+zw5lrUHNM0OwsjOW65q9rK+MpJHg9aEfi+9oihWSFm7vFUcCKdE0dWtcIv6f/z9X/vCSJGGMXpAy3y2vvbQP0qqeOLOU+fneydG8a4nlh1eDjXeNS/dzbco7vh0zj4wGtLtCzdpFpTMsiUpPcXO2bGtBvpObJnMMFgUjd3pERnF1tXppET+wLk0c/PC2yYmI4xGogcdPWMzskJWyQ4bn4DBa7wOOS0uyHyvKpmrZRPVKsA/bPIBKyB/gCRkpEd6zgI7fNBMjJi8YvmaU9m4JHOfnTO+x7j3XAw/M7B8R+ebPNU85766sKtD4knJqb5GLxbprgT8dNcFRZN4mSr6LrqPp03ZHYxyI1Q2nMrNHIwJeuiD3Eq9kW4aGd4IhGteqU7n2XCnwJvlQGEePdMCf3IkLm40CyNUoXMtP4nubL9BiK2MyPmgq0nScz5qIHzgJdGVxJH2t7cBD7NHEAQ1xdkJSZ4r6lMwL8n0iUkmP4uZpgO0lXsoUXtV4B3ul4MpnO5nXYmMYXkp01vZywfwTL44kE8H061lfrgYu5pP6qvEboQ7wWj1PsmGQS2wn1cjz6ndpr418/7+ero/X/jblavTdMjTyfr/n0KEfVOIpBZimqjYiL+fuvU0BOrb7GDWxf26cEQuDFZyLqmegbSOQJpEPakbC/eAP6TUjxTJVKKrXfUedy9B1L3zA82uliavzQ7FUMgnL7Yfzluudc4DN+s/GRaH/E+tkSp1mmZagrKWNBmLoHjlnuWj9mWB6h4/Cy9spJI9uvaQbp37uZVmmndXA+e+ar525bzIV+ydAMRIvFEZFMF852KjXA2nB2AuD6H9Apjh/vHtehE9lc3HHm6D7YevCQuI1BfECucGjdoXeUjKCIU3ZZYzJTPCAReURQ9uHForPEQidCXnK+KFIaa48AsT0Flmica3lNfg0MEspb7jhIdjdI16bnnERgzXA3NhQzmL++EsKsC3oi8+ExzL+rkbl3A5Eb828H2UXdvH7aJM13tEzte9III9C7FwgfaA/GdifUgUfXTR/Cx21Se2GBS8wdeaQL4ElwHPBU282czsJyn50WOwY+s3yApqSJVcpE64BC9M/ClBpPaVz88xteWMGa9eyapWjIt+vy9Mt/SBSfNSfVAwE2SilEK4Vju42k/BIgiE6gM5nXQOh0AJToKQcB1IaBaQx6lBqNdUUCG6MNXUhHeNpByR3JJ3wmtt+fL3TMW0euIeXuvOxdOpGSxoyM8Ce+o6p8sA0RYVUAZkWkWLeTIb4hrERKGRkVEC096U0IYZhN9g0igsFKHInSAX5vfFe6pFmoCYtoUOYsApSnSVJ80ceWkBXciuFoiGNATFILZFUS0BpdJdtZOUGhllGKaOArxSG0JtYMZwxBAcZqsbc+7Am7BlOZ3WYOjsYTxJrFQZC6asrXomqgGb8URnNuJOFof9AlzNFbXoeJtMwOPNAUYGCFTyE1KGImJFd8pgQJnnYTsvi1cvEEMhYPE0Qpq5ClA4bVHAxayxwRg0YRguT4ARmudtzhhtdzyUeifxTVYbjj37WXEy1vQ5I+/TWaO23qjVoO50lJfKdRLizldZ6RPUdUP3hNZw4Hdq3W0CCHkLEa/dwO1TqOmqUWtgothulxa1n+T5uQplHYhCe17uXz1b9syL67ygl2y8OlHrXpWsVYyXp+5/BlYw2SrLeOcaw0sdel8muiG/XMKWuTb4aGHf7HUr/Gy7KBLwDd7D2QLHSJTCeiLQ8lF0hUG1YorlihuX6+E1NoBdsKtRc6IyX36DrfhVR5DNUtt2FaYqZYpJI2VT4O3wFsfyZga17UXJWiAD3ptaOpIdyroS9Q6i+3zX05iUJ0nK8haxlTBietnSzYLdo5HVthv7uo7HGnMtcBg8k3Z2mqQ0ugsa6sQ2JsHFhDEPFTaNhK6pbqSPFXWT1FMcDwrlcey1MNV1bYzy3Sk94PFzKw96PkVI6rMmC2swFsZpuDUNju7yKCySi3ziJnTK2XBIRThDnGqbOcE0iOlOQTRpNDYMG9OqFsGLpHRQpvMqPXcklcBLfeTCrRSda9tJomzpwNEgAXlYm66MD79BweTlQoaEFKiEmNXNYBLF1kyerq/Jsi93iAX3VwwAu9OMmLlrYc1QDy0sWah9SEJEiUJtqvmB6HjO7/OHrPLcadU8FrbYZmUNdeYwBvkse5j4NaJMAJNYZL/R7Cwfl8/TMOXFxkFREr8/CeU54bkCwIChgSSzMlQYiAhQzCWaSNEamwB+bxh6fcI9SGYJcXZ5jpSiOt8OAestzoGEfqkDPVcim05Trp4F3HiwLvS41EFarQksJk2Echo553XEFj79xz1n0iobFwVTQnPmgJsBJ2ctFC8wJxYouK1NdhHex9GwCnVDvdfepJts9CFKhawYMeTM572GVEG6pg/f/zl00s4jlyJHw79+PK7TEfRIZCwx5eh5QomZQ79ygZV8wtgzwEhHRTbk0kuh5JYnQRYbPps7UD0AT94W1cBp79Ed0bfpkif9iAbdAWTD3PMunvD2OSsffeI2Txti1fDW9AmyE+zoE330wXcjtLbT0U2/Zh+FRxFchpvp5iw6hQ5FK/a9iOnkFvFt7hmRrSevP/vCPzhS9rN6FpZ2BVM1YnqXfZ80qbx6qbPQR6WfXF2YriAy1rTJfsxmd6dnqxZcZFoKXbaiiDRlWbHU39rSsgkvumRrW8+C79mYHa/4IsZt7dWF8gIJ41EhngEAxfTu1EJZZ6WdObmPDdU27+oNL+piy+9Gs3DQukrU511aGWUj9YcYt3X5U05anS0gpOxb0PjgnfkH+iy4ICGMXXvV47a8wjXXZPNNv1aMPxIVFZgKM9IDOczViagz8aaRqtZyUI4MY9xX1zqFvHLOMNT60912HJspHak28GfdMKIE8QihmRu4fWp4AB6UC1bG1/J4gFZXaWDEU3pg1bbm1/KtzuZS41YcaLRji9onlltjiHzTUMei3e33a9rPxXx/E3XefJe6LI2tYpzsUJ2LFoCYEeFxRrlgZPz7JSvy6qpdAq9ts4dQk21Sj8D1YxJegoWLA3DwPWAPAIJu4HTGEvIFfmM+S+DCytKwCLYs5KON9w2ZLPIQFiXi13vjdmUQLzH+HXE0rcZG1tbWoaHr1ZzNCejYIK+yiIbjMS/gfeLjYyrSxmlugBQCd2XuINcQ4mlWvHG7M5/6R0X65i+hZXj5UJQFloY1++D59hiHl5TqyqBC2HYEJjCxYbGlpZDYxenE2HSfP3zS9jZAx/SuE6rj5WrYTXuM+ZcY63RemmTUb1pv5Xz7J4bgG5qVIuH0Czjvt8QeYJlmX35QQgSThr4ja0UySoxg2BBve5xYoSwpqzn1lWSp/quEFMU3moyQpr+670JGeesS/4tIF4yRoAGaIMDYTRsAH/BhI4bU3rnQVwaKbYwAz6UD2GKPseQp/DQDGUK/M6sshtqp/ehC//Vl1advD+fK3W+//dYLbX34QLgjPvUuAvrPHp7uVPjE955R6P/NtbiraScNdD/OFrKj+d76nS71Dv0SEXgK7VrbQTxCzc2icFuFqWj5SHmEYhc2NsMdGSRk7uXZOKaZeFQ7AamdC+O7wBuHrMKLTSFMxlg0QR97H3E4okcS6Phuj/E1NuKDoaKp2Scid0xkPVaHSNFD//g34ixjxhSiJadFgO1EzhLlIDHBzGtUiG/2Gg1bcpvyGJGWDbsXjyzOQIZkTzMOBdqbO0SHx2dX4W7leFmPwcaYqmW3oAviTL2lC2kBWmKCX5GShHkrJX3Qsl/sBTzigoaav5UWhMy4FRfyAgKIhwOwJzHn3LlCdAH1GePGaHodkSRMgux7Ni5pAiX3IClDCehOBvGzoqlOBux+PsB9nhQXtrzCrEcUD3SVK4De1jm4JU6SOyL/J7sA+cNp+VHPgBnxlCqgddAc+qhL8dgSUaH5ZLGAb0I5DbbPQxlkm3oBmmON2DYhuEaF0baSfRNCIWEaz03GZYW7l4q17j/lJucquJwDcZqVdITsNISpuiOFXxMvhFX3n3JTd91mx9ChNZoZz+4N3FHdiVv/CFAKshuxKrot4TcSrsOyBgCfXHkrkDlKAnI7Q+gjrkDmJ0Irk1PI7lYSRFvS4RMEcWMW5AmasdGfkZrjMvwQAzF+++ZY28XH18fbdV9nTBozXaZ8VvKcGSFbfPJ5hDnvs5UvlpUWxzt0RDFBbJw+Uz4frnNowAu8fPJ4N7uvqHACzJiJMIxFhgYECIHwM2K04xxBrC1be3vndtQ5LYCnxDDW7hjsqHReTCmUGwvtOlkyv7ClAXf+7CRbuh1CBN1DRlahbf2DpMfPPGJcb+8vkQg9zzHLPpR9xNt0Hp/HZYpPfzWqQHlFufRs2tR0X4xmD6pPX7p46czhB3ltdHqbbdFNFyMf5wJSAIHg9wUqAwKhgC8QCZlv2jxcHe2nTq1tfZMugl42xUljM56+v4VK85tG7nAqTaIrPyqXw9Y6RO8MGX7pqo6VzrX4oGFjDiawb1Rw/g1NieSWCHi6/DKBxdSZVCBR+cJe2ZvzNXxaJfn4eKjro+P//BDzAxIi4Jjin8HBy8k79Qvot0gLLCwtptSZP+TkP0P9/yb5H1KHvppwOoxZ1kx+1i2O2rrk7lCJyypfYOW6dRfPasq6BHSZrbbQGta/1TO8OVkm+uuOnAOxGultBnARdqq0NB6989d4Re9GDBSBvR8yH5i8qou4/q2eq9/1TttNtyfLODWm+ggM3SESRl+FOvPHqj5tzeN0map3DMQy7jIggV7tXDsFVq86DXVbJfkf233EYKdhN/bePds0uJDrNAAIHBrweM/RRgxzOlZ2+P/haL51Qv9wymJ5CuminXU8ez6IIFqbml7gc+lLwseppaeNch/74YNilH4vBdPaR4za79gKn0BoKsDE4sLO5tXWljlu/FydkjJ8EWlxXR0xcdsOO42/jfYWcxR51n6HBVhTE8UoBo2/WXTXhMX4iMD1lFZbGJbb+gll+er8dTf5HFo5fcYf/b/M4J8RQBqtGZgwXHupJ19v/4g0ThqHmial0e2q4QCxWyQlZddMTBBmANNluVBblabttmBW18Vw73CnsycSjqQ8w7w+Aq52ABhVDmkQw2bY0vL98wdhI4BK8EmRudoscqQdSJcLPfu9PS9RhHdDhasX530nEi26lHSw5pP31qaUgLkVLXt2n4bppxMa6ADmhEXcclP74KJnptrgfbeV5W/ofmGtPjJD9w9YkwhYNgsnxcdzIqPUdV5YByVJJc5AIuX87LVxtVMa2uvj1KVDp0IENejQswI0N4/TBWcqiDB823MZuwwLUxqeT0EtOvKCuKiez5SXmwe9rj5HpG1Z6k52GaZ+xg+HJx9YMZTsGh+4yLyu37Yi6pZOotz28aLGvcCJl0fq6zsxkXHfmzB8o1SsoH8TN4OJyKq/ifsbuznzqwSjkDaLARh6DJqqK77V9OK1K87j7sEZnH3DsnhX98A3LIv7uB9AGIQ5FhO89FwFPDLxlf3XFiuTvGwLWez4y9hFlJY/AviOdPgKfEZ3RquR/vvNwub/ozqsSExAnhOaeqXdCrWByeOBTOC7iXxr1I5+DWbD+eEG+G88Wg9af11Jg3zIaY0R1el8eQNxaTajnrkZdWRiYzlNtLR7d52CzrxnHnDEMczC53pe0N2LM8o9GKdyZjVgISdo/P9I0lgntUY3cWKU8WgX8TavpfsDJ85mL2hJ/kgrdIO83USrqTnZdqTIISIYYp79U1M1N5Mz4HHAm47591d/XVenk21Zxnac9PVOCVb0RqvXe9jvEX1Vi2OeOs/OpsH7qEIE26Ib5oQONXkXimGvimMfj0zOvZijw+V6dTg9ttnuXoB5UeeImsJS3cChra4FmqxKvMwN6uIlsRLthCjL7+425wXnW01xPI1iHD3L2iOHPgbHmjw2u5x5Ttm0Jb06NtYXmvP9lzOpD1SuNlK85tQsz0decg80j7jXjEflKUNmF6JN+OnfYKDV6TkIMKVgcLpExJFCzbDR3okxvt5vNUrtHXa7W5Gbd2DGhOML7n8C/o4YRYQNG11xw0BQHXBYY132C6xDt9X5m5RAxMu64qwCC/CHACrHK8a5/wz6/VIxWGoCKB2d44JKW1UXVE7oQCIkst3vaSHO7bucC91IBdEUuwSUFwr27sApQ+dem4dcGZ+XSWtbVtpyu2kFQk+g6BVBUWhE+5oGv/l4Q1Y2cglolCN+TszY2MuLkCGKmttvL8rR3iboCEYhIYk+e/XyTqPyUkYVtijPPZYczYffaav/fG+bse/fIVMPGOFyqVgwQHSIDGn+RC1u42/Hbm9wdCxgyPySqi/D0DQ+NnK2f76nWceV1IIM7qNEFfCJh8TQPeMkMfShY1TuCXXuDwZmy9Cxt9pK3qvWFplG+u9rrtRLaVMMI6ytkvon5D5K8uTc49Zx8fJCpkKVrniFawkR6HQd7/2fH94lznetOBN/zc7CR7xi5/zzfQe1EoQ/vFSWc67XfTriM7WvecQsBfAC10SeZBI7I31OeKslEtTQiFVs6DAv2b+BS942bxQrhZEsI50GFHmWKFgi7Lx2TRyK///PXIC/UWf0Dyhg//65LpH+lGEIy9cY/hOj0noVwck71A4B3oG/uFgal5/v28hHBgvwHoq/ECibJqT1nnIxZvXeGzWODA96v1cRQM9st93+glb78o54oD2bQu17pqBYfJVj4lRO98BBq01Kq7ZH/ZjO9zoZ+KEuhgJfY47ciSgwMTW0zonP5gGBI2kpDXy7hfBlHYvUVsvRTEfPj1H7uFd8r+uGNgJXsJ/3xbnBpFIT71Yrhc4I2QzDClwxof4QdUyU66giZYsmx4tb8o1Hq73uQmepLWKCHJhR8KF3GFEGIlFmbTHRq8VbfhoK50NJfN7u9N740JOXBwKrbtGp5raUigycLzEdwpaxGtFVO0N9xxo6m3En2w0CnbsQmyGUQomH6Y1zmh+0Plo+aoatYzteon1u2ZJIMeOKCaHr716zUDqWYeWoRj62ggzV6e693WVLQ8xEGX26sUpwFcfwyynWsU21zXzSQy503TDl0HjEMLhFSTMHt01dQSg42uO8Y7p+u7oOUHLWnoYau+wVzs0cDT9dRIiraQwPnnwdCwjewZvWm3/0FGIaOOIbddA+Oxf7EpIG/cvLcH8I5bG2BqUQkoCyEDxbMnkd8lJ2ns6D0F/E1X1Te2s9SG3kDsXBIDp1uGPK/c7ZyVnLJGBrSJLQhZa35RSQQv+7gExoSVe6YtEBaPM1SU0tG/RF0XNusrhxuL+2vvXGOyz9O1CIyLCwO99q5oLzRtuMeR4LGHUwxYiNZiQp3GvRO3Tk6GKG9nv3LGkzDxzKQpsynqY84v4cokQUS8srK73vvIIGcBB7QnTFpVkdXDKiiVUuVhF3IdmOvRMPWBE9Khv2RdGHl7go6MExhDUpXdGSbpqocHYCyasw2dln4SNsy0AcXfXr3NMjcW71lhOWLPdO/l3lVXTm+1XzzRuhmPjG59gmREB4hQbD8WpQPCdyWXVSnfbOggPpc3Pj04Vv1WWuy31+vYun2x5i51l3xW4hDJUulRTJcPYf656KPKaywb41qR0KvdZIu98qCksTsgFamopNElhBGEak03D6T8kcLWuMJh55/yXxkO9EjmaIshrdX/GbmQVR7C53Mn9YNCpl/Zbrr1/eVlVjfLHhWJ2JGSGUwL6pmrFL+zKPfNJRklRaq1ET6qWCVY3Sz50Pts5J8JNalm4Qp2iCM6083ehadZj7rSmwb5pl+ZhnEXnQ1YlDzUkIDuUrJ4NxT1M1AKd9CW0c50UIE+oHzKeEI6td6lgLp9aj84mSo6TU83ISAIWamEY/tU8cqm75MSrF9/hJhk6JQ/Q0X36bbcOKDjiF8slghJQQ9S4Rc/dDJDxJI2JabfMwcT3X1o1IPoAdQ26kAQ5dbLBVkrLQNNo0QRnrh3rCvVcZvA/jbSpUNm0ZWGo7pjvylsUfAS6aN7957c23P2mIA8y4HwpFaVZ5MY8i7kNDn+pvN3jzG9BCBWv4z1uCBhdit3PelMNt6/mqDKIq3ln1XEeMyas7mFSC5Lm2jE5JgKrMeaRNw9RJp4m61eyvmZxRazD9pnbMEGo/xINxtW2ELGAo12pGbIPjNYt6QZQ1FzpCcMGK8bwlItdSSSFQfsAX95yC7ilL72bUIc9C6VQ73ryIwt2cqLDM5WFChhyUr0abqg048rUksL5Y+XC/7c59477nB0nRWV7bWOsWWUCJy6I4dBGrvelYPLXc66ljhkGjQui1XM3giSGT6gOW79+AzooiY6OtbxjPi4X5opWLfL6zvtnrusrMBuzeLOPqRqUrtq8zq4pp7rPPZu5xW2Ch1kCdO3X20pX3//f/4x+fPG90eoNBr9vre6vdvqTphqGblDHbi/6buzrN1OSYkKAFNpNm7fzX0vy3yfcOf30lKq5ak4aSLEs9sX3Ru+y0Ws2zZ///13lEzzjPdiVSLsBzL9JeUJRf6aPz2W7a8UwzFkgnU0u1P9PUwPBaoF8Xd8hM7ThwkNdUo/AT4DbzaRkO4aw2R/LLVEhDekfpZKVQUUXEF3ApZPLu1p2zk9PTs84wqxu4FKNLGZwqw16R6R6VHeBSSSGERLdf7IeyhKMOSz1OqfOlmz+1uyOHbBrifcO9Lvaru6y0Zu9+CRhBRlyCjuxGIhlvNqMpsMiAkq3XXbGYKrSNC5HBEo9Y0FMfRS5vHzNzj45Ha49C4AN//8SZfv9yDbiwh7NPRU/f90/DajBjfe2puE2Tkkg/WjI22GVKI83NbTO7106XzrCUI0IKlH6uvl2faV5WdwsjUm5cgRBQpMlosSMuw3gYAWOUjiumzA6o+H2AXEMpzEMqOpHxBp4ZMczDdaTC+05TXkOo/3NjQU8dguPM6O2TvzBLaCprGhOXr29xUGDZfIGBGMLIg++MejR3sCJdV6V6bKdl5SYOoueDHqXzlilXm+RJUI+dpbYI4cANEEeOE29audUSaPl0xj3hNVTfZ9BCB+b2Ma6nCzu04AwuI4VMoTp9EDIpnI4FnfL6C3j1WN41UslGEGfW+9I4ewy/SHcy6CFsitpn6ZvTi+qbz0YLHTnFKkZbLcF7aPn1Jt0MZDciVqYHFx0N4V5a0Fm25FSjIjvm0CqsQEapASb4I0ucc9xVL7rt2kCQHYKbpvSZKrZitosy/TdPPPPbXI4E8uztwvUy+5T2LhUGs1bW0hB1VP488xu1ATh8ZxTaJRKqud/H2N3EC9pOwiVjkN6c3+r7ggBAvjz3W7tGrAq+F3a2kPIKAMAvHbL7xfa8t7etqCuYfE5bTy0AgMESGOIsrzqtpsDWNRiwX3zvvIIVkKFAruPIoFG6HqCE+F5hggpQP4pAOVxacYtEr4BYWXw6pPCIvaN+LCLTRI5YwN8vKpZk9SOx+BiATgPU54IgNEyfLYlrrLkNFWowOcnw1H6lRsqWeZoEDnJyHccurMQvS1zH2cx6LaKKlkjjgT7K7AHS92ChGuu11/d0hSMApdQ8G7W1Z67TmcvCNAAE6eCXK/O0dtnRmkSn/eqkXyPeW5mTI91q/UWUhgvSBmLsvHdZGrmaCHvWLGtsWiPzGWlPmuVuxG6Om1sjk5UP9ttNt3Y6sXeX3ES6DXFiR1pbYaWf+/bDiXW/uoLRiJnZZnMqeSKzdziUMGMbeqzhFkBygKk3CLGTjAsWpFBfiZSw7/dHomLvB4mKT+RI3cajHPBe7Xw+y2HcWF94vX49yjdPdT5YvVtKrs1383+Wl21sTZeETL7tf5TmHt97lpMQxRjvhjjue6xAj8p0yZN0bZns6R9iBybUi66YnL92wsmtbpl7Yc45+RrMeO9S+/QRd1Kby4Rf1Hhptet1TkytLNs9ubb+COP3JDZHBvt4BwDZi0ZO8Zy5nFgv1tPWaGRo5xh3aCu9IzQIB/CQxIfFMiMM+rAedHpHsGSpFV3hTFPsPcYfjck/5mBAcbIc5IaAt/ZxEaJsF4URs5eEQ49NFy7ZuYWPksmEn6bFlcXo1O06gog+ESKod4SRbo9w8HTfJlezVb5v2k3cr10lAqSaKYK0yi1CdCtJeLTxtwjTwTMiQjs7WDTeKBGji4JAnHi8P03kAeOkJbFSNApYCVE8LeGY3ZfDamFKnkFaai2izkwZqHJh7Xr3pT/tQ2S3nkTdg8LoiSqO9SDzcUGp30cCK3dIHiF6obJC3+vLcr79E8gNwTnK0C0Ji2okk7sarVXK+qYZeetab3kL/kMRtaKgYnplu0i8xeqkkKoFjqakt817GTqLXMTRc73aabWKtl3gt737Ab0uo+iucv82M+pYTF2xOFh7M6o5OaOsVm1iVeHcqwh6LRdjyN4iVlc8d39fRYeVd5rkb3D7wGLR5r4iblTzn/u4GYX5zvTbjP2rfIT/F04uj+efqCsCanweeuE/r7Q/5MBKDjeM94I/Sd+Vq1kCYfa16zf+P7P090uryG7eqvbFqoOH5K8V00y/787dGve0un4t9NJgibDu82o1atBlhZnMZtCuyY+meVLoe93uTzFNW1yayhPMQP0j80xHmGGW2Wbqbnc43xsfvwKLCwW8b07HB9NSX3j1MYUfNa11azuLtZlj+v9FqbJi5FeAt/xzzHFJcVrIeBKNB+k94LpL8fGT0rs4hQgTYZawbX10FM8Ljuvup4+95KRTTqtU5ZLL6HgKK6KoYoorYawkyVKMk2q8CSZKky4DFQ0dQyYmFjYOLh6+LAJC2XKIiElIycgpKKmoaWjp6EEMYEaIPfsOHDqK0SAq6i66iKmhXbK5XrVxwEGv0alU7kbpXohOV4NGMDQgxGWWKrJSsYL6MRXyu0QWVjZ2Dk4ubh5ePn4BQSFhLA4vQiCSyKJib7ASjJ704y7l1WRcwAknnVpTxn+PFVYqUmyV1dZYa531Nthok8222Gqb7XbYaZfd9thrn/0OKFGqTLkKlapaLcYtr/3mJz/7vWoHHXLYETWOOua4E0465bQzzjrnvAtn9CcnlITG6PNM84lO+ghX7NTGiEQmVx83SEzaVLZTnn7XR5vQWp/qPPvNqO+3OjqPVLjJdzVqSaqZ0VQD9Y87H7Lnqd3t1UVQgA5o7b071U7qdq6t+sfFZE8XRnhaqNUt1R+9pQNJq4+snq/v7l7sHmxsOtsDd39M1T0ppcrLFHx2f/PicdBdszVhvaqlOkNfSdXOye/NvIKm2WK4UgcO1/NBB9OFAB1QE/ImvQ1X3VQ/pV6vR6phk/6jHWSs99pqqsBUo9y8ScQKPF2Y6RQ2dxi45MRRIy42+c3D3TCdTbGbhZv1g9XD+aBB7V239Dl1yIWNEm3AyCZGYKMpPDwx6Vx0W0fWl5v3jtU/2zpposSmthGy9fxgrne62hGHev6NrSnR4aFaSAn0dla06H1RifVyIMDAbvOKze2076y8eu++yxk294WcurckHiMN+o606pV7jZ6NvxPN8a+KTGa6pSrCbgXd6sONSgK1HuWjDwJTQcZm7A40BmtsYzqtn422Kvf4C8Vv6+X8v7///sE68avHU6/m78d4ng1bV3PKievLEw3UvXatxX2PrcXavz43sBflHmvYwxN/vmq081l/9t+S4xclt+aFqxeM/WXtlz5GUYF2Nx9kpVqjuoU8TPlRY7f42oQIGAvELCFD15EXM4QFQ75Zr1qmHHXXZMt5Z+KNF8ORxxx1VRGrLus6ih/nPIWcUlHW7muQJ0Kwv8XoOLHTqYlgxb6JuaBtPF0YP5uFR+jwJkANRzAIygEBQ7LYDKJDopHQCFWkeQoaiOYKiLsbAFiaUN/pNh9YZm/p8Lx0Z5cf5eC34iFVFwcc/ea2QbQiIqpiDz1vVIZkiMgRNTiwllJ/KW8BmBaEOsRMg6etvFhK5EAQHT9DKD9IvD0EUUa19N6bqHUij2kidvVT8gpyIRPP5I0SO4/15QjE7Rtj2JyRc6eoTu1nFJRTBMULkNYXhadCxTxbAsbfipZw4x+Sz2WQWeIsW4/u5kNyr6Dj1kD2sbvZksCnk1xjenNVOFt44/O2PZqCAaAP+/EzpqbjLJcudKJl7NTC2vc6z+t9AnlV0CKpbcNgvLoaAk0LLnjrC4ij2zYSAB77tV3EUNKokyIKvds6NlP447dqq2qix1wULQbU7Vwb/qsjaH/ZeIeD9blqqlq/7mqe/HfCo50PMQMSD95i1E9eo60CAAAA") format("woff2"); font-weight: 100 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Dockyard Space Mono"; src: url("data:font/woff2;base64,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") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Dockyard Space Mono"; src: url("data:font/woff2;base64,d09GMgABAAAAAEFUABEAAAAAoJQAAEDvAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGoFWG4wwHINwBmAAhRAIgRAJnAwRCAqB7mSB0nwLhAgAATYCJAOHfgQgBYQoB4gCDIFWG32PNWybFvO7HQTpZ3e/0UiEbieEqIIfHRmoXZTTUMH/f0pSGUOTytIUQGXOH+JMyw6y+piFpd6HhVWo4hP2NdAxVb6dsih5XNjnl00Wi8ViiR75V+RAB3cofuM7qiOOqvmKBxQp/vuUfPllxQs6+oOkwdtuNfdTuCiDPjLslVFmNtz6F523dpDISk5MJC8kTwx3usNqI6zvy/aNx7R2RgVp8SuMYLU7A9tG/iQnL8Hz6+B/zt0nKZmIUoIzGIUmfkZrj8fTv3tRpUH9aT1n6Ywv2KMGeLf147qXysPxoEJBBEHGYw0Z87EeKjhWISla4sJFmi/Ld1o0runV2dLGtrm9vnVlXb8x1o3drW3/b+rrzNzw3i7AH1KCwCjnvIfBCaIaAPxhCVU0HEqcdexqleb5l3t27v1fWltbErcw8oDSlgUeYBJ4GGIgAT/+/+Oe317n1iT6jeI8ahLgtOeXtt/mm6G2/JAbJnl4BRXD3iGip9NDUVGKVy1F0eD/p/Pzvhl7k7wrJbzAVAbbhQFb+qycVcJ12CojtQsMVZj9ner3d0MmV10tzG07oqnfO1AifhFDtSWxwW2yyiuhPrRn7/EV0asmRN3/zKVOAUiFr/7yjl2ggKfj0VIQ9ItS1tnDeQ9n3U5PCjmln9ysf4MFSIIMJgEGPLpZk3ei0tX/d032tD2Ix/30Ag+S/HYEGYFCDewmTCOkH0k1g9zsf2aNXVjEkwAxiB3PrboO6l9LVz3YAeN+yrZJWyDktF/nPxpRztjOwT8QCMbGrvfK1DKd2SVo3gL3CiDPl+XLmZxHeRNECiJFg95Z7u4MDLEL4IAljgIXPD4JngFA/h3P1AsLgC/QvETe8VV473mylIcAnvcyzoXeZcaHPgmV5IoSa4I0VhCJ4GnsW91ZuTtEUyLE0xrYL/pOEtDVQnEvXSOdkCgNTbfs6K0GEjROXt1JDUtmxqeQdnM87sNfCYN306VLbD8/z+9lrZofFDywByYUoQxFDCFEtJlzr0Pe7jKm9fTk5hQBBwVZiQTUX4bTCVwdaqwO1JMg96ECoVL5U7kboYckkJwcUlJCanbIyQkFCICCpEBp0qFMmVBNzaAWOkFddIG66Qb11AvqYwSU7QeZQn/KlPlbpjxiACEG6Al0BpoB9YAqECXHT/4QiCJ/C5xsk/abzv8o1o9KBNb8pgqgGLvaSO/PwaOpFv+sXkqFBuQ5AYFMWYLno5FJsfBnfyqqCxR4f3w/4QrU1EPZdtNF0mBpIBkKRsfcYTRNAdEwpNS8ECpjI+LOiu7Xpmx/dU64EE5mvtyZ7pBQA1w21XKtGyWC6antQrL3mRf0XNEhI9tkEboLNnzPjxRMd560aGL8pulzjZVaqy0FOUEAoXb3VkaejP0Yzi0XoigaXa6rEMQ3KjmalhcrUYLamuigvyoZUA2oAJSC+SVliNPm7RjGBCVpuV65ElmxGGPoEOtOq4MRfksEl4Hh1PJm44JAoZjgqDJUJOlO+/3dlLpvuV++8sYzD9xyxagRneTVTzlinyGbS4DvDVMbBLyyvM9CI7UeK2KjSHjCjnCYsJCgAJ/iWqYXCmHAympSMDY6CkiRcM1iILLsvigcXRlMqiDPFdQQURvpvy+C9jlR8DE9bCOaLoltXQ7Hh7i6YcNh1PHWgJ96GymAoZLbGbBtacZ7+WAJ7mTxKohyzlmI4aIojhVEI1zSLuMlifkiLxrFnoLx+LCasbdTA0q3EsfHZZeEmn+K61rwDHPcYZBYXLQmAT/hnIUoYhGAO/lYOyx2EtqlwGF1EiWiVJSJZtEiWsVYHL96AwkaaSZjjRJri83E5mKL2Vspj2jojluPcFtfm3UJN0C1jJCEy3vEll/TxDLxhHC6MSSF1itlObtjIUZTTL0wPZNQe+pIUDUhwpgCFQBMhSKelsNH/aaLE9S+4tjvjexlSWAL8Fh0pD5CaD295nIPXE9ECTG3DPFpL8pc3oEYL+qwePEkmpTjZpBssY7YXGwhtlyxdWKQQI/V5oRFfCVfNp6MAF1zvywcBD3rd8lywq152RIB9/CMWTZsbKwUVBN2cEZCSkaL3JZBQlNEMl6/PbGL9y831cB8DSdvuG4a87sUT2HHKIgDKARwXcWRganmAQ72nV/nmm8FjtKV4p1s/rWp9bFzGciYHh2TFUebAhQy84G6RlyYdZUJHKwgFMOogoE8uuRi5kSxCqdBhzGeLfpLHo2rZBogGmr+pXCAsFLYhAGdgJ7DaG5mbjplBb5BqIwaolPXDccA0biFIXuK1yY+JVdGCkZKEQKkwMRgHrBQBbafXtFG/KmvEPgnALiP6l/AwwHx44YDdRCQ40yrABwLF53Gfrh1xqP5ChVjvL2qI2GYoo3u0Z5cNEVTUsry6uVhHuc2e7zEK+wzrtetN/lb93C9cu2+/xzUIYi10X4RR+GpUVRGSe7Yw4M8+qQWedkYqHLEeeR1wP/tZ2Z7+9/P/PfqiwuAL15fzPtiS3i9i19IP3987n9e/uz6Z09FiwfG++h3iGPBFft6mmKPvv6vYxftc8cRb3zjmitOO+uIj3Y6Yadjdtvjuzc+td890WTklNQM3Ljz4MuPUQ08swBBgoUIJYgQKUq0WBccd9FXTqnQSZp0mWqqp74GGmqupVZaa6OdbnroqZc++hpksCGGGuGcF874aYf9XnnqkWceuOEvz2Bu+NKtRMNTn1tvg0rfuO5gYmCdUW5aa5U1DmIRNAkGR0pBT0NLx4cnL95UTOwsrJxsPuMKF0bkEiNQb0niJUiRKFmqDHXVUlsdzTTWRFNZ2uqkvQ666OiLagP1098Aw3Q3nL+usv3mgVFnfey8cz54q+ytvE0RNBRQTWspNIhg4wGNhCVPEJgV8vbp8vPjXvlXEK3dLqgldLUfOU0QZP4o7ZyVp9EeA3MCvLFdIZproB3NwZx8tfgwgvbKDSm8uYQw/shShZIBbyutAR+AW9xJICTO5CBAFg5zcGDNOgcPqndl783MtFEKOWei6G2beMkLhKyPCBMNTtq+hjocJZHLiTM4Zfe1MTMlfWNr92mWwSaVqsdTiwHP7Y6kRuUGRkIG7+CIJXKKXLnjkSqqCf8Oobyv6a6a0h10YQKrwRtZ/Wa3MlV4z3h++KRh03FMLD6+Eoro9jXuQSaJT1iztQX6l0ZDCv9FM6RqzmAZh6mEcIgOo05kZyvgDCYyAF5a4FGhaV1VQdhnpzu+yWjArNhoikVqL6DrciBIdgONsJEcIqhLEIyve2Iky5YS2sBSTGm9mwxzSNNOCLlUDGJDnWDcXjUO0KLQYSE1aPVSVCiwo94pF9dFA8FbsW5Z+VWxLFoIeGJBp+Ij39JcOUaAIq0E3HwjOV3RhgnQ78tDxEMwiSKwxVRAXqdrMmgUxUUDMv+E0tVwnWxTKpLSIumaV/oOQmP7HeWdiMWIYzsBZZy6JIwR1ZOuQzQzy3AcAU5cFNI4vZ2hJjLtJ4jpGKPgDmkwst3fjRuUD5atVqzllc6hI3K5AP/7u3MYKCqBqctsT54J2VTFBBK/xAbBoAlFmpxK1AiUhDFCLsdqKESSRcSbpZhbt1GlHXmCacYjA1k9K3Zu7RhUuohWSxsRaHtDLcQqYGSQOxlbShgT0xPOhoH9TOBNZ3EaO6CezPCXh+/OrOb9dsqreEh4uFT2CVLpTwh6zDyzVsxcbjMCergDCnCZiFLnN5mDLMIF6xaFNtRFog1iDTE05A43g2PUlV3PjDGRQHZlMIpVxeF/N/JYQpqLCE5LIk8gyBc4FAg8CgUBRYKIYkFCiTBCqSCjmaB0DeA0VIUJ59YtUwFy99SQd+zL806rTX1cv1i91qffliHDkgv3IhjtHzseCVMuU2AMK7EKq7EGa7EO67GY5BJU3rlolemwCanNc96eW5V/7NXS7VjDpbry8rE5NiDqU1It9uP8Dl88k6kooD16sGJSChZeLWxsFFVf176RYH3baSqam9wHfQxg4QEyjBO4NkHnU2HzVsHdAyAi/wuPx33VF/IL5BBUUj+MKHArk/cr6AjF7TLH8TUdoMOzN/wEkaP+p1QkE2BPTd9M+LuhWcqT3Var73Bt0hel+m68CpmnALjwrqAyo9Q9Gj3NK0bS2gmvNFEZjqGNsxAVsr2QtLEyCd/XluF4ZHcVn2QlUt7JYTEr7oAqFJhllHsujymPLXOrHv3iVEEQVzNE8XX2TINeEXMrXl7bmGc6SvO458dVMVXpfeEyVHG2Tkc7xtDYwdysxETjed7OJpR3M4LReCGvqDkuVbn85zHRyAyLHqJcjq80XBhQeWoPYHBIpv+SI42KRpwY9/HaFlSyVsqRkX8+oWPQGHXUzLcwdDYLLno5aUzf+/6rj1IS5JK5r3Tyjr19rqMI9kM0Cd98K3ZZrYqlUoq4Vr0t1/w3nnBVLY9/U6Joyxt8Czh1A6ffBs5cyBostWmGL9dkQJIC60N0xwB3mXq9BEQ9fKVTABeVdxdRweNusu8iqgVjcFbf278V/cUMocF6ds2Sx5VeNmEt/qJ7XXDaio52XyUtrHkvB6VMBX7gdR5/PeFJV6/bjYf2wXnY9wgRyDSII1Ife7WTO3qyMXC7TAX1whhFTX+KOzuIZZbxDAlgPWXieSbpxWFCXmaVXp0C2PA6k/TmMCFvs7r3HXYBSKL3haQPR9Ri+kUanIYow9I0OoIZF/OJa0GedpWEwxgxS9IpyCY5NymHMWq20PzjF71nyTiCMYuFhQ52aXKOYNzijocIm8mFTx6g866B7jyc/IHSm0YLgdwUNyxJw5Seg4vL6uX18wLDN7PRW5o3TIuGs+W1ilXFumJTsR0h7RqmfcPZAVZ1rDpVnasuI6Rrw3Rr6Egl7+D4G3+De/AwI0nI5QPLWmkR04KcIcyM/YV91jZFwF9N+El2GRAZAKkQQFQJyn1A5TfI1gdpddB2TxSSV8L080fLCAKNnLDRSpEjpLNcqRW2lAi760am5K0JJqUEE1VRYijqQgslTMVNgVjY3dr504WcLiAcxS9bVlRNQa5OKSoo0jbjWBSUSCpqjBlYukCEbJVEktn8DlFNGI6/k7BIfHj1vslM5ZNs611hkzALN1kbvrWFbTLv++SkXZPsv8WjusRdUA5J7cPQx3EWXpoi6W2w1UGT5P3d/LmstxO93/ofqEnZ4/g6Rfp69vnk/dknSTz0kd533qlaMaZqifval0jp6nxtT/amV5V73e2mqShqMURppUdyDnP3OauyY86ogspm3vSEWnt7zu5B8LTfKFmSKyprvdobu8m8GlEGbWrxiQ5qSEcV6Vj9q/W6ZzdKoGekg9egjqMc1mvlzFRGUygIPRFTt1VKqyVp0wO97mX8kG1SMzalSFWomiI2Xg+kj7xGVVCHp1id9Y+0PnXfo/CcrCaEpfECqfe3itONQ1TiwLbPzeahO/XYGCqfMMEXFPCIGo+NZVzhwLiGsJ0iQV2h4ma8vgnYy3sCkBE60FZUUqOixzu2aWjZUqsmJhoUDT+R/GS1lWz09mDk/EnFbs3U6KzlOovDoIyKZUYd0hH1Dj0dZqnJ1NeKoDwKHvKcKVnkQ/ySNzCN3n3R+YG0vk0N+UE8xPmRL9xNTSVzEhqfsPXUGu10xASW9VWNTR+xywgWGEpiUTNq4OP6HHoTIvPU7iC5HQ/0KS15DcWbe4RGDfcELu/366uDFCzOMOReTmc7sjRCpqWx52MDcWSPcJijHNKl2NLS0yqIYoi5ZOzChthBVzPtUJT+EhSUUhJJ8TpSLIHUGgrN+MhfryF6PQ1EAJK6HInlKbU0PXw19+po1Fn+dqc5K2PpiB31Yw8/rbUKDYfIrdG5xaiGR8u7k83v1Ebnt8j3c2WiPw6zpYndOIhdCOQil+CMVzC1c3aYd3DkNH7JPD97cmifd+EOzNKTE0k6fJY/XPUznizcvEpO4uStLYMQRJbxkjZgEaN1aUgu3dM0uw3QZQOQ2spMS2/XjeIhTY2heiP7PCnAH/KJ6Q24U1vaFPVcGmMjkXDw0KB6UCtIy9OOmWz0GcVfLgG9Sh/fQG+6QBtX3FKUl7vCpl/5kO0Lm/z6X4SztcY1xO9vza//SbJkrrJwbJn2fgcDgfZiqD6ItKkmn/pK+cdoRNc5btdl9D5GLeVJ/JRfmuGkcjotAPe6B3PjEbqGKpXyqroNfTPDHVW0ljDESSwPQU/+hxMusqrhtSpIp7E5MfIyfkimtSFCnAAGmcn8vCH9fTUORFU0y5kNXz3oy59jHc2AmPnKnBQYnuOxqkoIyE5KgQx4DJUS3AXlF646NL+m6mGJm0aoWj9OL2UG7raJjADMS2PgSs5WHfA8IkHv4vjTX7cYZ1OgTnqJ7vv+dSAFkFLr8mhCiYPwzFQSyWn6erCPVjuyfJwkW5quNkWyzop0nrBmbf/zqgAQox1oJCm+v7UKTxOdyx/EusFl/LVMHqZHz2ZcyBU5s6b0FjjPumZIBssIw1lIATPmy2QNuXNg5aZEbemJsdAw6i1prckUlQvFsc5IoDxebnsEowiSnT9YW3z/PEbQxljqDwhUsMo2KsT2LugYqlI0mYqgF2SiPIARZyZkCEsoeO1BelOWpc/RctyBYgUfk2apEgS/kYqwZMXMiuP1uf0ksN+Y3Ox7T5ODL0Qlyvsez+PCE6Z8fubMzzRaQ8OZVQh7S0mI7r/kEscVtmG/w8ZQeEeVjmciBYcF++HfPHGylj1LOz/Z/y6ooPV466Q1rxktjfuZv/2F6ks5Go0CUo7b0UDB9WlB0ML8D5C8EsLR2tmG9+VACg1jFUi2UiFxqnMhivtWoZ8WQvRk5oZ7IWoOCLg1PO+1ABz+kp6PJ46HNqpAjzl9+MiPfxg/iJKCxZ6Cl/q7NWAgSwYJYnmHjtqkBj7hI2haA1VZXmwSyrzvXnIo/RoBlmZE1dMuBE1XQAvthUwkfmMYrxll1E/+x/QEXNrfluFZPxRc4YK/TiiJoZxKyHcoJgrePAdL3ePmEgufClLtBJIf1JTcEoQLXMICqVADe0u5+IuSy/gsRvJ9vovXlzrYLvEMbMALBpw0ilwBeWZjph7WQuNKDRHv2Rze+Zr8+JV0hk3BE30MJWZQhf7WVYiGKkurhojJKLav2Hmh5xfxluq19eKvX7LaTzt4tJEEAlf9guG65YcaA/v8gSMFWTv03L/04MWp+79hLjlwoZQDpxy4tNUBBw588uReRC1RMJWwhnE1R6rLeNFCXvYMFyhAH+IKAdfO0nItpLqGQKcGSSQJRAtQDTCaOqKsDHFd1mYt/r6NsZX9Y5ySW5ohHilkL5F6TYjJhyxnq3nkznrtQbD3a5Vo2HsVsqrNnrj72kNqxV6/68psrOW73Z4i3bcyNuV3hTklXf06LrL/KIRqdH6XyEinuP9vo/YLT0XzmMjkPAndlL/0NpcsLeohoAm9Xr5gdxOOloOK+oW1Rnqv86e7fhTOXWn0i3+ANwWTZOLXzgCLqAjFKZbfaIEhj9yoAOzndpIiLMiwMbkvRQqZkHG8PyEFxjCut25Mv6Smw/4dOcDmPi16d17SWpl69KDWl+fpZTLP2aWipe2drKWihyWu6ExFXlXe0E4ofEfMitaIV8HBb0bAZ4stiyljd8uVv0OIkWZOpLE09VWWEkoqj7ViLtHk0srkoiWktFLKFoSosmP36bfJX7PNcCQRhubBK7drlYksWtGEfkLhRdt72KU7jgcknFicKz6tpAjn3+mWEJrZ3XIP3xreoGgubpb8Uv6/uOJjStf6+DKMqnKixs0TKs9QPDZXJG4//bt7IbP/uzWMpKP5NZAoNlejnqvvwPds3I5v33wIV68M896ApTBkFuPICIIrauprvaABcYkgIZKtB/Pqa2tC6wKwgg/wFXBgRMFKpHwjmRREbNHyRYPzF63EumcvwqAIxBxnmSQVLkx1wgfs2jKnokzCNn9Azpo9X994m9YQm2JroiaKwLjB+CRjFZiUF4yf3tcjc5jt4bmh2ACI+kn8FWzxp/91Ld9D/ofg//biM/Ar+G23erO6NQ61xTFiaHJoBGIc2YpgVFTHzW2txqr1hcOncPVGGIc3rzNJbD7sJg6P4IaNalzN4CcTLbUmY/fkreVId4fFk99m04ddYAQ0Wyz6LNTt/3BzRH9dOYQLqzEvdMymHDEOR+iv6JHhCOMVg4viQyND+B2N8R185HKJ9b3hJiSCiB1i4TvSZnRW7CxDc2j6NJVnOJKedoLeD9z3Qq+9wMAZelq6uHA4YjLh6eOHv+ASg5Qgl/jFMHaHsIGimDaqmkYhbLijNg7HFMyAuiLnLH6sjIi9Px/ofRXj0fmDi9Td6exEVWXOPcIUV71INIPiEu5xZuk+qPHc38RM89+SdRZdWZVxdAIaYlJLjkjb83qYC0vcdFY3PH/QcuDd3UCKu9aX3GsW2VGpiU0dUugJSBfSTxlV94hNV4L0OVUFZnQYQit0Yr+CohRXVhjQpbHzeoUSDsiRCHsFzuFIZGm3kyMxn5SkYC+vlucsTwouxUalYiox/qBBtBQT1j8BVU1yDglT0AaRqIuCCoecqkl69zCIVilkpWqKQJz9GmItYf0YuUVZkrY6dh4uTeOBLEiKK/VE/yzENM1Nj1DM7uxcwwr2hNLBiQ5CSGQqdABavS+kcBe16XXVWnaEAluMetkQi/11aWITNK3CD1bNb9e/NZ3Cf8dPmZgy4qz3FnRejlw26pxGk9ZpvKxOfAE7xunH1p1esGAGNKoLJlthMiacxhJJPoovnXQnfUemKvbU4rN0UoASqCRiLiuBlhUt60ijjOqyCSmoBKVXSpe+/ZV+6ULfMg+Eah+m038VxkoeLPKZ8/AfyzfwalwcQ9RP0evb8pPytG0Bg05lYWVCBtxHp5Kw0oyhdEiEckmdWVbUDJqTPyv7RJhJJVqDDL1TA0okiJclifeSZm4pKIkLCrKLphkNjfbiES9laqTGfLdFUqK0IkzN7fcngIUgaSuZvHXSFKLNqYyiKD6MkyFNrlCnr9LrW/OhAm1rla6mU4+6TaAJWup17mwjaEzvzCK6O3R2588mMN/R3mFC63obE8tmppf/pzv05NgAm8em1n3SM5OeWPZeoyz0HvHCyv+82qhpQPuZoaCl1j+26hT1CMR6dDptawGUb2idqjcYnEIeRMaHcRR6YVemdepRP8nN1OvcnhNI6xQSHWFDOpp8sMAYnqLXSfq50C1SxtEq2ic/jRFSm3Uem9odDzvQIewvqbHPn27L7tS50Bxzi+p0zvKOAhAnalMTs9tM5o4iINfW1mp2WMoFOgetkGsLUR0aqYTZ36gfyixhn0S/KvxWKhkx3ceW9IpBwVrBZWwlla7+GHv1SZZfxGIC67rdcVxjealRvCFjd8YR2eHN0J0/jNMgoVuqzg5UBjV4qkoozcrKNsdIDSzudB5vOlfbNMjChqLYPBXrw+rLmqZwu7hfmupr7AiduWMEMxUq20Q1bReb38mZ04fx2ZQ5RxcCG15B+78D+pacpZyT52D7rgxhHPtmjMt+i0sh36EM5qsGqEueKdcj+h7cP86eTOqklE5cU5Ogjmrv+ieXDcXliBRSL09catfdeOVSGdHeoXe1FYIFrjAye2MiXAAWGgQq2Dqzcp1GsinXsUN41EQ2qhsQvYs2MeHJ9tY8u7nGEvO5ISa3wt7ivfrH2w6MAPa1+b+S7HYdOT2vW0FGbDqyTpGZRXTM0Oe2FYJ52WHM6ATyWo365wC1i9ovezcx3gvb5TLYZlRcPIGjDwA3PhznnTRHpl4gYcntPpx85ROnzTFesekHLyYtgXWciD78fRKGsWCUL7+FQg9sQnH2JH/l+F5CAr8Phv9QbwxjW41ET4VM6qqalolLlRJhMnndm0JgitsJyFS2kgypuYDz5WCbaOEZVjqQTCFZx+aMrcy2Ae7GibJlRBXK4yKqGRPIi1NS+1K4cmHFGw4dT087woZl0rc4ZsAMEKKfWCXU6SoEmgIN4CkteAUJJSVstdcC5Pir/6NnGbsz4BXYiiv4lcPY4Vd06jxM9Q9xQx4snmhX4zSlQKZVouYx+FschRgl5SeXfL+g/TA0Vlyw5HumlPF9+7hOA4XMzhsUnUzV9qfjHlHJrZJSj/8MYV8sLj8KpcSizi+geeID/1kIUtIdF7HHj9J5M0qaBpTe3i3q8ltZqyB5+/orWWsgOyYm9qs9uW6X15tFh/bF0fLPJieRvbmQnB73QQnBQ+cwmRy6VmGmrJ9nY/IQmSx5ZC61GteTPp7JHJ+ePVtEX5CXujZkJGdU/5dqQvDRvyHr9zhYlBlj2oerrQvdmvJ6pTMxp6c8Db6o1trsRmFEgxiaW5G84hajeooGLKtub0n5FmEsoIF1uFhPzJtmNTVa4AhbanIYVfMEkssS7429EsiPX3pyUgVR5D6+psgCmtRTGrSuiojm2NneP08F8WDEHT2KQYdr1EZiSYfB0GCnREClxWE2ozaDdqIwTWN5ELmD55+B7nk0FutkrTxoA5yGjg7XXBnR0apDau3/Zd8OtegQW6PcXIFEWBlq9XcKHxSTA0t1k5XqKQ7QZQi1GHO6FVaDYv+G94Tp1KFFeWO6oXb8m2t/txkbqBSOjOiJaqNMZTpAzkLmfwHtN7ktgM6W3wgbjS8iozrAYuzbfuj3ThYiB3TGsrDMc1z0EYv1kajcJ6FW/wuP/7NeZ1HyeRaVS0W0h7w7IYP1XXrzL72hQpMVtIM2Y0OrMdfZorXUOv7LxcZmLTrD00BcZU1Zv/yU2Cc+Jf80Q+ZKfpOcz4NJP8N/Rz/n/n8A9UYAlx7wuVS+ByhqvziAiBrGjk0gEL5LSGd7AcmoUtLB5s38rX5f4ny0K6tfW88GvQCNTqfRM1Kdz+KmOc9W34ibYmcK2t+aB6SzqxxLF+6CnbD0/Q7D9Dh5SK3t17rZ3tjvEpNvEcGRhESff98lZ5c4biyb8Uwknfw/Wb/gU3G19BeecFOcN3aYSLxG4MXdZzKv8MUXhS7wr3j+CSZ/EvSvv78YSEy6dLAsEteLjtaXzGnoIYAcWX9q9Kf0tO9/iu3vTmOvheG17LTdd2LfeZ5G/zQ65aO4y3GnjNgOGoVCwzfPLkW/4DrsJacmHCAw4tBsiH2OKzkiFp2XVEs/hQ+DfxP4N1ikn5z0Ec9z/wc4e0BE2xQ8BPwHv/BBDj4kyofOrAfV89BmP3Rs5T0y4pftV5v622yvlEoHq+O5nQZUZ+7isDg8mbnzZI6ncbSoSzhwrh/FBHh80/fE0i270lX5rNLvb38R+cL6su1cQln0Taov136yIrwHt0u5di5JAAjgNXK13imBI2qDtr7ZmudqMOiDFkAN+/O1WhqdaezzEXo9oeDL3prfFcI7ZY/CJb7l5AKN5pL/5Zt/i4rpsqtcK4dj5fI4Funm8iwcN4/LsVZOja5poKK/MtwoiiB8mJvRglIbAg1RbZnRtmaG+1cqOnL2SjkbJoWDoWAud4dD4Vw72fEsd9ic8+6sMAv6eHkbC1gyCzosoXEY0P8wrAnTkY6eoXfRxN0wbAp/FeYkDmTPgWt82iXVsdVEPiRUzIZxtiMkN7f6f/cjwQwHGxfwB6x5TXITQdaEsWH7LfFqBkQLRJI0qrnPTE2TaN9pEayASidm7GYBEMDanUGkUwuw7BkDxrEiArqtQNLPk2KX1HGCJZTyRVjnz/utfXmOX9c+bka+ULd5FcEt3ZrDBL4SHjdOXTTGulXyj7pKtm7Bb331ZSt/WTUyNgNL9wagqUtTyXCsqYED7aNT1dTYXTaPCBwZCnSt6u76njbgddC+7+qWN3eI4n11C8XgO5Gxn+jwh8KAR1SVIxFzFkcgNsajUQEqDcAwBqarnlZbVwyX8GdmyjKhuS/HtvFFEkAi4mcuue/Oko/+mNpQmwfqkWwhJEJcBtCLb4qpTVgAVvMBWAW3FOKFftzP+KazZV8LrOMDfN2KMQ+vgY/NPCuP94nEi3kbWkhf2KkAS8GkD8eP/3BB1kOn250F+IDx9ygUGQgqVl6YmJA5bmNXeR2kQtUqK4JIAN+YBOYEKC2e+N4q9w5FUts6tD5Z4USgZyQgARrtJfWyYuNjPu8lr5WN006Fc3PhqVotJ0C0sbR0JY1HM0ml8mVpVJOkW5PlU5FEkOD+Fcg+EfvFn8jkJ8VJ3iTwdXLya9C/8+DFJD65d4g3PpfRIPqeoXovLun3hMzrIlwFCYGhpFQKJTWpMWWAESFcYINswoUII/crkE28ECDC7n31z4Mc9A2a88ApGxC4+HyXQMh3SrdA6OS7hQK+a6mgkXyFXJ1Dq1yRk5jSRXOPn/XrZvb/Cm1qW2tUsdvC+F8GfsZ+pv+y5gx2plN1e0NIxlLNOyeb1fUu0KluqLCusQYsHkLtFIK7JaWwzMfzNbRMjhREg1PzQHPlftZSZY4KyFK4JM2e3NwrQpIt0x26EvvO2siZmZydpZw0so0Ao2GHo+5MG+ncXDvvl0oer/IXnv57Njuaas0nolVGcjhhPDQpZCd4rWZAtARhdZgDiA10F+sSwgng6Oe+NWQcsOUXobGmynl5434mpIc7XgbjiYkPVjnzyvJ6cmkuW0BKlwZsNHR2Xp6lRmIpmd+S0rjflF6mbAwspy8PNCyw8s0jvpaUVZaSoKS8tiZkQA0Bg6G4clJuTmBiERQmU/oZ6dsoFjSAoo9CM36sQXoCPfSegLb0+rz862B+IoVrDQfRg1j7ZjXJqaQ5ITnw++LVq8PVysIAO7w5TN/zfn7+nNnkzs+PzM6hVgdkoywmm81kacGfNp1MvvHYELMGZsbgpr23dH6gFyvyQSkT2zTtBhDTWwhQw+nA75vmDK3PiRPbO03ovMOPlRPPU1nz+w79d6tgZYlJ3Qd4gZqxYP/hfxPwKlXfuSoN6b84rTvmku6M7sW+m1AlcfbFEzhZJnQaDPFwZGT8LU6Hlq9msVYvhz6bemKA48wQ2CRSASLdHK4jwy2VCGzb4xSlFKYzClJSChjphQ7ZV2rneN5pq81V/m7b0Q1Q7YFAfv7A4KWR3MmMzGcEunewr9p2pWF2ORunfYYuHUdVVMzVFs2fp5jP6dUqJCrSZLq6B94GM+AyEC4rOarRuS3aBB8AucaNc0GAL0GLWorXZYm+E1XvIvQQo/Q37OAcVKeycdtSuHtfeAhE8YyP3Zosx7hpqWRGTJ2ZSDR2aWTaICfIcTBJ5WCVMSl+MA4UJVKbUmyxDTTJGwl7BZ/kR8Fsve5hHvjP33VwT/9s1SVI384TPwe1S0IRYg9BFIZcm9wlHz/f5sfPM/au2WAPy3Os55QXOIJTCrX3qR1J0iemXmfjqDYB1bbh9vCwZtUn9VCPk/fCuo9mMTWrWc00W3sVVFBBhTEaKe5RCL55oEJez5B9WHNm79H9bceYCzu0moLYlGtibK6Jc66J9a2RXbeCCnmDl+xjAZa2Ni4xzrfz7Xw7tjtQJKb2sb6+r+/r+/ZDcQ3lblRhWPv+P1tyHddzAzdyEzdzC7dim1/gvuCwbkIgut4aHEYAVm6ioFE3tlEc1MxCmi+ySW6YIJZ3NaLZzNKOoqifDKCfo+NcOVgOz4UcE9D0oiUmVurrN6fb88cfpw7r825jBt74mJf635aruLr94IylQRpzS/WxltBt7XY8cQ3WWK1i51OB3cA1x66BwG7ghOGNbzBhfp5Sz6fG2g3ix5FYbFcElKxfCtIk1JxwXvadwxiPceIluW6kV/l2PhV4jGuWgVQSYmHgDbA3XmM3/CV6vmysxyB+7MU0uyKQm5Vq1L497vz8aSNO10XFJYxuigK/aSaAz2u3QLsLeDvg1EGcXpWcggIkZqROGy5c4gE4BPfcc7Hfena7a9u0xZI33a3Osp2TKdHzphbgJ1sercb6S6p/uX7fjTbgx96FbezJCONA0P16QTg1Vec12Cm3MI+hNSpVtWgAkA7rKWqJ2iNSMyTOK4pHPgF72742rt94ddyffyXDYbCr3tyesQcF0dXTwBzgaZGayAlXELVNRUG5mpsjd3e+Fvz6C4Hz0Nd/tJ13gHgOAlZlPYf0mn1BOt1viMe8DkVM9ArKwjQgxeWrlejYPfzOls+0WMXZERR46YWQGqXDkgBy7swmcgWPW5HNEt+FGtXp5VTc3b0/BmFhioG6hW+wcQm5ews6lkJv+bdYQx7vQ58ak6gmnvEcuFvzo110vED9S1euKEEZQev6o13ePn9oIDVkU8pJO/Z4Nz5IvbcOQWfNqANXspZN1RSxWbNGsWjFpC+J7y5A4qwBXmMdcqwLkShfiZ+DbTPwVBptesP3h+TWV4msyDYsjMX6Pp+LiOcVOSKITx+jZh3DjyEmBN/9cniwXg0dy5M48PRka1QCP+Qv727N2M60KNTrmm1taNjC+OnCvE88lqmGRLA372KfE18ci/S8WlrtmyZeI7Ap5MhOBbrP5oYJTsHzxGRYdQlEGJ1ADjS6+w4qX+XYr+M6sFabJXKfKI3zHJqfQpK7Nz/aueMFLkFYmnLgHFHXDMIz+iA1bYm3B8SolfSV8oqBT8atJCoPssS3TJhR3FQZHzAgeH7OMws2hv6qetJWvOQl9FKtEgg3eh+hRvjRs91t54E1v5rPGgt/EntAk1GDrHQ5SBmsX8sRLtjWZN5kfbFwUGw6TqxbMkCNf2LeOAqqkFok0kT8c2pEbcHdmXFLx8acjsRLHPNo2HI29xGmWi2ZMzcpiUxBr7XUIDORhcMUg0t63+giQ+vylpcucbvWhnSwBlvcyteIoPhY8ECLJEx3nJRIs252hN8G/I0LlwK8Wab9FPa4XtZ9K7h70L2qhId5rzYVhPluUdB655g7YMa6SgmubWlQXlZvm5q4yjxMZSdIdBjriXGv6GAll62t1yfJyc1zIEKPviAJBkzJ/M5tSzcGciRfUlQQsjXxnGzPTQMKQvhA3In7pNYdn+DpwW+CxrUnIW6zDY4Wm3EoedFb35zHfeBBg2aM81ERaaGC4WymgnI2rMn28NI2Xo7ZLArGLgO7fDPukpQjYEO/YJa8rWJRxzxVaFCfdJZpQINFsR5ZlpSmQVl4tFV7MIl5LvVH/OmMhRddCzXqyG2/e6EtVCd6AqFStDbRCYRCiMGkEeW7hYMceKEH7LATlVfMoMy8nluM4h8qnEigc7NyOWbqYFGHsCsgkMeWvYVI2qaLBKOTwF2DyG6ZUtBuLzBJYoIX57hLusB3bcsMZ8/nVvfZRW+etzrZJVIPqP0hEd6dE8HfKVZ60FdIQSEtakHEFJUva4J393rZLIs8fKkeBSdRcj3hQb42swLlakZEZu/AuGUsaRwsy2ViGad5rBN/EFoE0mSQ36/MGXnuVh/1LvOY5tumlgw3bBTClZZROPVuyhHJSgtseLPpkDuNqYcVDzloGrRJdz6kiWDiKoOkPciJa/58fjsZgx622qghqjUyS4plzdQxOI9v1B00FJxbS7BJPQg0r7JoZNL43uZ2uMx0wcC+8ehYfw5wzQw21Y2ihWuGAusb7zdrKhqOgsrmkt/h19Dz9yYQUCCeRLbKIP4g/AJDnEEFTSNZuXRgHMki9NiBwt8iOuUDccW6JArqpMZFRfDZU7WpN6pu9YJTUOPMJVK3CRN81pktiuo1+8k+jmxqRFLnPe60aHOnXAtwERRRXpXTZSRzYnh6gSKnOSsLZffAXoE+8AddtaVIs60pRUukvQUAs3CGvmOSXxlkNBiyYgcSeFt4aQK4jEmf9tCjy2lT0HzsHsy4AMpFHyihpGfUAQYOqVCNVoFr5qNdjVDJEQGn4H1KU/h0yzNz7lcLs22RAQsxHaz6Dh8YTDwxvsl81XqesQRGHDXEixIq13Thp6Pm9SWu15VLy6LwjA3tkIpmjiwsSKrozbvjW59+K9RWRRwA7BZ3kJ93tcjXhisSxuhAtjgippj6ELzDeY2ZzGQwY9jcHC+TdRXjZR2ZIKMnxwPh9IEUgIk1jpZZ0KI58D2eiEUGIPChOsZReQI7KkLwd4F4IcGrbbCh0Q6Z3AqvjYOqa5Tg3obOrJlqCz82G8eiTwxOEeyWLnXrAH5ACZt5f8KRp52ezhJO8VHFSd0kzJK05Dw/60W/tw2tmaKKO2wNKileimwxFrJFSqSuvUWOmkAnDoI+SK/xDmTOMND1XEAlsERT0WCVYrJNY+un4icvrj+t4Iq9KNc7RAI0aIxkHHEKeVHEI3FmlymSsZwDq/YnuyxAdp+7NCcNkBvj4kFIzoFPW9QzBQtXyiTY4rRhAwWcVPjjcUIwNIKdlL2InafmPENDt4oBwA670jXcrPWADpwqKqeFbcaWA8mqPB48Rwnwjk//9D+6vINxOEKbfSzZ2poPYqtz4nXJ1V2LDSlztkzVTpW9h2V7CoLF4Cx7wu1DfgiVHlUTaroFeKHg+XrZZtO+TRA6+cRi0O6rxbwuW+Lake9SQ4+bgm/yE+N7W7XkZ3EOiuNY2E4pGnL1KDweEbJluMbCpuFqEWhBAQItTHuxzC8V0GYu5A6HCkDZd9DHuEVQMKTW4/FusJroy13BLBvb5JjsmoOHxcsH7+UZtkCXN+6SEbaCXGdVATrsSmbnNK8BCrUHD/a09a2hd/xCPJvvGfcNPxV/gRetfyY+m2FA2sG+Mixdp+uG5snZS+AON1F0C9Rb/wI9kwNGWtxoZEZHKVzm5exSZ6ArPVqyavLxSGH6Yfqynpdj2s26Zh83QdzugP0Hi6AwrK8KFThYubPH+GpRGwcgDLQBwAPSjt9WWu/2gktfWsPG8HbgW1Qwzu68Ral35QZKPnapN/3B7lTZMPUIvNVzjvbAtrqUkp2QES70TO7y/KMZwHGBhRbtcQmXN3Z88K/jJpuFs7iG9hkYtoSVEyVcdIHl0OfnYF5tpcL2LJH04KP+PxlcgdfiysFW4OFBsTNRZi8DRckoa2evvs3Tghw4D1+wRei7DjW6h055ytNlsLHRHjfnZOmOGbLcu4/bUag6D4UM6c8ddbLsfHqv7tZVSfCtj+uzzdnQlatqZZnW97oraOH0NJftcubChDN9tV8UdgtfAKJ6mxLOVrqG/v9f4+PkweTZ1R9juc/yj3bd8Xv0DKVRbIql4CasaswWSadD+NiXSaSDBJnhVqV1aXf+xf6eu9GtFt8D9JCFnrixl0StSa8UDfZBaAnXgZNUCTUmiODRm7z51x09tpXyLDJVbWRJmlKFhRdg1HNFB938/Zt0nlprGqBHv2Fml3Srqr/a1pMwNwTHsxYgnW7rRwBALjnKS0fd6GUS54ADx4eGTJPrPIRPQxnF8aUhv25KvJACQ0sL0ctxasNhw1TKkjGNYutS99kF6PB8GYf/DyPGNwy39zGHoFotljqnMdelJ8UCbSh4G9jKNsYiTpgoXsX0cC0dUnPNdi0+HpSzu5hCS3FqXNPt+KQh7J6DFkXXBDbsF2yq5CaRcgHLulniCzUDx949QPKt/2OlqMB2QbB1uGt7e2XMy4ZNG9fSHveMlUh8Sk5Y8f2P4ojg2TGq49q1LarHo7Ym7nEHg8ereoVE0P/A0A+ywJrLsj9VEVFZospJBbeDVnxh8GzRWNLVEhVzDGbNoB6aBj6t2PC1YinhcayQhOPjUKY9undR1yYxwXRuV92K5XGTNHocyNhR/+y0VpjFmOvMWOwCZKllZ+AyIoOR70kFSzZmx/JNgQpxI63E4vzyRFaPpIpVUaIw24rojnXbW8KNaT977/58TXBem9A3OrYIhlSyIjNozI+9qEaw5tUg+N9IQC5Y2XO5Amy9rY9WFEBhVYOg510dY+As2C8Pa9PixJHL0KUXIcz7o3SskREgV18UKUFaW6ygcOEbbB2bWSBSzP4OiE/bzwWLG9Tvn0lcU2SN7Lli9ZQNM76ahb/M9VID0AflrXxsT0Xik2Bx4h9yP5ho/nUwtFMfifDgMzoL31xKqZCKfioaI7B15E6I2Yg+kZ6LW2TDiLx9RIUm5ZAjNBaXuvV2lgFkerG1FemylTppimSuUk+NdFjRGQg33Gsm62IohD6KJlhjJUIV6SrF/5GMD+2RYoyXE6PRrtELBLBWumSae0+ss0Nczydt3KYu5KlnJpE+qwpD8VHTCMVpE0OutJ75xB+cuva9tRCl1B7kvShDdX3HL249jwefBaxQoVnQCREcdhVrSAeixi/H5RCTJuMCFbngfQ/oOJShHkJW06xxUATTv9zsHMwxvHisAVTAV5COt9CWSaxpz4y1kpx+GTiQNwtZAcvgNeGE0620yi1dhMt9XyoszCxrIpPbwECe+qoydW7YRmN9R482uOKrxFcNSw782V/n+lAfp4nzhDMYYfHxHuYWOJf6jDplybkrMuLDq7cZbqVRvAs81fRzEycs4nFayKYmQOGwtH+b30+TMHAdasrUq5PmHNx+2XeSFmvAOsTQLKETQfQOxYqKI4DXeJ2H4QhXR4O3tCWOW2FE9MqvxGLko/dLUxfM0InwVER/nA4dOvCnPAgrh3mSPlsNIwCJ2aoFRRd4BP0Zy2eZ0JW6Nh8+BBH6WyAUll9hQJ765kzDCbsfPR63uMut5EtCVLnjhjS4ADmnwU4AtticmqFkL+9BlYocGCq5wXDZrGGCJZ29XCCYsQULh4LjkGfHOHRZNhraghJQ874QFAzxtcpgbggs3HqKROQKBAUz8MdKKMcAI86nkpmFnSNJSjXFXpiJc3S08EoSxQ/Y92IvzMQ5PoIwHs72RQ2pbU6so1AUEixrpV7tXlccCfBhGw6gfjhtXJREvpuBoLY4LaYC1mys8ceHYWBXrJuO819N+yKnc7vyWDdYhdjpibvA77wRDYzV2F1OhnYzBa2lvoq5EgTUsVLkvdlOyQzcnHIzSKc3KeSUsC77rcl0FxiD6YIzH8xvNajyQQqfbbWa/jtuDdqX89I2jJ/SlkQ90MfGlN6LXmluM+HwN1yXPkD6kLlbBxL+aoZQkx1BenTGYQYQw5ISpffdgkEwo982Wme7QqhQPZ+Wop0cm46S+hIWFhFby58dWARXQGHkCaUF4d7lfUew97o77A/rimVR4LuWsdgb3BS84T2e1tB11T+2KI1dfwFXbTwDoLBEWr18RvaE14DjgaKRwsI7r/76bVqd7Z0dMDjMlbCC4NVUDGxArPXQt2fAeHBEyQErHSltznqVZllagF56NwIHjemLhT3mDIAIrORAX3zFx4LQTgZtJW7oU89MyyXQOBm1HGoC6tIMaIB+WWadKzjI6uP/88nRxpXIcefNwmzGWBMRSrCNNAXia0kufrlBbXgIC9FpcuB0TV/l1ZTPkki1YYg+DmDApoq1PAFTmpLuV2tzScJi3bttbkxX9a8aAeK0QShUhwgnHc+ygKhIVFE9q27fLANZVTo2wY+fz08PtuvVvC9vVbeSyGYOGztcZxkrbODns8vi7wPRzXoZezpB23iL+OGms1t1Igj107U4iY2f5aj+kKLH5RF7CYf7m/Vi3lT3jmTvXm5JvMJnpYSWlag9PQPPDsTmsz0uEUY7WrcBVWdPuhASpxYE+0bNSIoHlrCTKiaKmPNj6O1qbEUvCr8BeIP1kgwhTss0VLeMgN+oq4Zzd+ZqNK+tSIE9MtNsUbpNYbKj3AFVvGTIiab6LI0D37FNYxpyPF4VLOTWA4burX+PGqp1w91yJFz2tA+JoqxbUQR+2wl/AyAFW2UidZrRoK2IJ6fF0BUbtlnNxcrs0a1u5lqC4Dfu2VhBO1eVTjl+gDUhCdtAtQRMkccb7+6GW5061d9Tk5P+6sJR6mZr7G8z45Umt75QS47Enh+ITvlHWE4wwknIs38YNtm1I4nib/kY4nhKcDWrUDg3fbR4pVQicffToWkwc4CbVw2ao44LuXOugVP3fP+AITdjiJl7Ey8llJX9d5HH69g96Lxgy6WgtPL79IwWk5GNjgFaXDRMp43dctMetlZ030LG+Kmy5ZcRFYK2rUILWU/d45QGJpUKP1kx7qmWn8ckHYd4dNYg9DHwfnt1fi+56iadbOnEOwUPqpGojEy892d6i/u3ZzpAgUrFsCpZo94bvagluyX4LV3iqZbKC4Aa1MlZU5aCu2eJNGrZ8HjbXeMvEOAMlYcQRx1dxC/vB8oHjiNpqQrpTJCieOKGEJyAuLSgI0clLRrnZi5Ry8vcBt/mcUthi5sb7Zxnx0oUhDqB3Aj598SpN7y7RVtQyGL7r8TnlAh7TOghg7DO9UNpOl6cuwczlunLyn1PrXfrPDMN38x6uiZb5atBDI8HYa7FbQNy5HFkKP4rkv9APdhtXRqpKK3BzpYn+NITbkm5nRdEBaARRwY9zkphavwtAxAgNQBBfJHQzE18Ycdw7T7O8CFYSuZt55w5V/WBTv/SxKBB4pn++655Kh21bv7f7w/U4dI4VHaS9dPPNE/faNMF/nmClKmb20dhz7UZRX/XLmVbhEjHV0kefjfHI28kTkImH2QiHZlj73nB6r8E8MSXAWDmJpFHFxc70PA/zHJ8eSO5Reh6490bYAz0fLOL7wMmvuDsY1wdz5Z32px1cmGp47v7RTncyansHjTSMxALD9emfG8caUqvaOGlyYbsjEJiuDxyeM+pfFlsr8OMuZf9wkDPtrooZ36v22x5Q+aybTE+IfGnuJL8Jm14r7G5A/w7iTsKJL38gL1tjiUUIeD/kRAI1y5d5T+flmj4i02kfhbFV//jzQFff2tP/e/+fVr+5guxCECAP8M+SLMHuFJGt360Mv3XcVCtz07UwBYQN2kTb1VoIiHj5uiwDI+N8c34tlIVFIlwZtzYb6NWKGIxWxzJdnk0tE0ZQts36SEbLH+zsijUhYRNl4MdXmxXSviykgLzSWB5kxcEEl+nNyu30DrSUHPpgkPTMoSCct5oXKo7E1ew99D8nPhk5JTvS2wvStTrbtdfHkdBmtnm0KFNsZINEEYu2HZdvomlMi9Vq4mbgFGPTDgtQb2hoAFdfzyxiV9BI0NdMHQlWFEF/q2qgguIHIy5HCe4V2DnI3RrK9AOcPVe9yyZzXRdsw2eiAaRQUusjhhEiHbmAft3IFAQKKI7ChaQArgUiLozMqjSiNdRdGeK6OqdaUbb78xoqvGdWb4iucrj2HxD2WkHGiJWqDYg9HfTX/ek9XcM9NVLF4M2pGshqX+wHpq4eSfF611I6A+WasCRq6vmeDDvxdgWL0wIgcAlDu+0v7tOhsmBAXrq5WyA5zTcQovuWnj45KMEi9BVhM783Qb4op63O4rV14Bf4Axxvip6QXmeFovVRxmslx56eukSCf2ReE0N3K0Iz2INDUatt8m72POUcEniAyIDyBv3zh56MYm/v7MQXTLvZ9QGsGU99NUtIdoQOzDEua9fnvRHVJ6+/DpigfB+jAxAA7cSAzdU26eL/RaysevK4Reebm667P/4AgQKctdV11zfTMChh+lO9NBNtZ74wAEHufyj3GbAgT11V53ntGLFifeHUXq5b731189GGTINkOU31MC4+Ab9K/47quuFdsONMEy9vLM1gbdmIyM1NsoYY422yTiHNPFfsWaam6WFlsabaJIJWxjYdFt/ndLOOuvpt0hANxjwz6cP34xBBlnkUIJSlKEcFahEFapRIxmEhGyc8SZ0VoHf/B4UKVJR0aShS8fAjApzWmp+jPagbWG22RXzKbF0kmgcdkQqOYX2OkqU7KoLjjjmuBN22e28CxgyFlIzTTfHbHNNCQu7Dn6KOIcLW9MsDyeVbG/dwjOpYYlOtkoJN0k48cEEhETEvhWJQmOwOHyW6gWf3vrknfc+K7RiqKRKLXENilby38WDV7boqXuu0hCKMwNvbsSeFqzxijYyETZS/i0iI5deSIeepe3l0HPYNXqmruBVMAC0AQCgkC4UcKIAAKQTBb1QACjgBGFZDArlbSn8cdBnPJ/DEY50lKNlmfjivI6Pt7olHVZ+6Wnp2MhHhyChQwgfk1niNwDbxpEYKxlatFBIvzDYERuClMSEzPGxdOR6VmLDlplruuqeZwmiJ5Rsy168uZ2c4y1Yl/X/cMd2YOff45H2wVKBf2R5K/6jwv8bgyZQuW3cQXWhOjl+YvoMnxg8Uay11egeL4/Nn5o6Nnrsw5Yna/+z1UvVuepMdarKSvWIzDCwRrHVI+CJ/Dipl5VL/Hn5h0apcI83lvZZ5IuKTZH22z5npOCP/HfaASq7XV0wxyeP2VPtY8PHii3bkP8jCp8xt5a9q9NTmd8BAAA=") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+.dockyard-root[data-dy-theme="caffeine"][data-theme] {
+  color-scheme: light;
+  --dy-bg: #f7f5f0;
+  --dy-surface: #fbfaf7;
+  --dy-surface-subtle: #f3f0e9;
+  --dy-surface-strong: #eee9e0;
+  --dy-text: #1c1a17;
+  --dy-text-2: #5d574e;
+  --dy-text-3: #5d574e;
+  --dy-border: #d8d2c4;
+  --dy-control-border: #8c8374;
+  --dy-action: #2563eb;
+  --dy-action-hover: #1d4fd8;
+  --dy-on-action: #ffffff;
+  --dy-accent-text: #1d4ed8;
+  --dy-accent-soft: #e6edfc;
+  --dy-accent-border: #b4c6f3;
+  --dy-shadow: 0 10px 28px rgba(54, 44, 28, 0.08);
+  --dy-success: #136c4a;
+  --dy-success-bg: #e7f6ef;
+  --dy-warning: #805200;
+  --dy-warning-bg: #fff3d4;
+  --dy-danger: #a72a2a;
+  --dy-danger-bg: #ffeded;
+  --dy-info: #315ca8;
+  --dy-info-bg: #eaf2ff;
+  --dy-neutral: #5a574f;
+  --dy-neutral-bg: #ebe7de;
+  --dy-focus: #2563eb;
+  --dy-disabled-text: #5d574e;
+  --dy-disabled-bg: #eee9e0;
+  color: #1c1a17;
+  background: #f7f5f0;
+}
+.dockyard-root[data-dy-theme="kodama"][data-theme] {
+  color-scheme: light;
+  --dy-bg: #e9e2c8;
+  --dy-surface: #f1ebda;
+  --dy-surface-subtle: #ece5cf;
+  --dy-surface-strong: #e4dbbb;
+  --dy-text: #1d2416;
+  --dy-text-2: #4f4f35;
+  --dy-text-3: #4f4f35;
+  --dy-border: #bfae8a;
+  --dy-control-border: #776a4d;
+  --dy-action: #0e7490;
+  --dy-action-hover: #0b5f77;
+  --dy-on-action: #ffffff;
+  --dy-accent-text: #0a5a70;
+  --dy-accent-soft: #d7e6e0;
+  --dy-accent-border: #8db9c2;
+  --dy-shadow: 0 10px 28px rgba(54, 44, 28, 0.08);
+  --dy-success: #136c4a;
+  --dy-success-bg: #e7f6ef;
+  --dy-warning: #805200;
+  --dy-warning-bg: #fff3d4;
+  --dy-danger: #a72a2a;
+  --dy-danger-bg: #ffeded;
+  --dy-info: #315ca8;
+  --dy-info-bg: #eaf2ff;
+  --dy-neutral: #4f5444;
+  --dy-neutral-bg: #e3dcc4;
+  --dy-focus: #0e7490;
+  --dy-disabled-text: #4f4f35;
+  --dy-disabled-bg: #e4dbbb;
+  color: #1d2416;
+  background: #e9e2c8;
+}
+.dockyard-root[data-dy-theme="cobalt"][data-theme] {
+  color-scheme: dark;
+  --dy-bg: #070a12;
+  --dy-surface: #0e1422;
+  --dy-surface-subtle: #121a2b;
+  --dy-surface-strong: #182338;
+  --dy-text: #eef3fb;
+  --dy-text-2: #a9bad4;
+  --dy-text-3: #9cb0cd;
+  --dy-border: #223148;
+  --dy-control-border: #566e94;
+  --dy-action: #60a5fa;
+  --dy-action-hover: #86bbfb;
+  --dy-on-action: #061224;
+  --dy-accent-text: #9cc6fc;
+  --dy-accent-soft: #16253f;
+  --dy-accent-border: #2f5487;
+  --dy-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+  --dy-success: #72cda2;
+  --dy-success-bg: #16372a;
+  --dy-warning: #f0bd64;
+  --dy-warning-bg: #3a2c14;
+  --dy-danger: #ff9188;
+  --dy-danger-bg: #40201f;
+  --dy-info: #9ab9ff;
+  --dy-info-bg: #1c2d4a;
+  --dy-neutral: #bac2ce;
+  --dy-neutral-bg: #202939;
+  --dy-focus: #93c5fd;
+  --dy-disabled-text: #a9bad4;
+  --dy-disabled-bg: #182338;
+  color: #eef3fb;
+  background: #070a12 url("data:image/avif;base64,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") center / cover no-repeat fixed;
+}
+.dockyard-root[data-dy-theme="estuary"][data-theme] {
+  color-scheme: dark;
+  --dy-bg: #060f0e;
+  --dy-surface: #0b1816;
+  --dy-surface-subtle: #0f201d;
+  --dy-surface-strong: #152a26;
+  --dy-text: #eef7f3;
+  --dy-text-2: #a6c7bb;
+  --dy-text-3: #9cc0b3;
+  --dy-border: #1f3a33;
+  --dy-control-border: #4f7a6d;
+  --dy-action: #5eead4;
+  --dy-action-hover: #8af0e0;
+  --dy-on-action: #03201b;
+  --dy-accent-text: #93f1e2;
+  --dy-accent-soft: #11302b;
+  --dy-accent-border: #2b6458;
+  --dy-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+  --dy-success: #72cda2;
+  --dy-success-bg: #16372a;
+  --dy-warning: #f0bd64;
+  --dy-warning-bg: #3a2c14;
+  --dy-danger: #ff9188;
+  --dy-danger-bg: #40201f;
+  --dy-info: #9ab9ff;
+  --dy-info-bg: #1c2d4a;
+  --dy-neutral: #b8c8c2;
+  --dy-neutral-bg: #1d2b28;
+  --dy-focus: #5eead4;
+  --dy-disabled-text: #a6c7bb;
+  --dy-disabled-bg: #152a26;
+  color: #eef7f3;
+  background: #060f0e url("data:image/avif;base64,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") center / cover no-repeat fixed;
+}
+.dockyard-root[data-dy-theme="burgundy"][data-theme] {
+  color-scheme: dark;
+  --dy-bg: #0f080d;
+  --dy-surface: #180c14;
+  --dy-surface-subtle: #1f111b;
+  --dy-surface-strong: #2a1724;
+  --dy-text: #fbeef2;
+  --dy-text-2: #d1aec3;
+  --dy-text-3: #c8a2b9;
+  --dy-border: #3a2233;
+  --dy-control-border: #83566e;
+  --dy-action: #f472b6;
+  --dy-action-hover: #f794c8;
+  --dy-on-action: #2b0718;
+  --dy-accent-text: #f9a8d4;
+  --dy-accent-soft: #3a1529;
+  --dy-accent-border: #73305a;
+  --dy-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+  --dy-success: #72cda2;
+  --dy-success-bg: #16372a;
+  --dy-warning: #f0bd64;
+  --dy-warning-bg: #3a2c14;
+  --dy-danger: #ff9188;
+  --dy-danger-bg: #40201f;
+  --dy-info: #9ab9ff;
+  --dy-info-bg: #1c2d4a;
+  --dy-neutral: #cdbdc6;
+  --dy-neutral-bg: #2c1f29;
+  --dy-focus: #f9a8d4;
+  --dy-disabled-text: #d1aec3;
+  --dy-disabled-bg: #2a1724;
+  color: #fbeef2;
+  background: #0f080d url("data:image/avif;base64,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") center / cover no-repeat fixed;
+}
+.dockyard-root[data-dy-theme="violet"][data-theme] {
+  color-scheme: dark;
+  --dy-bg: #0a0813;
+  --dy-surface: #110d1e;
+  --dy-surface-subtle: #171228;
+  --dy-surface-strong: #201936;
+  --dy-text: #f1eefb;
+  --dy-text-2: #bab2d9;
+  --dy-text-3: #b1a8d2;
+  --dy-border: #2c2449;
+  --dy-control-border: #675d97;
+  --dy-action: #a78bfa;
+  --dy-action-hover: #bba5fb;
+  --dy-on-action: #150a35;
+  --dy-accent-text: #c9bcfd;
+  --dy-accent-soft: #241b45;
+  --dy-accent-border: #4d3e88;
+  --dy-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+  --dy-success: #72cda2;
+  --dy-success-bg: #16372a;
+  --dy-warning: #f0bd64;
+  --dy-warning-bg: #3a2c14;
+  --dy-danger: #ff9188;
+  --dy-danger-bg: #40201f;
+  --dy-info: #9ab9ff;
+  --dy-info-bg: #1c2d4a;
+  --dy-neutral: #c3bed6;
+  --dy-neutral-bg: #231d36;
+  --dy-focus: #c4b5fd;
+  --dy-disabled-text: #bab2d9;
+  --dy-disabled-bg: #201936;
+  color: #f1eefb;
+  background: #0a0813 url("data:image/avif;base64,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") center / cover no-repeat fixed;
+}
+.dockyard-root[data-dy-theme="ember"][data-theme] {
+  color-scheme: dark;
+  --dy-bg: #0f0811;
+  --dy-surface: #180c1b;
+  --dy-surface-subtle: #1f1023;
+  --dy-surface-strong: #2a162e;
+  --dy-text: #faf0f1;
+  --dy-text-2: #d4b1c4;
+  --dy-text-3: #cba5ba;
+  --dy-border: #3b2440;
+  --dy-control-border: #85607f;
+  --dy-action: #fb923c;
+  --dy-action-hover: #fcaa66;
+  --dy-on-action: #2b1203;
+  --dy-accent-text: #fdba74;
+  --dy-accent-soft: #3a1f12;
+  --dy-accent-border: #7f4519;
+  --dy-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+  --dy-success: #72cda2;
+  --dy-success-bg: #16372a;
+  --dy-warning: #f0bd64;
+  --dy-warning-bg: #3a2c14;
+  --dy-danger: #ff9188;
+  --dy-danger-bg: #40201f;
+  --dy-info: #9ab9ff;
+  --dy-info-bg: #1c2d4a;
+  --dy-neutral: #cdbfc8;
+  --dy-neutral-bg: #2b1f2e;
+  --dy-focus: #fdba74;
+  --dy-disabled-text: #d4b1c4;
+  --dy-disabled-bg: #2a162e;
+  color: #faf0f1;
+  background: #0f0811 url("data:image/avif;base64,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") center / cover no-repeat fixed;
+}
+.dockyard-root[data-dy-theme="neon"][data-theme] {
+  color-scheme: dark;
+  --dy-bg: #03160f;
+  --dy-surface: #062419;
+  --dy-surface-subtle: #082c20;
+  --dy-surface-strong: #0c3828;
+  --dy-text: #fffdf1;
+  --dy-text-2: #b4d6c3;
+  --dy-text-3: #acd1bc;
+  --dy-border: #145238;
+  --dy-control-border: #3f8d6b;
+  --dy-action: #ffb21c;
+  --dy-action-hover: #ffc451;
+  --dy-on-action: #2a1900;
+  --dy-accent-text: #ffe1a1;
+  --dy-accent-soft: #2b3313;
+  --dy-accent-border: #8a6512;
+  --dy-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+  --dy-success: #72cda2;
+  --dy-success-bg: #16372a;
+  --dy-warning: #f0bd64;
+  --dy-warning-bg: #3a2c14;
+  --dy-danger: #ff9188;
+  --dy-danger-bg: #40201f;
+  --dy-info: #9ab9ff;
+  --dy-info-bg: #1c2d4a;
+  --dy-neutral: #bfd3c8;
+  --dy-neutral-bg: #12332a;
+  --dy-focus: #ffe1a1;
+  --dy-disabled-text: #b4d6c3;
+  --dy-disabled-bg: #0c3828;
+  color: #fffdf1;
+  background: #03160f url("data:image/avif;base64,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") center / cover no-repeat fixed;
+}
+.dockyard-root[data-dy-theme="grove"][data-theme] {
+  color-scheme: dark;
+  --dy-bg: #12180e;
+  --dy-surface: #1b2315;
+  --dy-surface-subtle: #212a1a;
+  --dy-surface-strong: #2a3421;
+  --dy-text: #f5efd9;
+  --dy-text-2: #cdcca9;
+  --dy-text-3: #c5c4a2;
+  --dy-border: #3a4529;
+  --dy-control-border: #6f7f53;
+  --dy-action: #b9cf72;
+  --dy-action-hover: #cadc8f;
+  --dy-on-action: #1a2204;
+  --dy-accent-text: #e4efb9;
+  --dy-accent-soft: #2c3a1a;
+  --dy-accent-border: #66783a;
+  --dy-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+  --dy-success: #72cda2;
+  --dy-success-bg: #16372a;
+  --dy-warning: #f0bd64;
+  --dy-warning-bg: #3a2c14;
+  --dy-danger: #ff9188;
+  --dy-danger-bg: #40201f;
+  --dy-info: #9ab9ff;
+  --dy-info-bg: #1c2d4a;
+  --dy-neutral: #cfcab4;
+  --dy-neutral-bg: #2c3322;
+  --dy-focus: #e4efb9;
+  --dy-disabled-text: #cdcca9;
+  --dy-disabled-bg: #2a3421;
+  color: #f5efd9;
+  background: #12180e url("data:image/avif;base64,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") center / cover no-repeat fixed;
+}
+.dockyard-root[data-dy-theme="auto"][data-dy-host="hermes-desktop"][data-theme="light"] {
+  --dy-host-text: var(--ui-text-primary, #15171c);
+  --dy-host-surface: var(--ui-bg-editor, #ffffff);
+  --dy-host-accent: var(--ui-accent, #3654c7);
+  --dy-bg: transparent;
+  --dy-surface: var(--dy-host-surface);
+  --dy-surface-subtle: color-mix(in srgb, var(--dy-host-text) 5%, var(--dy-host-surface));
+  --dy-surface-strong: color-mix(in srgb, var(--dy-host-text) 9%, var(--dy-host-surface));
+  --dy-text: var(--dy-host-text);
+  --dy-text-2: var(--ui-text-secondary, #515968);
+  --dy-text-3: var(--ui-text-tertiary, #626c7b);
+  --dy-border: var(--ui-stroke-secondary, #d7dce4);
+  --dy-control-border: var(--ui-stroke-primary, #87909d);
+  --dy-action: var(--dy-host-action, #3654c7);
+  --dy-action-hover: var(--dy-host-action, #2945b4);
+  --dy-on-action: var(--dy-host-on-action, #ffffff);
+  --dy-accent-text: var(--dy-host-text);
+  --dy-accent-soft: color-mix(in srgb, var(--dy-host-accent) 14%, var(--dy-host-surface));
+  --dy-accent-border: color-mix(in srgb, var(--dy-host-accent) 45%, var(--dy-host-surface));
+  --dy-neutral: var(--ui-text-secondary, #596273);
+  --dy-neutral-bg: color-mix(in srgb, var(--dy-host-text) 8%, var(--dy-host-surface));
+  --dy-focus: var(--ui-accent, #3654c7);
+  --dy-disabled-text: var(--ui-text-tertiary, #515968);
+  --dy-disabled-bg: color-mix(in srgb, var(--dy-host-text) 8%, var(--dy-host-surface));
+  color: var(--dy-text);
+  background: transparent;
+}
+.dockyard-root[data-dy-theme="auto"][data-dy-host="hermes-desktop"][data-theme="dark"] {
+  --dy-host-text: var(--ui-text-primary, #f3f5f7);
+  --dy-host-surface: var(--ui-bg-editor, #171b22);
+  --dy-host-accent: var(--ui-accent, #3654c7);
+  --dy-bg: transparent;
+  --dy-surface: var(--dy-host-surface);
+  --dy-surface-subtle: color-mix(in srgb, var(--dy-host-text) 5%, var(--dy-host-surface));
+  --dy-surface-strong: color-mix(in srgb, var(--dy-host-text) 9%, var(--dy-host-surface));
+  --dy-text: var(--dy-host-text);
+  --dy-text-2: var(--ui-text-secondary, #b6beca);
+  --dy-text-3: var(--ui-text-tertiary, #949eac);
+  --dy-border: var(--ui-stroke-secondary, #2e3541);
+  --dy-control-border: var(--ui-stroke-primary, #5f6977);
+  --dy-action: var(--dy-host-action, #3654c7);
+  --dy-action-hover: var(--dy-host-action, #4662d4);
+  --dy-on-action: var(--dy-host-on-action, #ffffff);
+  --dy-accent-text: var(--dy-host-text);
+  --dy-accent-soft: color-mix(in srgb, var(--dy-host-accent) 14%, var(--dy-host-surface));
+  --dy-accent-border: color-mix(in srgb, var(--dy-host-accent) 45%, var(--dy-host-surface));
+  --dy-neutral: var(--ui-text-secondary, #bac2ce);
+  --dy-neutral-bg: color-mix(in srgb, var(--dy-host-text) 8%, var(--dy-host-surface));
+  --dy-focus: var(--ui-accent, #8fa2ff);
+  --dy-disabled-text: var(--ui-text-tertiary, #b6beca);
+  --dy-disabled-bg: color-mix(in srgb, var(--dy-host-text) 8%, var(--dy-host-surface));
+  color: var(--dy-text);
+  background: transparent;
+}
+/* Themes with a background: the art shows in the page gutters, the top bar is
+   frosted glass, and reading surfaces (cards, panels, tables) stay opaque.
+   The glass is a layer behind the bar's content, not the bar itself: a
+   backdrop filter on the bar would trap the switcher's fixed overlay inside it. */
+.dockyard-root[data-dy-art] .dockyard-consolebar { background: transparent; }
+.dockyard-root[data-dy-art] .dockyard-consolebar::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: color-mix(in srgb, var(--dy-surface) 78%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+}
+.dockyard-root[data-dy-font="space-grotesk"] { font-family: "Dockyard Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+.dockyard-root[data-dy-font="jetbrains-mono"] { font-family: "Dockyard JetBrains Mono", ui-monospace, monospace; }
+.dockyard-root[data-dy-font="space-mono"] { font-family: "Dockyard Space Mono", ui-monospace, monospace; }
+.dockyard-root[data-dy-font] :is(input, select, textarea) { font-family: inherit; }
+/* Monospace letters are wider: the tab bar keeps its spacing with smaller tab text. */
+.dockyard-root[data-dy-font$="-mono"] .dockyard-tab { font-size: 12px; padding-inline: 8px; }
+
+/* The Map tab, second round. Every colour comes from the app's theme, so all nine themes work.
+   Orange (the theme's accent) means one thing here: touched last. */
+body { margin: 0; }
+.dockyard-root { min-height: 100vh; }
+.dockyard-root .i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dockyard-root [data-z] { --hue: var(--dy-text); }
+.dockyard-root [data-z="1"] { --hue: #6f9dff; } .dockyard-root [data-z="2"] { --hue: #b07cff; } .dockyard-root [data-z="3"] { --hue: #1fb8a6; } .dockyard-root [data-z="4"] { --hue: #f06fa4; }
+.dockyard-root [data-z] { --z: color-mix(in oklab, var(--hue) 62%, var(--dy-text)); --fill: color-mix(in oklab, var(--dy-text) 5%, var(--dy-surface-strong)); } .dockyard-root[data-theme="light"] [data-z] { --z: color-mix(in oklab, var(--hue) 42%, var(--dy-text)); } .dockyard-root .map [data-z="0"] { --z: var(--dy-text-2); }
+
+/* not part of the app: the mock-up's own controls, below everything */
+.mock { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 7px 13px; border: 1px dashed var(--dy-control-border); border-radius: 12px; background: var(--dy-surface); font-size: 12.5px; color: var(--dy-text-2); } .mock > b { color: var(--dy-text); } .mock label { display: inline-flex; align-items: center; gap: 7px; }
+.dockyard-root :is(.mock, .switch) select { min-height: 32px; padding: 3px 8px; border: 1px solid var(--dy-control-border); border-radius: 8px; background: var(--dy-surface); color: var(--dy-text); font: inherit; } .dockyard-root .dockyard-brand-zone { display: flex; flex-wrap: nowrap; align-items: center; gap: 18px; } .dockyard-root .switch { display: inline-flex; align-items: center; } .dockyard-root .switch span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .dockyard-root .switch select { min-height: 38px; font-size: 14px; font-weight: 650; }
+.dockyard-root .strip { display: flex; align-items: center; justify-content: space-between; gap: 10px 32px; margin: 14px 2px 10px; } .dockyard-root .strip .acts { flex: none; }
+.dockyard-root .strip h1 { margin: 0; font-size: 25px; line-height: 1.2; letter-spacing: -.025em; } .dockyard-root .strip p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.5; color: var(--dy-text-2); text-wrap: pretty; } .dockyard-root .strip .i { width: 15px; height: 15px; }
+.dockyard-root.big :is(.dockyard-consolebar, .dockyard-project-toolbar) { display: none; }
+
+/* small shared pieces */
+.dockyard-root .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .dockyard-root .acts .dockyard-button { flex: none; white-space: nowrap; }
+.dockyard-root .map .dockyard-button.primary { border-color: transparent; background: var(--dy-text); color: var(--dy-bg); } .dockyard-root .map .dockyard-button.primary:hover { background: color-mix(in oklab, var(--dy-text) 86%, var(--dy-bg)); } .dockyard-root .dockyard-button:disabled { opacity: 1; color: var(--dy-disabled-text); background: var(--dy-disabled-bg); cursor: default; }
+.dockyard-root .textlink { min-height: 28px; padding: 2px 0; border: 0; background: none; color: var(--dy-text); font: inherit; font-size: 13px; font-weight: 550; text-align: left; white-space: nowrap; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--dy-control-border); cursor: pointer; } .dockyard-root .textlink:hover { text-decoration-color: currentColor; }
+.dockyard-root .seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--dy-border); border-radius: 10px; } .dockyard-root .seg button { min-height: 34px; padding: 4px 12px; border: 0; border-radius: 7px; background: transparent; color: var(--dy-text-2); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; } .dockyard-root .seg button:hover { color: var(--dy-text); } .dockyard-root .seg button[aria-pressed="true"] { background: var(--dy-surface-strong); color: var(--dy-text); }
+.dockyard-root .mark { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; font-size: 13px; line-height: 20px; } .dockyard-root .pill { padding: 0 8px; border-radius: 6px; background: var(--dy-action); color: var(--dy-on-action); font-size: 12px; font-weight: 700; white-space: nowrap; } .dockyard-root .count { color: var(--dy-text-2); white-space: nowrap; }
+
+/* the map at rest */
+.dockyard-root .map { --stage: color-mix(in oklab, var(--dy-bg) 88%, var(--dy-surface)); --spine: color-mix(in oklab, var(--dy-text) 72%, var(--stage)); --soft: color-mix(in oklab, var(--dy-text) 24%, var(--stage)); }
+.dockyard-root .stage { position: relative; box-sizing: border-box; padding: 22px 26px 12px; border: 1px solid var(--dy-border); border-bottom: 0; border-radius: 16px 16px 0 0; background: radial-gradient(circle at 1.5px 1.5px, color-mix(in srgb, var(--dy-text) 7%, transparent) 1px, transparent 1.6px) 0 0 / 24px 24px var(--stage); }
+.dockyard-root .board { position: relative; box-sizing: border-box; margin: -22px -26px -12px; padding: 22px 26px 12px; } .dockyard-root .whole { position: relative; transition: opacity .18s, visibility 0s; } .dockyard-root .focused .whole { opacity: 0; visibility: hidden; transition: opacity .18s, visibility 0s .18s; }
+.dockyard-root .groups { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-template-rows: auto auto auto; column-gap: 40px; }
+.dockyard-root .group { display: grid; grid-column: span var(--k); grid-row: span 3; grid-template-columns: subgrid; grid-template-rows: subgrid; } .dockyard-root .group > h3 { grid-column: 1 / -1; }
+.dockyard-root .stage h3 { margin: 0; padding: 9px 0 12px; border-top: 3px solid var(--z); color: var(--z); font-size: 15px; line-height: 20px; font-weight: 650; letter-spacing: -.015em; }
+.dockyard-root .card { position: relative; z-index: 2; box-sizing: border-box; width: 100%; border: 1px solid transparent; font: inherit; color: var(--dy-text); text-align: left; cursor: pointer; background: var(--fill); transition: transform .16s ease-out, border-color .16s, background-color .2s, opacity .2s; }
+.dockyard-root .card strong { font-weight: 650; letter-spacing: -.02em; overflow-wrap: anywhere; } .dockyard-root .card .i { color: var(--z); } .dockyard-root .card .short { color: var(--dy-text-2); font-size: 13.5px; line-height: 1.45; }
+.dockyard-root .card:hover { transform: translateY(-1px); border-color: var(--z); } .dockyard-root .card:active { transform: scale(.985); }
+.dockyard-root .step { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr auto; gap: 4px 10px; min-height: 166px; padding: 16px 18px 15px; border-radius: 13px; } .dockyard-root .step > :is(strong, .short, .mark) { grid-column: 1 / -1; } .dockyard-root .step strong { margin-top: 5px; font-size: 18.5px; line-height: 1.2; letter-spacing: -.04em; } .dockyard-root .step .i { width: 27px; height: 27px; } .dockyard-root .step .mark { margin-top: 8px; }
+.dockyard-root .no { font-size: 32px; line-height: 27px; font-weight: 750; letter-spacing: -.05em; color: var(--z); }
+.dockyard-root .under { display: grid; align-content: start; gap: 6px; margin-top: 6px; }
+.dockyard-root .helper { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 13px; min-height: 54px; padding: 6px 14px 6px 18px; border-radius: 13px; background: color-mix(in oklab, var(--fill) 62%, var(--stage)); } .dockyard-root .helper strong { display: block; font-size: 14px; line-height: 1.28; font-weight: 550; } .dockyard-root .still .count { color: var(--dy-text-3); }
+.dockyard-root .base { margin-top: 20px; } .dockyard-root .base h3 { display: flex; justify-content: space-between; } .dockyard-root .base h3 .textlink { min-height: 20px; padding: 0; color: var(--dy-text-2); font-weight: 450; letter-spacing: 0; } .dockyard-root .slabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; }
+.dockyard-root .slab { display: grid; grid-template-columns: 23px minmax(0, 1fr) auto; align-items: center; gap: 13px; min-height: 62px; padding: 10px 18px; border-radius: 13px; } .dockyard-root .slab .i { width: 23px; height: 23px; } .dockyard-root .slab .in { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; } .dockyard-root .slab strong { font-size: 15.5px; } .dockyard-root .slab:not(:only-child) .short { flex-basis: 100%; font-size: 13px; }
+.dockyard-root .extra { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .dockyard-root .extra .helper { width: auto; border-radius: 10px; }
+.dockyard-root .card.last { border-color: var(--dy-action); box-shadow: 0 0 0 1px var(--dy-action); }
+.dockyard-root .replaying .card { opacity: .66; border-color: transparent; box-shadow: none; transition: none; } .dockyard-root .replaying .card.hot { opacity: 1; border-color: var(--dy-action); background: color-mix(in oklab, var(--dy-action) 22%, var(--fill)); box-shadow: 0 0 0 1px var(--dy-action), 0 0 34px -4px color-mix(in srgb, var(--dy-action) 80%, transparent); } .dockyard-root .hot .count { padding: 0 8px; border-radius: 6px; background: var(--dy-action); color: var(--dy-on-action); font-weight: 700; } .dockyard-root .waiting .works { visibility: hidden; }
+.dockyard-root:is([data-lit="work"], [data-lit="walk"]) .whole .card { opacity: .5; border-color: transparent; box-shadow: none; } .dockyard-root[data-lit] .whole .card.lit { opacity: 1; border-color: var(--dy-text); box-shadow: 0 0 0 1px var(--dy-text); }
+.dockyard-root .enter .card { animation: rise .44s cubic-bezier(.2,.8,.3,1) both; animation-delay: calc(var(--i, 0) * 45ms); } @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+.dockyard-root .lines { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; overflow: visible; } .dockyard-root .run { fill: none; stroke: var(--spine); stroke-width: 2.4; } .dockyard-root .run.soft { stroke: var(--soft); } .dockyard-root .run.on { stroke: var(--dy-text); stroke-width: 3; } .dockyard-root .tip { fill: none; stroke: var(--spine); stroke-width: 1.9; } .dockyard-root .tip.soft { stroke: var(--soft); } .dockyard-root .tip.on { stroke: var(--dy-text); } .dockyard-root .enter .run { animation: appear .35s .3s both; } @keyframes appear { from { opacity: 0; } }
+
+/* the map around one part: up to three framed groups, one arrow each */
+.dockyard-root .around { position: absolute; inset: 0 0 auto; z-index: 4; display: grid; grid-template-columns: var(--cols); align-items: center; justify-content: center; box-sizing: border-box; min-height: 100%; padding: 100px 30px 30px; } .dockyard-root .around > :not(.back, .both, .lines) { grid-row: 1; }
+.dockyard-root .back { position: absolute; top: 18px; left: 26px; display: inline-flex; align-items: center; gap: 9px; min-height: 38px; padding: 4px 15px 4px 11px; border: 1px solid var(--dy-control-border); border-radius: 10px; background: var(--stage); color: var(--dy-text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; } .dockyard-root .back:hover { border-color: var(--dy-text); }
+.dockyard-root .side { position: relative; min-width: 0; margin: 0; } .dockyard-root .stage .side h3 { position: absolute; bottom: 100%; left: 2px; padding: 0 0 10px; border: 0; color: var(--dy-text); font-size: 16px; white-space: nowrap; }
+.dockyard-root .nodes { display: grid; gap: 5px; padding: 6px; border-radius: 17px; background: color-mix(in oklab, var(--dy-text) 6%, var(--stage)); box-shadow: 0 0 0 2px color-mix(in oklab, var(--dy-text) 50%, var(--stage)); } .dockyard-root .nodes .helper { min-height: 44px; border-radius: 12px; background: var(--fill); } .dockyard-root .nodes .helper strong { color: var(--dy-text); font-weight: 550; } .dockyard-root .nodes .helper .i { color: var(--z); }
+.dockyard-root .side.both { grid-column: 1 / -1; grid-row: 2; justify-self: start; width: min(100%, calc(var(--m) * 286px)); margin-top: 74px; } .dockyard-root .both .nodes { grid-template-columns: repeat(var(--m), minmax(0, 1fr)); } .dockyard-root .stage .side.both h3 { left: calc(50% + 22px); padding-bottom: 24px; }
+.dockyard-root .core { position: relative; z-index: 3; display: grid; gap: 10px; padding: 24px 26px; border-radius: 18px; background: var(--fill); box-shadow: 0 0 0 2.6px var(--dy-text); } .dockyard-root .core .top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; } .dockyard-root .core .top .i { width: 30px; height: 30px; color: var(--z); } .dockyard-root .core h2 { margin: 0; font-size: 23px; line-height: 1.18; letter-spacing: -.045em; outline: none; } .dockyard-root .core .textlink { color: var(--dy-text-2); font-weight: 450; } .dockyard-root .core p { margin: 0; font-size: 15px; line-height: 1.55; } .dockyard-root .core .when { font-size: 13.5px; color: var(--dy-text-2); }
+.dockyard-root :is(.run.join, .run.word) { animation: appear .3s .22s both; } .dockyard-root .run.word { fill: var(--dy-text-2); stroke: none; font-size: 13px; }
+
+/* the work underneath */
+.dockyard-root .rail { position: relative; padding: 14px 26px 24px; border: 1px solid var(--dy-border); border-radius: 0 0 16px 16px; background: var(--dy-surface); }
+.dockyard-root .rail header { display: flex; align-items: center; justify-content: space-between; gap: 10px 28px; min-height: 52px; margin-bottom: 16px; } .dockyard-root .rail header .acts { flex: none; } .dockyard-root .rail header .dockyard-button .i { width: 14px; height: 14px; } .dockyard-root .rail h2 { margin: 0; font-size: 19px; line-height: 1.35; letter-spacing: -.03em; } .dockyard-root .rail header p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--dy-text-2); } .dockyard-root .rail header p .textlink { min-height: 22px; padding: 0; font-size: 13.5px; font-weight: 450; color: inherit; }
+.dockyard-root .rail header .caption { max-width: 88ch; font-size: 15.5px; color: var(--dy-text); } .dockyard-root .caption b { font-weight: 650; } .dockyard-root .replay .caption { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dockyard-root .track { position: absolute; top: -2px; left: 0; right: 0; height: 3px; background: var(--dy-border); } .dockyard-root #head { display: block; width: 0; height: 100%; background: var(--dy-action); transition: width .16s linear; }
+.dockyard-root .works { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--c) - 1) * 26px) / var(--c)); gap: 26px; margin: 0; padding: 0; overflow-x: auto; list-style: none; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--dy-control-border) transparent; }
+.dockyard-root .work { display: flex; flex-direction: column; gap: 5px; padding: 10px 14px 13px 17px; border-left: 3px solid var(--dy-border); border-radius: 0 12px 12px 0; scroll-snap-align: start; transition: border-color .18s, background-color .18s; } .dockyard-root .work:is(:hover, .on, .open) { background: var(--dy-surface-strong); } .dockyard-root .work:is(:hover, .on, .open) .chip { background: color-mix(in oklab, var(--dy-text) 14%, var(--dy-surface-strong)); } .dockyard-root .meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; } .dockyard-root .work.newest { border-color: var(--dy-action); } .dockyard-root[data-lit="work"] .work.newest { border-color: var(--dy-border); } .dockyard-root[data-lit="work"] .whole .pill { display: none; } .dockyard-root[data-lit="work"] .chip.last { background: color-mix(in oklab, var(--dy-text) 14%, var(--dy-surface-strong)); color: var(--dy-text); } .dockyard-root .work:is(:hover, .on, .open), .dockyard-root[data-lit="work"] .work.on { border-color: var(--dy-text); }
+.dockyard-root .work h3 { margin: 0; font-size: 15px; line-height: 1.38; font-weight: 650; letter-spacing: -.02em; overflow-wrap: anywhere; } .dockyard-root .is em { margin-right: 8px; padding: 1px 8px; border-radius: 6px; background: var(--dy-text); color: var(--dy-bg); font-size: 12px; font-style: normal; font-weight: 650; } .dockyard-root .work p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--dy-text-2); } .dockyard-root .work .is { margin-top: 4px; color: var(--dy-text); } .dockyard-root .work .acts { margin-top: auto; padding-top: 9px; gap: 6px 10px; } .dockyard-root .work .textlink { min-height: 24px; padding: 0; font-weight: 450; }
+.dockyard-root .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; padding-top: 4px; } .dockyard-root .chip { display: inline-flex; align-items: center; gap: 7px; min-height: 26px; padding: 1px 9px 1px 7px; border: 0; border-radius: 7px; background: var(--dy-surface-strong); color: var(--dy-text); font: inherit; font-size: 12.5px; cursor: pointer; } .dockyard-root .chip .i { width: 14px; height: 14px; color: var(--z); } .dockyard-root .chip:hover { background: color-mix(in oklab, var(--dy-text) 18%, var(--dy-surface-strong)); } .dockyard-root .chip.last { background: var(--dy-action); color: var(--dy-on-action); font-weight: 650; } .dockyard-root .chip.last .i { color: currentColor; }
+.dockyard-root .did { display: grid; gap: 5px; max-height: 200px; margin: 6px 0 0; padding: 0; overflow: auto; list-style: none; font-size: 13px; line-height: 1.45; color: var(--dy-text-2); scrollbar-width: thin; } .dockyard-root .did li { position: relative; padding-left: 15px; overflow-wrap: anywhere; } .dockyard-root .did li::before { content: ""; position: absolute; left: 1px; top: .55em; width: 5px; height: 5px; border-radius: 50%; background: var(--dy-control-border); }
+.dockyard-root .task-form { display: grid; gap: 9px; margin-top: 6px; } .dockyard-root .task-form label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; } .dockyard-root .task-form input { min-width: 0; min-height: 40px; padding: 7px 11px; border: 1px solid var(--dy-control-border); border-radius: 9px; background: var(--dy-surface); color: var(--dy-text); font: inherit; } .dockyard-root .task-form div { display: flex; gap: 8px; }
+.dockyard-root dialog { width: min(480px, calc(100vw - 32px)); padding: 22px 24px; border: 1px solid var(--dy-control-border); border-radius: 16px; background: var(--dy-surface); color: var(--dy-text); } .dockyard-root dialog::backdrop { background: rgba(6, 3, 8, .62); } .dockyard-root dialog h2 { margin: 0 0 8px; font-size: 19px; } .dockyard-root dialog p { margin: 0 0 16px; color: var(--dy-text-2); }
+.dockyard-root .toast-map { position: fixed; z-index: 60; left: 50%; bottom: 22px; transform: translateX(-50%); margin: 0; padding: 11px 17px; border-radius: 10px; background: var(--dy-text); color: var(--dy-bg); font-size: 13.5px; font-weight: 600; } .dockyard-root .toast-map[hidden] { display: none; }
+
+@media (max-width: 1240px) { .dockyard-root .works { grid-auto-columns: 330px; } }
+@media (max-width: 1040px) {
+  .dockyard-root .lines { display: none; } .dockyard-root .groups { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 20px; } .dockyard-root .group { grid-column: auto; grid-row: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .dockyard-root .step { min-height: 0; margin-bottom: 6px; } .dockyard-root .under { margin: 0; } .dockyard-root .slabs { grid-auto-flow: row; }
+  .dockyard-root .focused .whole { display: none; } .dockyard-root .focused .board { min-height: 0 !important; } .dockyard-root .around { position: relative; min-height: 0; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 52px 2px 6px; } .dockyard-root .around > :not(.back) { grid-column: 1 !important; grid-row: auto !important; } .dockyard-root .around > span { display: none; } .dockyard-root .back { top: 0; left: 0; } .dockyard-root .core { order: -1; } .dockyard-root .stage .side h3 { position: static; white-space: normal; } .dockyard-root .side.both { width: 100%; margin: 0; } .dockyard-root .both .nodes { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .dockyard-root .strip { flex-direction: column; align-items: flex-start; } .dockyard-root .stage { padding: 14px 12px; } .dockyard-root .board { margin: -14px -12px; padding: 14px 12px; } .dockyard-root .rail { padding-inline: 14px; } .dockyard-root .rail header { flex-direction: column; align-items: flex-start; } .dockyard-root .rail header .acts { flex: auto; } .dockyard-root .replay .caption { white-space: normal; }
+  .dockyard-root .works { grid-auto-flow: row; grid-auto-columns: auto; } .dockyard-root :is(.textlink, .seg button, .chip, .acts .dockyard-button, .back, .mock select, .switch select) { min-height: 40px !important; } .dockyard-root .slab { grid-template-columns: 23px minmax(0, 1fr); } .dockyard-root .slab > .mark { grid-column: 2; } .dockyard-root .base h3 { flex-wrap: wrap; gap: 0 18px; } .dockyard-root .textlink { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) { .dockyard-root :is(.card, .run, #head, .whole) { transition: none !important; animation: none !important; } }
+
+/* The Technical view. Same colours, same cards; code in a code font whatever font the app uses. */
+.dockyard-root code { font-family: "Dockyard JetBrains Mono", ui-monospace, monospace; font-size: .95em; overflow-wrap: anywhere; } .dockyard-root .map small { font-size: 12.5px; color: var(--dy-text-2); }
+.dockyard-root .strip .mode { border-color: var(--dy-control-border); } .dockyard-root .strip .mode button { min-height: 32px; } .dockyard-root .facts { font-size: 13px; }
+.dockyard-root .layers { position: relative; z-index: 6; display: grid; gap: 6px; margin-bottom: 20px; } .dockyard-root .layers > div { display: flex; flex-wrap: wrap; gap: 6px; } .dockyard-root .layers button { display: inline-flex; align-items: baseline; gap: 8px; min-height: 38px; padding: 8px 12px; border: 1px solid var(--dy-border); border-radius: 10px; background: transparent; color: var(--dy-text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; } .dockyard-root .layers button:hover { border-color: var(--dy-text); } .dockyard-root .layers button[aria-pressed="true"] { background: var(--dy-text); border-color: var(--dy-text); color: var(--dy-bg); } .dockyard-root .layers button[aria-pressed="true"] small { color: inherit; } .dockyard-root .layers p { margin: 0; font-size: 12.5px; color: var(--dy-text-2); }
+.dockyard-root .source { margin: 14px 0 6px; font-size: 12.5px; line-height: 1.5; color: var(--dy-text-2); } .dockyard-root .stage h3.plain { padding: 0 0 14px; border: 0; color: var(--dy-text); font-size: 17px; } .dockyard-root .code { font-family: "Dockyard JetBrains Mono", ui-monospace, monospace; }
+
+/* tables of facts */
+.dockyard-root .sheet { overflow: auto; border-radius: 11px; background: var(--dy-surface); scrollbar-width: thin; scrollbar-color: var(--dy-control-border) transparent; } .dockyard-root .sheet.tall { max-height: 470px; } .dockyard-root .sheet table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.45; } .dockyard-root .sheet th { position: sticky; top: 0; z-index: 1; padding: 9px 14px; background: var(--dy-surface-strong); color: var(--dy-text-2); font-size: 12.5px; font-weight: 600; text-align: left; white-space: nowrap; } .dockyard-root .sheet td { padding: 7px 14px; border-top: 1px solid var(--dy-border); vertical-align: top; color: var(--dy-text); } .dockyard-root .sheet .textlink { min-height: 22px; padding: 0; white-space: normal; overflow-wrap: anywhere; } .dockyard-root .sheet .chips { padding: 0; } .dockyard-root .dim { color: var(--dy-text-2); } .dockyard-root .stale { color: var(--dy-warning); font-weight: 600; }
+.dockyard-root .verb { display: inline-block; min-width: 54px; padding: 1px 7px; border-radius: 5px; background: var(--dy-surface-strong); font-size: 12px; text-align: center; } .dockyard-root .verb.get { color: color-mix(in oklab, #6f9dff 55%, var(--dy-text)); } .dockyard-root .verb.post { color: color-mix(in oklab, #1fb8a6 55%, var(--dy-text)); } .dockyard-root .verb:is(.put, .patch) { color: color-mix(in oklab, #b07cff 55%, var(--dy-text)); } .dockyard-root .verb.delete { color: var(--dy-danger); }
+.dockyard-root .finder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 12px; } .dockyard-root .finder input { width: min(420px, 100%); min-height: 40px; padding: 7px 13px; border: 1px solid var(--dy-control-border); border-radius: 10px; background: var(--dy-surface); color: var(--dy-text); font: inherit; font-size: 14px; } .dockyard-root .finder p { margin: 0; font-size: 13px; color: var(--dy-text-2); }
+
+/* connections grid */
+.dockyard-root .pair { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 26px; align-items: start; } .dockyard-root .matrix { display: grid; grid-template-columns: minmax(150px, 212px) repeat(var(--n), minmax(0, 1fr)); gap: 3px; font-size: 13px; } .dockyard-root .matrix > * { min-width: 0; min-height: 32px; } .dockyard-root .corner { align-self: end; padding-bottom: 6px; font-size: 12.5px; color: var(--dy-text-2); } .dockyard-root .matrix .col { display: grid; place-items: end center; height: 158px; padding-bottom: 7px; color: var(--dy-text-2); } .dockyard-root .matrix .col span { writing-mode: vertical-rl; transform: rotate(180deg); max-height: 150px; line-height: 1.12; } .dockyard-root .matrix .sel { color: var(--dy-text); font-weight: 650; } .dockyard-root .rowname .i { width: 16px; height: 16px; color: var(--z); } .dockyard-root .rowname { display: flex; align-items: center; gap: 9px; line-height: 1.2; }
+.dockyard-root .matrix i { display: grid; place-items: center; font-size: 12px; font-style: normal; color: var(--dy-text-2); border-radius: 6px; background: color-mix(in oklab, var(--dy-text) 4%, var(--stage)); } .dockyard-root .matrix .self { background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--dy-text) 16%, var(--stage)) 0 1px, transparent 1px 6px); } .dockyard-root .cell { padding: 0; border: 0; border-radius: 6px; background: color-mix(in oklab, #6f9dff calc(var(--v) * 48%), var(--dy-surface-strong)); color: var(--dy-text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; } .dockyard-root .cell:hover { box-shadow: 0 0 0 2px var(--dy-control-border); } .dockyard-root .cell[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--dy-text); }
+.dockyard-root .detail { min-width: 0; } .dockyard-root .stage .detail h3 { padding: 0 0 4px; border: 0; color: var(--dy-text); font-size: 16px; line-height: 1.35; } .dockyard-root .detail p { margin: 0 0 11px; font-size: 13px; color: var(--dy-text-2); } .dockyard-root .short-sheet { max-height: 372px; } .dockyard-root .worth { margin-top: 16px; padding-left: 14px; border-left: 3px solid var(--dy-warning); } .dockyard-root .worth p { margin: 0 0 4px; color: var(--dy-text); line-height: 1.5; } .dockyard-root .spots { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 13px; } .dockyard-root .around .core .spots { font-size: 13px; line-height: 1.5; color: var(--dy-text-2); } .dockyard-root .spots b { font-weight: 600; color: var(--dy-text); } .dockyard-root .spots .textlink { min-height: 20px; padding: 0; font-size: 12.5px; }
+
+/* a recorded run */
+.dockyard-root .flow { position: relative; } .dockyard-root :is(.who, .flow ol) { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; } .dockyard-root .who { position: sticky; top: 0; z-index: 5; background: var(--stage); margin-inline: calc(-50% / var(--n) + 50% / var(--n)); } .dockyard-root .who > * { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; margin: 0 6px; padding: 6px 9px; border: 0; border-radius: 10px; background: var(--fill, var(--dy-surface-strong)); color: var(--dy-text); font: inherit; font-size: 13px; line-height: 1.2; font-weight: 650; text-align: left; } .dockyard-root .who button { cursor: pointer; } .dockyard-root .who .i { color: var(--z, var(--dy-text)); } .dockyard-root .who button:hover { box-shadow: 0 0 0 1.5px var(--z); }
+.dockyard-root .flow ol { position: relative; padding: 10px calc(50% / var(--n)) 14px; grid-template-columns: repeat(calc(var(--n) - 1), minmax(0, 1fr)); row-gap: 4px; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--n) - 1px), transparent 0) } .dockyard-root .flow ol::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, color-mix(in oklab, var(--dy-text) 26%, var(--stage)) 0 1px, transparent 1px calc(100% / var(--n))); transform: translateX(calc(50% / var(--n))); clip-path: inset(0 calc(50% / var(--n)) 0 0); }
+.dockyard-root .flow li { position: relative; display: flex; min-height: 36px; align-items: flex-end; border-bottom: 2px solid var(--spine); font-size: 12.5px; } .dockyard-root .flow .back-to { justify-content: flex-end; } .dockyard-root .flow li div { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 11px; max-width: calc(100% - 20px); margin-inline: 9px; padding: 5px 7px 3px; background: var(--stage); line-height: 1.35; } .dockyard-root .flow li b { color: var(--dy-text-2); font-weight: 600; } .dockyard-root .flow .textlink { min-height: 22px; padding: 0; font-size: 12.5px; font-weight: 450; white-space: nowrap; } .dockyard-root .flow .textlink small { color: var(--dy-text-2); } .dockyard-root .flow li::after { content: ""; position: absolute; bottom: -6px; width: 8px; height: 8px; border: solid var(--spine); border-width: 2px 2px 0 0; } .dockyard-root .flow .go::after { right: 1px; transform: rotate(45deg); } .dockyard-root .flow .back-to::after { left: 1px; transform: rotate(-135deg); }
+
+/* database, build, places */
+.dockyard-root .tables { display: grid; gap: 18px; max-height: 520px; overflow: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: var(--dy-control-border) transparent; } .dockyard-root .stage .tables h3 { display: flex; align-items: center; gap: 10px; padding: 8px 0 9px; } .dockyard-root .tables h3 small { font-weight: 450; } .dockyard-root .tables section > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 6px; } .dockyard-root .table { display: grid; gap: 2px; min-height: 50px; padding: 8px 14px; border-radius: 11px; font-size: 13.5px; } .dockyard-root .helper.table { gap: 13px; }
+.dockyard-root .pipe { display: grid; grid-template-columns: 220px 56px minmax(0, 1fr); align-items: center; } .dockyard-root .pipe + .pipe { margin-top: 26px; } .dockyard-root :is(.start, .jobs article, .places article) { padding: 15px 18px; border-radius: 13px; background: color-mix(in oklab, var(--dy-text) 5%, var(--dy-surface-strong)); font-size: 13px; } .dockyard-root .stage :is(.start, .places) h3 { padding: 0 0 6px; border: 0; color: var(--dy-text); font-size: 16px; } .dockyard-root :is(.start, .jobs, .places) p { margin: 0 0 5px; color: var(--dy-text-2); line-height: 1.45; overflow-wrap: anywhere; } .dockyard-root .start b { display: block; font-weight: 600; line-height: 1.5; } .dockyard-root .to { height: 2px; margin: 0 9px; background: var(--spine); position: relative; } .dockyard-root .to::after { content: ""; position: absolute; right: 0; top: -4px; width: 8px; height: 8px; border: solid var(--spine); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.dockyard-root .jobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; } .dockyard-root .jobs h4 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0 0 4px; font-size: 15.5px; } .dockyard-root .jobs ol { margin: 8px 0 0; padding: 0 0 0 26px; line-height: 1.6; } .dockyard-root .jobs .only { margin-top: 9px; } .dockyard-root .places { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; } .dockyard-root .places ul { margin: 6px 0 8px; padding-left: 18px; line-height: 1.55; } .dockyard-root .places code { color: var(--dy-text-2); font-size: 12.5px; }
+
+/* a part's files, one file, one table */
+.dockyard-root .deep .core { align-self: center; } .dockyard-root .deep .core .sheet.tall { max-height: 560px; } .dockyard-root .deep .core .sheet.touching { max-height: 214px; } .dockyard-root .sheet td:first-child :is(code, .code) { white-space: nowrap; overflow-wrap: normal; } .dockyard-root .sheet td:first-child .textlink { white-space: nowrap; } .dockyard-root .under-name { display: block; } .dockyard-root .one-line { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .dockyard-root .size { display: block; width: 130px; height: 4px; margin-top: 7px; border-radius: 2px; background: linear-gradient(var(--dy-text-2), var(--dy-text-2)) 0 0 / max(5px, calc(var(--m) * 100%)) 100% no-repeat color-mix(in oklab, var(--dy-text) 13%, transparent); } .dockyard-root .ending { margin: 16px 0 0; font-size: 14px; } .dockyard-root .deep .side h3 { font-size: 15px; } .dockyard-root .core h2:focus-visible { outline: none; box-shadow: none; } .dockyard-root[data-view="technical"] .no { display: none; } .dockyard-root[data-view="technical"] .step { grid-template-columns: auto minmax(0, 1fr); } .dockyard-root[data-view="technical"] .step > .i { grid-column: 1; } .dockyard-root[data-view="technical"] .step > strong { grid-column: 2; margin: 0; align-self: center; } .dockyard-root[data-view="technical"] .whole .helper { padding-block: 9px; align-items: start; } .dockyard-root[data-view="technical"] .whole .helper .i { margin-top: 1px; } .dockyard-root[data-view="technical"] .whole .facts { font-size: 12.5px; line-height: 1.4; } .dockyard-root[data-view="technical"] .whole .helper .mark { line-height: 18px; } .dockyard-root[data-view="technical"] .step { min-height: 0; } .dockyard-root .rest > span { flex-basis: 100%; } .dockyard-root .rest br { display: none; } .dockyard-root .rest { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 18px; margin: 11px 0 0; font-size: 13px; color: var(--dy-text-2); } .dockyard-root .rest .textlink { font-weight: 450; }
+.dockyard-root[data-view="technical"] .focused .whole { display: none; } .dockyard-root .around.deep { position: relative; min-height: 0; padding: 100px 8px 12px; } .dockyard-root .stage .side h3 .textlink { min-height: 20px; margin-left: 14px; padding: 0; font-size: 13px; font-weight: 450; color: var(--dy-text-2); } .dockyard-root .deep .core .sheet { background: color-mix(in oklab, var(--dy-bg) 45%, var(--dy-surface)); } .dockyard-root .deep .core h2 { font-size: 21px; overflow-wrap: anywhere; } .dockyard-root .deep .nodes { max-height: 640px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--dy-control-border) transparent; } .dockyard-root .helper .in small { display: block; overflow-wrap: anywhere; } .dockyard-root .helper .in code { font-size: 13.5px; } .dockyard-root .files td:not(:first-child), .dockyard-root .files th:not(:first-child) { text-align: right; } .dockyard-root .who-uses { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--dy-text-2); }
+.dockyard-root .log { display: grid; gap: 9px; max-height: 230px; margin: 0; padding: 0; overflow: auto; list-style: none; font-size: 13.5px; line-height: 1.45; } .dockyard-root .log li { padding-left: 13px; border-left: 2px solid var(--dy-control-border); } .dockyard-root .log small, .dockyard-root .did small { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; } .dockyard-root .log .textlink, .dockyard-root .did .textlink { min-height: 20px; padding: 0; font-size: 12.5px; font-weight: 450; }
+
+@media (max-width: 1040px) { .dockyard-root .pair, .dockyard-root .pipe { grid-template-columns: minmax(0, 1fr); gap: 14px; } .dockyard-root .to { display: none; } .dockyard-root .deep .nodes { max-height: 330px; } }
+@media (max-width: 860px) { .dockyard-root .matrix { grid-template-columns: 96px repeat(var(--n), minmax(0, 1fr)); gap: 2px; font-size: 12px; } .dockyard-root .cell { font-size: 12px; } .dockyard-root .who > * { flex-direction: column; margin: 0 2px; padding: 5px 2px; font-size: 12px; text-align: center; overflow-wrap: anywhere; } .dockyard-root .layers button { min-height: 40px; } .dockyard-root .sheet td, .dockyard-root .sheet th { padding-inline: 9px; } }
+.dockyard-root[data-view="technical"] .pill { white-space: normal; }
+.dockyard-root[data-theme="light"] .verb.get { color: color-mix(in oklab, #6f9dff 34%, var(--dy-text)); } .dockyard-root[data-theme="light"] .verb.post { color: color-mix(in oklab, #1fb8a6 34%, var(--dy-text)); } .dockyard-root[data-theme="light"] .verb:is(.put, .patch) { color: color-mix(in oklab, #b07cff 34%, var(--dy-text)); }
+
+/* Moving around, and the reading screen. */
+.dockyard-root :is(.trail.deep, .alone .trail) { position: sticky; top: 0; } .dockyard-root .trail { z-index: 9; display: flex; align-items: center; gap: 8px 18px; margin: -22px -26px 20px; padding: 11px 26px; border-radius: 16px 16px 0 0; background: var(--stage); }
+.dockyard-root .trail.deep { border-bottom: 1px solid var(--dy-border); }
+.dockyard-root .arrows { display: inline-flex; flex: none; border: 1px solid var(--dy-control-border); border-radius: 10px; overflow: hidden; } .dockyard-root .arrows button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 4px 13px; border: 0; background: transparent; color: var(--dy-text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; } .dockyard-root .arrows button + button { flex-direction: row-reverse; border-left: 1px solid var(--dy-control-border); } .dockyard-root .arrows .i { width: 16px; height: 16px; } .dockyard-root .arrows button:hover:not(:disabled) { background: var(--dy-surface-strong); } .dockyard-root .arrows button:disabled { opacity: .55; color: var(--dy-text-3); font-weight: 450; cursor: default; }
+.dockyard-root .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; min-width: 0; margin: 0; padding: 0; list-style: none; font-size: 14.5px; } .dockyard-root .crumbs li { display: inline-flex; align-items: center; min-width: 0; } .dockyard-root .crumbs li + li::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 13px 0 9px; border: solid var(--dy-text-2); border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); } .dockyard-root .crumbs .textlink { font-size: 14.5px; font-weight: 500; } .dockyard-root .crumbs li:last-child { min-width: 0; flex: 1; } .dockyard-root .crumbs [aria-current] { min-width: 0; overflow: hidden; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; } .dockyard-root .trail.deep .crumbs { flex: 1; flex-wrap: nowrap; } .dockyard-root .trail.deep .crumbs li:not(:last-child) { flex: none; }
+.dockyard-root .trail .layers { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; } .dockyard-root .trail .layers button { min-height: 36px; padding: 6px 11px; border-color: transparent; border-radius: 9px; font-size: 13.5px; } .dockyard-root .trail .layers button:hover { background: var(--dy-surface-strong); border-color: transparent; }
+.dockyard-root .around { padding-top: 58px; } .dockyard-root .stage.alone { border-bottom: 1px solid var(--dy-border); border-radius: 16px; padding-bottom: 26px; }
+
+/* the reading screen: calm background, two columns that never move */
+.dockyard-root .stage.reading { min-height: 100vh; background: var(--dy-surface); } .dockyard-root .reading .trail { background: var(--dy-surface); }
+.dockyard-root .reader { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; gap: 0 40px; }
+.dockyard-root .sibs { position: sticky; top: 74px; max-height: calc(100vh - 92px); margin-left: -10px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--dy-control-border) transparent; } .dockyard-root .stage .sibs h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 2px 10px 9px; border: 0; color: var(--dy-text); font-size: 14.5px; } .dockyard-root .sibs ul { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; } .dockyard-root .sibs > ul { gap: 11px; }
+.dockyard-root .sibs p { margin: 0; padding: 3px 10px 4px; font-size: 12.5px; line-height: 1.35; font-weight: 600; color: var(--soft-text); } .dockyard-root .sibs p + ul button { padding-left: 20px; } .dockyard-root .sibs code { overflow-wrap: normal; }
+.dockyard-root .sibs button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 31px; padding: 5px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--dy-text); font: inherit; font-size: 13px; line-height: 1.3; text-align: left; cursor: pointer; } .dockyard-root .sibs button > span { display: flex; align-items: center; gap: 9px; min-width: 0; } .dockyard-root .sibs button:hover { background: var(--dy-surface-subtle); } .dockyard-root .sibs [aria-current] { background: var(--dy-surface-strong); font-weight: 650; box-shadow: inset 3px 0 0 var(--dy-text); } .dockyard-root .sibs button small { flex: none; margin-left: auto; font-size: 12.5px; font-weight: 450; white-space: nowrap; color: var(--soft-text); } .dockyard-root .sibs .dots { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--dy-border); font-weight: 450; } .dockyard-root .sibs .fresh::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--dy-action); vertical-align: 1px; } .dockyard-root .sibs .i { width: 16px; height: 16px; color: var(--z); }
+.dockyard-root .page { min-width: 0; animation: settle .16s ease-out; } @keyframes settle { from { opacity: 0; } }
+.dockyard-root .lead .top { display: flex; align-items: flex-start; gap: 13px; } .dockyard-root .lead .top .i { width: 26px; height: 26px; margin-top: 3px; color: var(--z); } .dockyard-root .lead h2 { margin: 0; font-size: 24px; line-height: 1.32; letter-spacing: -.035em; overflow-wrap: anywhere; outline: none; text-wrap: pretty; } .dockyard-root .lead h2:focus-visible { outline: none; box-shadow: none; } .dockyard-root .lead h2 code { font-size: 1em; letter-spacing: -.03em; } .dockyard-root .lead .folder { font-size: 15px; font-weight: 450; letter-spacing: 0; color: var(--soft-text); } .dockyard-root .lead .says { font-size: 14.5px; color: var(--dy-text); } .dockyard-root .lead > p { max-width: 92ch; margin: 9px 0 0; font-size: 15px; line-height: 1.6; }
+.dockyard-root .facts-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; } .dockyard-root .lead > .facts-row { max-width: none; margin-top: 7px; font-size: 13.5px; color: var(--soft-text); } .dockyard-root .facts-row .textlink { min-height: 24px; padding: 0; font-weight: 500; }
+.dockyard-root .stage .page h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0; padding: 0 0 9px; border: 0; color: var(--dy-text); font-size: 17px; line-height: 1.4; } .dockyard-root .page h3 small { font-size: 13px; font-weight: 450; letter-spacing: 0; color: var(--soft-text); } .dockyard-root .page h4 { margin: 14px 0 3px; font-size: 13px; font-weight: 550; color: var(--dy-text-2); } .dockyard-root .page h3 + h4 { margin-top: 0; }
+.dockyard-root .two { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 30px 52px; margin-top: 28px; } .dockyard-root .two.even { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 22px; } .dockyard-root .page .wide { margin-top: 26px; } .dockyard-root .page .wide .over { margin: 0 0 6px; } .dockyard-root .note, .dockyard-root .wait { margin: 0; padding: 4px 0; font-size: 14px; line-height: 1.55; color: var(--dy-text-2); }
+
+/* rows you can click anywhere */
+.dockyard-root :is(.rowlist, .ties, .tie-list) { margin: 0 0 8px; padding: 0; list-style: none; } .dockyard-root .rowlist > li + li { border-top: 1px solid var(--dy-border); }
+.dockyard-root .rowlink { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--dy-text); font: inherit; font-size: 14px; line-height: 1.45; text-align: left; cursor: pointer; } .dockyard-root .rowlink:hover { background: var(--dy-surface-strong); } .dockyard-root .rowlink::after { content: ""; flex: none; width: 6px; height: 6px; margin: 0 2px 0 auto; border: solid var(--dy-text-3); border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); align-self: center; } .dockyard-root .rowlink:hover::after { border-color: var(--dy-text); } .dockyard-root .rowlink.stack::after { display: none; } .dockyard-root .rowlink.stack .quote { text-decoration: underline; text-decoration-color: var(--dy-control-border); text-underline-offset: 4px; } .dockyard-root .rowlink.stack:hover .quote { text-decoration-color: currentColor; }
+.dockyard-root .rowlink.file { display: grid; grid-template-columns: minmax(0, 1fr) auto 10px; gap: 16px; align-items: baseline; } .dockyard-root .rowlink .dim b { margin-right: 16px; color: var(--dy-text); font-weight: 650; } .dockyard-root .rowlink .dim { font-size: 13px; white-space: nowrap; } .dockyard-root .rowlink .n { text-align: right; color: var(--dy-text-2); } .dockyard-root .rowlink .n.on { color: var(--dy-text); font-weight: 700; }
+.dockyard-root .rowlink.change { display: grid; grid-template-columns: 124px minmax(0, 1fr) auto 10px; gap: 16px; align-items: baseline; } .dockyard-root .rowlink .what strong { display: block; font-weight: 600; letter-spacing: -.01em; } .dockyard-root .rowlink .what small { color: var(--soft-text); } .dockyard-root .rowlink .when { font-size: 13px; color: var(--dy-text-2); } .dockyard-root .rowlink .size-of { display: grid; grid-template-columns: 96px 104px; gap: 10px; justify-items: end; font-size: 13px; color: var(--soft-text); white-space: nowrap; }
+.dockyard-root .rowlink.stack { display: grid; gap: 3px; } .dockyard-root .rowlink.stack code:first-child { color: var(--dy-text-2); font-size: 12.5px; } .dockyard-root .quote { font-size: 13px; line-height: 1.5; }
+.dockyard-root .rowlink.use { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto 10px; gap: 14px; align-items: baseline; } .dockyard-root .does { font-size: 13px; font-weight: 600; } .dockyard-root .rowlink.use code:last-child { color: var(--dy-text-2); font-size: 13px; }
+.dockyard-root .ties li { display: flex; align-items: center; gap: 12px; } .dockyard-root .ties .rowlink { min-height: 36px; padding-block: 5px; } .dockyard-root .ties .rowlink small { flex: none; margin-left: auto; color: var(--soft-text); } .dockyard-root .ties .rowlink::after { margin-left: 4px; } .dockyard-root .ties .rowlink .i { width: 17px; height: 17px; color: var(--z, var(--dy-text-2)); } .dockyard-root .ties li > :is(.textlink, .dim, .each-way, small) { flex: none; max-width: 46%; font-size: 13px; font-weight: 450; color: var(--dy-text-2); } .dockyard-root .each-way { display: inline-flex; gap: 12px; white-space: nowrap; } .dockyard-root .each-way .textlink { min-height: 22px; padding: 0; font-weight: 450; color: inherit; }
+.dockyard-root .tie-list > li { padding: 8px 0 7px; border-top: 1px solid var(--dy-border); } .dockyard-root .tie-list > li:first-child { border-top: 0; padding-top: 0; } .dockyard-root .tie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; } .dockyard-root .tie .textlink { white-space: normal; overflow-wrap: anywhere; font-size: 14px; } .dockyard-root .tie-list .rowlink { margin: 0 -10px; width: calc(100% + 20px); min-height: 0; padding-block: 6px; }
+.dockyard-root .pm { display: inline-flex; gap: 9px; font-variant-numeric: tabular-nums; } .dockyard-root .pm b { font-weight: 600; } .dockyard-root .plus { color: var(--plus); } .dockyard-root .minus { color: var(--minus); }
+
+/* tabs of a file, and the line above code */
+.dockyard-root .tab-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; margin: 16px 0 16px; border-bottom: 1px solid var(--dy-border); } .dockyard-root .tab-row .seg { margin-bottom: 8px; } .dockyard-root .page .seg button { min-height: 28px; } .dockyard-root .filed > header .seg { border-color: var(--dy-control-border); } .dockyard-root .filed > header .seg [aria-pressed="true"] { background: var(--dy-text); color: var(--dy-bg); } .dockyard-root .stepper { display: inline-flex; flex: none; align-items: center; gap: 2px; font-size: 13.5px; font-weight: 600; white-space: nowrap; } .dockyard-root .stepper span { padding: 0 6px; } .dockyard-root .stepper button { display: grid; place-items: center; width: 32px; height: 30px; padding: 0; border: 1px solid var(--dy-control-border); border-radius: 8px; background: transparent; color: var(--dy-text); cursor: pointer; } .dockyard-root .stepper button:hover:not(:disabled) { border-color: var(--dy-text); } .dockyard-root .stepper button:disabled { border-color: color-mix(in oklab, var(--dy-text) 24%, transparent); color: var(--dy-text-3); cursor: default; } .dockyard-root .stepper .i { width: 15px; height: 15px; } .dockyard-root .page-tabs { display: flex; flex-wrap: wrap; gap: 4px 26px; } .dockyard-root .page-tabs button { display: inline-flex; align-items: baseline; gap: 9px; min-height: 42px; margin-bottom: -1px; padding: 9px 1px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--dy-text-2); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; } .dockyard-root .page-tabs button:hover { color: var(--dy-text); } .dockyard-root .page-tabs [aria-pressed="true"] { border-color: var(--dy-text); color: var(--dy-text); }
+.dockyard-root .over { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin: 16px 0 12px; } .dockyard-root .stage .over h3 { padding: 0; } .dockyard-root .over p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--dy-text-2); } .dockyard-root .swatch { display: inline-block; width: 4px; height: 15px; margin-right: 10px; border-radius: 2px; background: var(--dy-action); vertical-align: -2px; }
+
+/* code */
+.dockyard-root .map { --soft-text: color-mix(in oklab, var(--dy-text) 84%, var(--dy-surface)); --plus: color-mix(in oklab, #2fbf71 58%, var(--dy-text)); --minus: color-mix(in oklab, #f0566a 58%, var(--dy-text)); --paper: color-mix(in oklab, var(--dy-bg) 62%, var(--dy-surface)); } .dockyard-root[data-theme="light"] .map { --plus: color-mix(in oklab, #15803d 62%, var(--dy-text)); --minus: color-mix(in oklab, #c0243c 66%, var(--dy-text)); }
+.dockyard-root :is(.diff, .source-code) { border: 1px solid var(--dy-border); border-radius: 11px; background: var(--paper); overflow: clip; font-size: 13px; line-height: 21px; } .dockyard-root :is(.diff, .source-code) code { font-size: 13px; }
+.dockyard-root .t { --at: 10px; display: block; min-width: 0; padding: 0 14px 0 calc(var(--at) + (var(--i, 0) + 4) * 1ch); text-indent: calc((var(--i, 0) + 4) * -1ch); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; } .dockyard-root i.n { display: block; padding: 0 9px 0 4px; font: 12px/21px "Dockyard JetBrains Mono", ui-monospace, monospace; text-align: right; color: color-mix(in oklab, var(--dy-text) 72%, var(--paper)); user-select: none; } .dockyard-root i.n::before { content: attr(data-n); }
+.dockyard-root .t .k { color: color-mix(in oklab, #b07cff 52%, var(--dy-text)); } .dockyard-root .t .s { color: color-mix(in oklab, #1fb8a6 52%, var(--dy-text)); } .dockyard-root .t .n { color: color-mix(in oklab, #f0a04b 52%, var(--dy-text)); } .dockyard-root .t .f { color: color-mix(in oklab, #6f9dff 52%, var(--dy-text)); } .dockyard-root .t .c { color: color-mix(in oklab, var(--dy-text) 80%, var(--paper)); } .dockyard-root .t:is(.add, .del) .c { color: color-mix(in oklab, var(--dy-text) 92%, var(--paper)); } .dockyard-root[data-theme="light"] .t :is(.k, .s, .n, .f) { filter: none; } .dockyard-root[data-theme="light"] .t .k { color: color-mix(in oklab, #7c3aed 58%, var(--dy-text)); } .dockyard-root[data-theme="light"] .t .s { color: color-mix(in oklab, #0f766e 58%, var(--dy-text)); } .dockyard-root[data-theme="light"] .t .n { color: color-mix(in oklab, #b45309 52%, var(--dy-text)); } .dockyard-root[data-theme="light"] .t .f { color: color-mix(in oklab, #1d4ed8 52%, var(--dy-text)); }
+.dockyard-root .r { display: grid; } .dockyard-root .split .r { grid-template-columns: 46px minmax(0, 1fr) 46px minmax(0, 1fr); } .dockyard-root .one .r { grid-template-columns: 44px 44px minmax(0, 1fr); } .dockyard-root .split .r > :nth-child(3) { border-left: 1px solid var(--dy-border); } .dockyard-root .r.names { padding: 6px 0; border-bottom: 1px solid var(--dy-border); } .dockyard-root .r.names b { grid-column: span 2; padding-left: 56px; font-size: 13px; font-weight: 650; border: 0 !important; }
+.dockyard-root .t.add { background: color-mix(in oklab, #2fbf71 24%, var(--paper)); } .dockyard-root .t.del { background: color-mix(in oklab, #f0566a 25%, var(--paper)); } .dockyard-root .t.none { background: color-mix(in oklab, var(--dy-text) 4%, var(--paper)); } .dockyard-root .t mark { border-radius: 3px; background: transparent; } .dockyard-root .t mark, .dockyard-root .t mark :is(.k, .s, .n, .f, .c) { color: var(--dy-text); } .dockyard-root .t.add mark { background: color-mix(in oklab, #2fbf71 42%, var(--paper)); } .dockyard-root .t.del mark { background: color-mix(in oklab, #f0566a 44%, var(--paper)); }
+.dockyard-root .diff .t { --at: 22px; } .dockyard-root .t:is(.add, .del) { position: relative; } .dockyard-root .t:is(.add, .del)::before { position: absolute; left: 8px; text-indent: 0; font-weight: 700; } .dockyard-root .t.add::before { content: "+"; color: var(--plus); } .dockyard-root .t.del::before { content: "\u2212"; color: var(--minus); }
+.dockyard-root .gap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 18px; padding: 5px 14px 5px 22px; background: color-mix(in oklab, var(--dy-text) 6%, var(--paper)); font-size: 12.5px; line-height: 20px; color: var(--soft-text); } .dockyard-root .gap code { font-size: 12.5px; color: var(--dy-text); } .dockyard-root .gap span:empty { display: none; }
+.dockyard-root .delta { padding: 0 0 26px; } .dockyard-root .delta > header { margin-bottom: 10px; } .dockyard-root .stage .delta > header h3 { padding: 0 0 2px; font-size: 16px; } .dockyard-root .delta .facts-row { margin: 0; font-size: 13.5px; color: var(--dy-text-2); } .dockyard-root .delta + .delta { padding-top: 20px; border-top: 1px solid var(--dy-border); }
+.dockyard-root .filed { scroll-margin-top: 70px; } .dockyard-root .filed + .filed { padding-top: 0; border-top: 0; } .dockyard-root .filed > header { position: sticky; top: 58px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin: 0; padding: 9px 13px 9px 15px; border: 1px solid var(--dy-border); border-radius: 11px 11px 0 0; background: var(--dy-surface-strong); font-size: 13.5px; } .dockyard-root .filed > :is(.diff, .note) { border-top: 0; border-radius: 0 0 11px 11px; } .dockyard-root .filed > .note { padding: 10px 15px; border: 1px solid var(--dy-border); border-top: 0; } .dockyard-root .filed > header .says { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; width: 100%; } .dockyard-root .stage .filed > header h3 { flex: 1; min-width: 260px; padding: 0; font-size: 15.5px; } .dockyard-root .filed > header .facts-row { width: 100%; } .dockyard-root .filed > header .facts-row .seg { margin-left: auto; } .dockyard-root .filed > header .textlink { min-height: 24px; padding: 0; } .dockyard-root .filed h4 { flex: 1; min-width: 240px; margin: 0; color: var(--dy-text); } .dockyard-root .filed h4 .textlink { white-space: normal; overflow-wrap: anywhere; font-size: 14px; font-weight: 650; } .dockyard-root .filed h4 code { font-size: 14px; font-weight: 650; } .dockyard-root .tag { padding: 0 9px; border-radius: 6px; background: color-mix(in oklab, var(--dy-text) 12%, var(--dy-surface-strong)); font-size: 12.5px; line-height: 22px; overflow-wrap: anywhere; }
+.dockyard-root .part-of b { font-weight: 550; color: var(--dy-text-2); } .dockyard-root .lead + .over { margin-top: 30px; } .dockyard-root .why { max-width: 92ch; margin-top: 18px; padding-left: 16px; border-left: 3px solid var(--dy-control-border); } .dockyard-root .stage .why h3 { padding-bottom: 3px; font-size: 14px; color: var(--dy-text-2); font-weight: 550; } .dockyard-root .why p { margin: 0; font-size: 14px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.dockyard-root .bar-top { position: sticky; top: 58px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; padding: 6px 8px 6px 15px; border: 1px solid var(--dy-border); border-radius: 11px 11px 0 0; background: var(--dy-surface-strong); } .dockyard-root .bar-top p { margin: 0; font-size: 13.5px; } .dockyard-root .bar-top select { max-width: 330px; min-height: 34px; padding: 3px 9px; border: 1px solid var(--dy-control-border); border-radius: 8px; background: var(--dy-surface); color: var(--dy-text); font: inherit; font-size: 13.5px; } .dockyard-root .sourced .source-code { border-top: 0; border-radius: 0 0 11px 11px; } .dockyard-root .source-code { padding: 6px 0; } .dockyard-root .chunk { content-visibility: auto; } .dockyard-root .l { display: flex; border-left: 4px solid transparent; } .dockyard-root .l > i.n { flex: none; box-sizing: border-box; width: 58px; } .dockyard-root .l > .t { flex: 0 1 auto; } .dockyard-root .l .by { flex: none; } .dockyard-root .l.now { border-left-color: var(--dy-action); } .dockyard-root .l:hover { background: color-mix(in oklab, var(--dy-text) 5%, transparent); } .dockyard-root .l.aim { background: color-mix(in oklab, var(--dy-text) 13%, var(--paper)); box-shadow: inset 0 0 0 1px var(--dy-control-border); } .dockyard-root .by { align-self: start; min-height: 21px; padding: 0 14px; border: 0; background: transparent; color: var(--dy-text-2); font: inherit; font-size: 12px; line-height: 21px; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--dy-control-border); cursor: pointer; } .dockyard-root .by[data-c] { color: var(--dy-accent-text); } .dockyard-root .by:hover { color: var(--dy-text); text-decoration-color: currentColor; }
+.dockyard-root .sheet.columns { background: transparent; } .dockyard-root .page .spots { margin: 10px 0 0; font-size: 13.5px; line-height: 1.55; } .dockyard-root .page .spots code { overflow-wrap: anywhere; }
+
+/* long lists grow the page; nothing scrolls inside anything else */
+.dockyard-root .sheet:not(.x) { overflow: clip; } .dockyard-root .tables { max-height: none; overflow: visible; padding: 0; } .dockyard-root .sheet th { position: static; } .dockyard-root .detail .rowlist { margin-inline: 10px; }
+
+@media (max-width: 1240px) { .dockyard-root .reader { grid-template-columns: 200px minmax(0, 1fr); gap: 0 28px; } .dockyard-root .two { gap: 26px 34px; } }
+@media (max-width: 1040px) { .dockyard-root .reader { grid-template-columns: minmax(0, 1fr); } .dockyard-root .sibs { display: none; } .dockyard-root .around { padding-top: 6px; } .dockyard-root .sheet:not(.x) { overflow: auto; } }
+@media (max-width: 860px) {
+  .dockyard-root .trail { flex-wrap: wrap; margin: -14px -12px 14px; padding: 8px 12px; } .dockyard-root .alone .trail:not(.deep) { position: static; } .dockyard-root .arrows button { min-height: 40px; padding-inline: 11px; } .dockyard-root .trail .layers button { min-height: 40px; } .dockyard-root :is(.two, .two.even) { grid-template-columns: minmax(0, 1fr); } .dockyard-root .rowlink.change { grid-template-columns: minmax(0, 1fr); gap: 2px; }  .dockyard-root .rowlink.use { grid-template-columns: 54px minmax(0, 1fr); } .dockyard-root .rowlink.use code:last-child { grid-column: 2; } .dockyard-root .one .r { grid-template-columns: 0 34px minmax(0, 1fr); } .dockyard-root .one .r > i:first-child { visibility: hidden; padding: 0; } .dockyard-root .l { flex-wrap: wrap; } .dockyard-root .l > i.n { width: 40px; } .dockyard-root .l > .t { flex: 1 1 calc(100% - 48px); } .dockyard-root .l .by { margin-left: 40px; min-height: 40px; padding: 0 10px; } .dockyard-root .bar-top { position: static; } .dockyard-root .filed > header { position: static; } .dockyard-root .filed h4 { min-width: 100%; } .dockyard-root .lead h2 { font-size: 21px; } .dockyard-root .bar-top select { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .dockyard-root .page { animation: none; } }
+
+/* The drawings. Every name here starts with d-, k- (kind of box), f- (kind of frame), w- (kind of line) or is-, so nothing in the app reaches in and nothing here reaches out.
+   Colours come from the app's theme. Each group of parts or tables keeps one hue everywhere. */
+.dockyard-root .d-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 30px; margin: 2px 0 14px; } .dockyard-root .d-head h2 { margin: 0; font-size: 22px; line-height: 1.3; letter-spacing: -.035em; outline: none; text-wrap: balance; } .dockyard-root .d-head h2:focus-visible { outline: none; box-shadow: none; } .dockyard-root .d-head p { max-width: 92ch; margin: 3px 0 0; font-size: 14.5px; line-height: 1.5; color: var(--soft-text); }
+.dockyard-root .d-views { flex: none; max-width: 100%; border-color: var(--dy-control-border); } .dockyard-root .d-views [aria-pressed="true"] { background: var(--dy-text); color: var(--dy-bg); }
+.dockyard-root .d-above { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 26px; margin-bottom: 14px; } .dockyard-root .d-above > .acts { margin-left: auto; } .dockyard-root .d-above input[type="search"] { width: 210px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--dy-control-border); border-radius: 10px; background: var(--dy-surface); color: var(--dy-text); font: inherit; font-size: 13.5px; }
+.dockyard-root .d-zoom { display: inline-flex; border: 1px solid var(--dy-control-border); border-radius: 10px; overflow: hidden; background: var(--stage); } .dockyard-root .d-zoom button { display: grid; place-items: center; min-width: 36px; min-height: 34px; padding: 4px 9px; border: 0; background: transparent; color: var(--dy-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; } .dockyard-root .d-zoom button + button { border-left: 1px solid var(--dy-border); } .dockyard-root .d-zoom button:hover { background: var(--dy-surface-strong); } .dockyard-root .d-zoom #scale { min-width: 58px; } .dockyard-root .d-zoom .i { width: 15px; height: 15px; }
+.dockyard-root .d-chooser { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; } .dockyard-root .d-chooser button { display: inline-flex; align-items: baseline; gap: 9px; min-height: 34px; padding: 6px 12px; border: 1px solid var(--dy-border); border-radius: 9px; background: var(--stage); color: var(--dy-text); font: inherit; font-size: 13.5px; line-height: 1.35; font-weight: 550; text-align: left; cursor: pointer; } .dockyard-root .d-chooser button:hover { border-color: var(--dy-text); } .dockyard-root .d-chooser [aria-pressed="true"] { border-color: var(--dy-text); background: var(--dy-surface-strong); box-shadow: inset 0 0 0 1px var(--dy-text); font-weight: 650; }
+.dockyard-root .d-heads { position: relative; height: 28px; margin: 0 auto; } .dockyard-root .d-heads b { position: absolute; left: calc(var(--x) * 100%); width: calc(var(--y) * 100%); font-size: 14px; }
+
+/* one hue for each group of tables, neighbours in the list far apart */
+.dockyard-root [data-z="11"] { --hue: oklch(.72 .125 250); } .dockyard-root [data-z="12"] { --hue: oklch(.72 .125 28); } .dockyard-root [data-z="13"] { --hue: oklch(.72 .125 165); } .dockyard-root [data-z="14"] { --hue: oklch(.72 .125 303); } .dockyard-root [data-z="15"] { --hue: oklch(.72 .125 80); } .dockyard-root [data-z="16"] { --hue: oklch(.72 .125 218); } .dockyard-root [data-z="17"] { --hue: oklch(.72 .125 355); } .dockyard-root [data-z="18"] { --hue: oklch(.72 .125 133); } .dockyard-root [data-z="19"] { --hue: oklch(.72 .125 270); } .dockyard-root [data-z="20"] { --hue: oklch(.72 .125 48); } .dockyard-root [data-z="21"] { --hue: oklch(.72 .125 185); } .dockyard-root [data-z="22"] { --hue: oklch(.72 .125 323); } .dockyard-root [data-z="23"] { --hue: oklch(.72 .125 100); } .dockyard-root [data-z="24"] { --hue: oklch(.72 .125 238); } .dockyard-root [data-z="25"] { --hue: oklch(.72 .125 15); } .dockyard-root [data-z="26"] { --hue: oklch(.72 .125 153); }
+
+/* canvas */
+.dockyard-root .d-wrap { position: relative; } .dockyard-root .d-canvas { overflow: visible; outline: none; } .dockyard-root .d-canvas.roomy { overflow-x: auto; overflow-y: hidden; cursor: grab; scrollbar-width: thin; scrollbar-color: var(--dy-control-border) transparent; } .dockyard-root .d-canvas.held { cursor: grabbing; user-select: none; } .dockyard-root .d-room { position: relative; margin: 0 auto; } .dockyard-root .d-world { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.dockyard-root .d-wires { position: absolute; inset: 0; overflow: visible; pointer-events: none; z-index: 1; }
+.dockyard-root .d-wire { --line: color-mix(in oklab, var(--dy-text) 66%, var(--stage)); } .dockyard-root .d-wire :is(.d-line, .d-end) { fill: none; stroke: var(--line); stroke-width: var(--w, 1.7); stroke-linejoin: round; stroke-linecap: round; transition: stroke .14s, opacity .14s; } .dockyard-root .d-wire .d-end { stroke-width: 1.8; } .dockyard-root .d-wire .d-hit { fill: none; stroke: transparent; stroke-width: 15; pointer-events: stroke; cursor: pointer; }
+.dockyard-root .d-wire[data-z]:not([data-z="0"], .w-curve) { --line: color-mix(in oklab, var(--z) 84%, var(--stage)); } .dockyard-root .d-wire.w-soft { --line: color-mix(in oklab, var(--dy-text) 44%, var(--stage)); } .dockyard-root .no-trunk:not(.lit) .w-trunk, .dockyard-root .no-trunk .w-trunk:not(.on) { display: none; } .dockyard-root .dockyard-button[aria-pressed="true"] { border-color: var(--dy-text); } .dockyard-root .d-wire.w-trunk { --line: color-mix(in oklab, var(--dy-text) 30%, var(--stage)); } .dockyard-root .d-wire.w-trunk .d-line { stroke-width: 4; } .dockyard-root .d-wire:is(.w-by, .w-joined, .w-allowed, .w-given) .d-line { stroke-dasharray: 7 6; stroke-linecap: butt; } .dockyard-root .d-wire.w-against { --line: var(--dy-warning); } .dockyard-root .d-wire.w-against .d-line { stroke-width: 2.4; }
+.dockyard-root .d-wire.w-curve:not(.w-declared, .w-by, .w-joined) { --line: color-mix(in oklab, var(--hue) 60%, var(--stage)); } .dockyard-root .d-wire.w-curve[data-z="0"] { --line: color-mix(in oklab, var(--dy-text) 42%, var(--stage)); } .dockyard-root .d-wire.w-outside .d-line { stroke-dasharray: 2 5; } .dockyard-root .d-wire.w-thick .d-line { stroke-width: 5; stroke: color-mix(in oklab, #6f9dff 58%, var(--stage)); }
+
+/* boxes */
+.dockyard-root .d-node { position: absolute; z-index: 2; box-sizing: border-box; display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 10px 13px 11px; border: 1px solid color-mix(in oklab, var(--z) 42%, var(--stage)); border-radius: 12px; background: var(--fill); color: var(--dy-text); font: inherit; text-align: left; cursor: pointer; transition: border-color .14s, box-shadow .14s, opacity .14s; } .dockyard-root .d-node:hover { border-color: var(--z); } .dockyard-root .d-node:focus-visible { outline: 3px solid var(--dy-text); outline-offset: 2px; }
+.dockyard-root .d-node .i { width: 18px; height: 18px; margin-top: 1px; color: var(--z); } .dockyard-root .d-node .in { display: block; min-width: 0; flex: 1; } .dockyard-root .d-node strong { display: block; font-size: 14px; line-height: 19px; font-weight: 700; letter-spacing: 0; overflow-wrap: anywhere; } .dockyard-root .d-node small { display: block; font-size: 12.5px; line-height: 17px; letter-spacing: 0; color: var(--soft-text); overflow-wrap: anywhere; } .dockyard-root .d-node :is(.d-what, .d-more) { margin-top: 3px; } .dockyard-root .d-node .mark { gap: 8px; margin-top: 1px; font-size: 12.5px; } .dockyard-root .d-node .mark .pill { font-size: 12px; line-height: 18px; } .dockyard-root .d-node small.d-warn, .dockyard-root .d-told p.d-warn { color: color-mix(in oklab, var(--dy-warning) 74%, var(--dy-text)); }
+.dockyard-root .d-node.is-last { border-color: var(--dy-action); box-shadow: 0 0 0 1px var(--dy-action); }
+.dockyard-root .d-node.k-person { border-radius: 24px; border-color: color-mix(in oklab, var(--dy-text) 52%, var(--stage)); background: color-mix(in oklab, var(--dy-text) 13%, var(--stage)); } .dockyard-root .d-node.k-system { border: 1.5px dashed color-mix(in oklab, var(--dy-text) 52%, var(--stage)); background: var(--stage); } .dockyard-root .d-node.k-table.is-idle { border: 1.5px dashed color-mix(in oklab, var(--dy-text) 55%, var(--stage)); background: var(--stage); } .dockyard-root .d-node.k-table.is-hub .d-attrs { color: var(--dy-text); } .dockyard-root .d-node.k-person.is-agent { border-radius: 4px 20px 4px 20px; } .dockyard-root .d-node.k-system.is-local { border: 1px solid color-mix(in oklab, var(--dy-text) 40%, var(--stage)); border-radius: 4px; } .dockyard-root .d-node:is(.k-system, .k-person) .i { color: var(--soft-text); } .dockyard-root .d-node.k-piece { border-color: color-mix(in oklab, #6f9dff 64%, var(--stage)); background: color-mix(in oklab, #6f9dff 15%, var(--dy-surface-strong)); } .dockyard-root .d-node.k-piece .i { color: color-mix(in oklab, #6f9dff 62%, var(--dy-text)); }
+.dockyard-root .d-node.k-data { border-color: color-mix(in oklab, #1fb8a6 64%, var(--stage)); border-inline-width: 6px; padding-inline: 9px; border-radius: 5px; background: color-mix(in oklab, #1fb8a6 15%, var(--dy-surface-strong)); } .dockyard-root .d-node.k-store { padding: 23px 13px 10px; border-color: transparent; background: none; } .dockyard-root .d-node.k-store > :not(.d-can) { position: relative; z-index: 1; } .dockyard-root .d-can { position: absolute; left: -1px; top: -1px; overflow: visible; } .dockyard-root .d-can .body { fill: color-mix(in oklab, #1fb8a6 17%, var(--dy-surface-strong)); } .dockyard-root .d-can .lid { fill: color-mix(in oklab, #1fb8a6 34%, var(--dy-surface-strong)); } .dockyard-root .d-can :is(.body, .lid) { stroke: color-mix(in oklab, #1fb8a6 70%, var(--stage)); stroke-width: 1.3; } .dockyard-root .d-node.k-store:hover .d-can :is(.body, .lid) { stroke: var(--dy-text); } .dockyard-root .d-node:is(.k-store, .k-data) .i { color: color-mix(in oklab, #1fb8a6 62%, var(--dy-text)); }
+.dockyard-root .d-node.k-project { flex-direction: column; justify-content: center; gap: 4px; padding: 20px 26px; border: 2px solid var(--dy-text); border-radius: 18px; background: var(--fill); } .dockyard-root .d-node.k-project > strong { display: flex; align-items: center; gap: 12px; font-size: 20px; line-height: 26px; } .dockyard-root .d-node.k-project > strong .i { width: 24px; height: 24px; color: var(--dy-text); } .dockyard-root .d-node.k-project > small { font-size: 13.5px; } .dockyard-root .d-node.k-project small { max-width: 34ch; font-size: 14px; line-height: 1.5; } .dockyard-root .d-node.k-project .d-open { margin-top: 10px; color: var(--dy-text); font-size: 13px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--dy-control-border); }
+
+/* tables: the one everything belongs to, the main one of each group, the ones that support it, the ones that only join */
+.dockyard-root .d-node.k-table { display: block; min-height: 0; padding: 6px 9px 7px; border-radius: 7px; background: color-mix(in oklab, var(--z) 7%, var(--dy-surface-strong)); } .dockyard-root .d-node.k-table strong, .dockyard-root .d-node.k-table strong code { font-family: "Dockyard JetBrains Mono", ui-monospace, monospace; font-size: 12.5px; line-height: 17px; font-weight: 700; } .dockyard-root .d-node.k-table small { font-family: "Dockyard JetBrains Mono", ui-monospace, monospace; font-size: 12px; line-height: 16px; } .dockyard-root .d-node .d-keys { color: var(--dy-text); } .dockyard-root .d-node .d-attrs { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dockyard-root .d-node.k-table.is-main { border-color: color-mix(in oklab, var(--z) 78%, var(--stage)); background: color-mix(in oklab, var(--z) 25%, var(--dy-surface-strong)); } .dockyard-root .d-node.k-table.is-hub { border: 2px solid var(--z); background: color-mix(in oklab, var(--dy-text) 24%, var(--dy-surface-strong)); padding: 5px 8px 6px; } .dockyard-root .d-node.k-table.is-join { border-width: 1.5px; border-radius: 20px; padding-inline: 13px 4px; } .dockyard-root .d-node.k-thing.is-hub { border: 2px solid var(--dy-text); background: color-mix(in oklab, var(--dy-text) 20%, var(--dy-surface-strong)); }
+.dockyard-root .d-tag { display: inline-grid; place-items: center; box-sizing: border-box; width: 17px; height: 17px; border: 1.5px solid var(--dy-text); border-radius: 5px; font: 700 12px/1 "Dockyard JetBrains Mono", ui-monospace, monospace; color: var(--dy-text); } .dockyard-root .d-tag.is-declared { background: var(--dy-text); color: var(--dy-bg); } .dockyard-root .d-tag.is-loose { border-style: dashed; border-color: var(--soft-text); color: var(--soft-text); } .dockyard-root .d-node .d-tag { position: absolute; top: 6px; right: 6px; } .dockyard-root .d-node.is-tag strong { padding-right: 17px; }
+.dockyard-root .d-key { position: relative; display: inline-block; padding-left: 14px; font-style: normal; white-space: nowrap; } .dockyard-root .d-key::before { content: ""; position: absolute; left: 1px; top: 50%; box-sizing: border-box; width: 7px; height: 7px; margin-top: -3.5px; } .dockyard-root .d-key.is-key::before { background: var(--z, var(--dy-text)); transform: rotate(45deg) scale(.94); } .dockyard-root .d-key.is-fk::before { width: 0; height: 0; margin-top: -4.5px; border: 4.5px solid transparent; border-left: 7px solid var(--z, var(--dy-text)); border-right: 0; } .dockyard-root .d-key.is-loose::before { border: 1.5px solid var(--z, var(--dy-text)); border-radius: 50%; } .dockyard-root .d-key.is-self::before { width: 9px; height: 9px; margin-top: -4.5px; border: 1.8px solid var(--z, var(--dy-text)); border-right-color: transparent; border-radius: 50%; }
+.dockyard-root .d-node.k-table:not(.is-brief) { padding: 0 0 5px; overflow: hidden; } .dockyard-root .d-node.k-table:not(.is-brief) > strong { height: 34px; box-sizing: border-box; padding: 7px 11px; line-height: 20px; background: color-mix(in oklab, var(--z) 24%, var(--dy-surface-strong)); font-size: 13px; white-space: nowrap; } .dockyard-root .d-cols { display: block; } .dockyard-root .d-node .d-col { display: grid; grid-template-columns: 17px minmax(0, 1fr) auto; align-items: center; height: 21px; padding: 0 11px 0 9px; font: 12.5px/21px "Dockyard JetBrains Mono", ui-monospace, monospace; white-space: nowrap; } .dockyard-root .d-node .d-col .d-key { padding: 0; height: 21px; } .dockyard-root .d-node .d-col.is-key { font-weight: 700; } .dockyard-root .d-node .d-col small { padding-left: 14px; font-size: 12px; line-height: 21px; } .dockyard-root .d-node .d-col.is-rest { color: var(--soft-text); } .dockyard-root .d-node.k-table.is-far { border-style: dashed; background: var(--stage); } .dockyard-root .d-node.k-table.is-far > strong { background: transparent; }
+
+.dockyard-root .d-node.k-state { align-items: center; justify-content: center; padding: 0 14px; border-radius: 20px; border: 1.5px solid color-mix(in oklab, var(--dy-text) 55%, var(--stage)); } .dockyard-root .d-node.k-state strong { white-space: nowrap; } .dockyard-root .d-node.k-state.is-final { box-shadow: inset 0 0 0 3px var(--stage), inset 0 0 0 4.2px color-mix(in oklab, var(--dy-text) 55%, var(--stage)); } .dockyard-root .d-node.k-start { min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--dy-text); cursor: default; }
+.dockyard-root .d-node.k-event { border-left: 6px solid color-mix(in oklab, #b07cff 64%, var(--stage)); border-radius: 3px 12px 12px 3px; padding-left: 9px; } .dockyard-root .d-node.k-event .i { color: color-mix(in oklab, #b07cff 62%, var(--dy-text)); } .dockyard-root .d-node.k-event strong { font-size: 13.5px; } .dockyard-root .d-node.k-event.is-quiet { border-style: dashed; border-left: 6px solid var(--dy-warning); background: var(--stage); }
+.dockyard-root .d-node .d-steps { display: block; margin-top: 6px; counter-reset: s; } .dockyard-root .d-node .d-steps span { display: block; padding-left: 26px; font-size: 12.5px; line-height: 18px; text-indent: -26px; } .dockyard-root .d-node .d-steps span::before { counter-increment: s; content: counter(s); display: inline-block; width: 26px; text-indent: 0; color: var(--soft-text); } .dockyard-root .d-node.k-trigger { border-radius: 22px; border-color: color-mix(in oklab, var(--dy-text) 52%, var(--stage)); } .dockyard-root .d-node.k-gate { border: 2px solid color-mix(in oklab, #2fbf71 64%, var(--stage)); } .dockyard-root .d-node.k-gate .i { color: color-mix(in oklab, #2fbf71 60%, var(--dy-text)); }
+
+/* frames and the words on lines */
+.dockyard-root .d-frame { position: absolute; z-index: 0; box-sizing: border-box; border: 1.5px solid color-mix(in oklab, var(--dy-text) 28%, var(--stage)); border-radius: 15px; } .dockyard-root .d-frame.f-thing { border-color: color-mix(in oklab, var(--z) 50%, var(--stage)); background: color-mix(in oklab, var(--z) 9%, var(--stage)); } .dockyard-root .d-frame:is(.f-place, .f-own) { background: color-mix(in oklab, var(--dy-text) 5%, transparent); } .dockyard-root .d-frame.f-whole { border: 2px solid color-mix(in oklab, var(--dy-text) 60%, var(--stage)); background: color-mix(in oklab, var(--dy-text) 3%, var(--stage)); } .dockyard-root .d-frame.f-whole > button { color: var(--dy-text); } .dockyard-root .d-frame.f-rest { border-style: dashed; } .dockyard-root .d-frame.f-own { border-color: color-mix(in oklab, #6f9dff 60%, var(--stage)); } .dockyard-root .d-frame.f-place { border-color: color-mix(in oklab, var(--dy-text) 46%, var(--stage)); border-radius: 6px; } .dockyard-root .d-title { position: absolute; z-index: 3; padding: 4px 13px 5px; border-radius: 4px; background: color-mix(in oklab, var(--dy-text) 18%, var(--stage)); color: var(--dy-text); font-size: 14.5px; line-height: 22px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; } .dockyard-root .d-title.f-own { background: color-mix(in oklab, #6f9dff 26%, var(--stage)); } .dockyard-root .d-title.f-rest { background: var(--stage); } .dockyard-root .d-world.lit .d-title { opacity: .5; }
+.dockyard-root .d-frame > :is(span, button) { display: block; max-width: calc(100% - 8px); margin: 5px 4px 0; padding: 5px 11px; border: 0; border-radius: 9px; background: transparent; color: var(--dy-text); font: inherit; font-size: 14.5px; line-height: 22px; font-weight: 700; letter-spacing: -.01em; text-align: left; white-space: nowrap; } .dockyard-root .d-frame > button { position: relative; z-index: 3; cursor: pointer; color: color-mix(in oklab, var(--z) 52%, var(--dy-text)); } .dockyard-root .d-frame > button:hover { background: color-mix(in oklab, var(--z) 22%, var(--stage)); }
+.dockyard-root .d-say { position: absolute; z-index: 3; box-sizing: border-box; min-height: 0; padding: 2px 5px; border: 0; border-radius: 6px; background: var(--stage); color: var(--dy-text); font: inherit; font-size: 12px; line-height: 16px; letter-spacing: 0; text-align: center; white-space: nowrap; cursor: pointer; } .dockyard-root .d-say i { display: block; font-style: normal; color: var(--soft-text); } .dockyard-root .d-say:hover { text-decoration: underline; text-underline-offset: 3px; } .dockyard-root .d-say.w-against { color: color-mix(in oklab, var(--dy-warning) 74%, var(--dy-text)); }
+
+/* what is joined stays lit */
+.dockyard-root .d-world.lit :is(.d-node, .d-wire, .d-say):not(.on) { opacity: .2; } .dockyard-root .d-world.lit .d-frame:not(.on) { opacity: .38; } .dockyard-root .d-world.lit.hover :is(.d-node, .d-wire, .d-say):not(.on) { opacity: .34; } .dockyard-root .d-world.lit .d-wire.on { --line: var(--dy-text); } .dockyard-root .d-world.lit .d-wire.on.w-curve:not(.w-declared, .w-by, .w-joined) { --line: color-mix(in oklab, var(--hue) 78%, var(--dy-text)); } .dockyard-root .d-world.lit .d-wire.on.w-against { --line: var(--dy-warning); } .dockyard-root .d-world .d-node.chosen { border-color: var(--dy-text); box-shadow: 0 0 0 2px var(--dy-text); } .dockyard-root .d-world.lit .d-say.on { font-weight: 650; }
+.dockyard-root .d-world.sought .d-node:not(.hit) { opacity: .25; } .dockyard-root .d-world.sought .d-node.hit { border-color: var(--dy-text); box-shadow: 0 0 0 2px var(--dy-text); } .dockyard-root .d-world.sought .d-wire { opacity: .3; }
+.dockyard-root[data-lit="work"] .d-world .d-node[data-part]:not(.lit) { opacity: .4; } .dockyard-root[data-lit="work"] .d-world .d-node.lit { border-color: var(--dy-text); box-shadow: 0 0 0 1px var(--dy-text); } .dockyard-root .replaying .d-world .d-node { opacity: .66; } .dockyard-root .replaying .d-world .d-node.hot { opacity: 1; border-color: var(--dy-action); background: color-mix(in oklab, var(--dy-action) 22%, var(--fill)); box-shadow: 0 0 0 1px var(--dy-action); }
+
+/* what the shapes mean, in one line */
+.dockyard-root .d-node.k-store.is-theirs .d-can .body, .dockyard-root .d-node.k-store.is-theirs .d-can .lid { fill: var(--stage); stroke: color-mix(in oklab, var(--dy-text) 46%, var(--stage)); } .dockyard-root .d-node.d-swatch.k-store.is-theirs { border-color: color-mix(in oklab, var(--dy-text) 46%, var(--stage)); background: linear-gradient(color-mix(in oklab, var(--dy-text) 30%, var(--stage)) 6px, var(--stage) 6px); }
+.dockyard-root .d-node small.d-via { margin-top: 3px; color: var(--dy-text); } .dockyard-root .d-legend > li > .i { width: 17px; height: 17px; color: var(--dy-text); }
+.dockyard-root .d-keyed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; } .dockyard-root .d-keyed .textlink { min-height: 24px; padding: 0; font-size: 13px; } .dockyard-root .d-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 20px; margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 20px; color: var(--soft-text); } .dockyard-root .d-legend li { display: inline-flex; align-items: center; gap: 8px; } .dockyard-root .d-sample { width: 40px; height: 16px; overflow: visible; } .dockyard-root .d-legend .d-tag { flex: none; } .dockyard-root .d-node.d-swatch.k-store { padding: 0; border: 1.3px solid color-mix(in oklab, #1fb8a6 70%, var(--stage)); border-radius: 50% / 6px; background: linear-gradient(color-mix(in oklab, #1fb8a6 40%, var(--dy-surface-strong)) 6px, color-mix(in oklab, #1fb8a6 17%, var(--dy-surface-strong)) 6px); } .dockyard-root .d-node.d-swatch { position: static; display: inline-block; width: 26px; height: 17px; padding: 0; border-radius: 5px; cursor: default; } .dockyard-root .d-node.d-swatch:is(.k-person, .k-state, .is-join) { border-radius: 9px; } .dockyard-root .d-node.d-swatch.k-start { width: 14px; height: 14px; border-radius: 50%; } .dockyard-root .d-frame.d-swatch { position: static; display: inline-block; width: 26px; height: 17px; border-radius: 5px; } .dockyard-root .d-legend .d-key { width: 10px; height: 16px; padding: 0; }
+
+/* the card that says what you chose */
+.dockyard-root .d-about { position: sticky; top: 72px; z-index: 8; float: right; width: 0; height: 0; } .dockyard-root .d-about.left { float: left; } .dockyard-root .d-told { position: absolute; top: 0; right: 0; box-sizing: border-box; width: 384px; padding: 15px 18px 17px; border: 1px solid var(--dy-control-border); border-radius: 15px; background: var(--dy-surface); box-shadow: 0 18px 50px -12px rgb(0 0 0 / .55); animation: settle .14s ease-out; } .dockyard-root .d-about.left .d-told { right: auto; left: 0; }
+.dockyard-root .d-told header { display: flex; align-items: center; justify-content: space-between; } .dockyard-root .d-told header p { margin: 0; font-size: 13px; color: var(--soft-text); } .dockyard-root .d-shut { display: grid; place-items: center; width: 32px; height: 32px; margin: -5px -8px -5px 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--dy-text); cursor: pointer; } .dockyard-root .d-shut:hover { background: var(--dy-surface-strong); } .dockyard-root .d-shut .i { width: 17px; height: 17px; }
+.dockyard-root .stage .d-told h3 { margin: 2px 0 0; padding: 0; border: 0; color: var(--dy-text); font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; } .dockyard-root .stage .d-told h3.code { font-size: 16px; } .dockyard-root .d-told h4 { margin: 14px 0 3px; font-size: 13px; font-weight: 600; color: var(--soft-text); } .dockyard-root .d-told > p { margin: 6px 0 0; font-size: 14px; line-height: 1.5; } .dockyard-root .d-told > p.dim { font-size: 13px; color: var(--soft-text); } .dockyard-root .d-told .acts { margin-top: 11px; } .dockyard-root .d-told .acts:empty { display: none; }
+.dockyard-root .d-told :is(ul, ol) { margin: 0; padding: 0; list-style: none; } .dockyard-root .d-told .d-numbered { padding-left: 24px; list-style: decimal; font-size: 13px; line-height: 1.6; } .dockyard-root .d-joined .rowlink { display: flex; min-height: 0; margin-inline: -8px; width: calc(100% + 16px); padding: 5px 8px; font-size: 13.5px; line-height: 1.45; } .dockyard-root .d-joined.is-plain li { padding: 4px 0; font-size: 13.5px; line-height: 1.45; } .dockyard-root .d-joined b { font-weight: 650; } .dockyard-root .d-joined small { color: var(--soft-text); } .dockyard-root .d-list li { font-size: 13px; line-height: 1.6; } .dockyard-root .d-list .textlink { min-height: 23px; padding: 0; white-space: normal; overflow-wrap: anywhere; } .dockyard-root .d-proof li { padding: 5px 0; border-top: 1px solid var(--dy-border); } .dockyard-root .d-proof li:first-child { border-top: 0; } .dockyard-root .d-proof :is(.textlink, li > code:first-child) { display: block; min-height: 20px; padding: 0; font-size: 12.5px; } .dockyard-root .d-proof .quote { display: block; font-size: 12.5px; line-height: 1.45; color: var(--soft-text); } .dockyard-root .d-told .chips { padding: 3px 0 0; }
+
+/* calls against data */
+.dockyard-root .d-crud { display: grid; grid-template-columns: minmax(190px, 1.6fr) repeat(var(--n), minmax(0, 1fr)); gap: 3px; } .dockyard-root .d-corner { align-self: end; padding-bottom: 8px; font-size: 13px; color: var(--soft-text); } .dockyard-root .d-top { display: grid; place-items: end center; height: 150px; padding-bottom: 6px; } .dockyard-root .d-top button { writing-mode: vertical-rl; transform: rotate(180deg); max-height: 146px; padding: 4px 2px; border: 0; border-radius: 6px; background: transparent; color: var(--dy-text); font: inherit; font-size: 13.5px; line-height: 1.15; text-align: left; cursor: pointer; } .dockyard-root .d-top button:hover, .dockyard-root .d-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.dockyard-root .d-who { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 32px; padding: 6px 12px 6px 0; border: 0; background: transparent; color: var(--dy-text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; } .dockyard-root .d-who b { font-weight: 600; overflow-wrap: anywhere; } .dockyard-root .d-who small { flex: none; color: var(--soft-text); } .dockyard-root .d-cell { display: grid; place-items: center; min-height: 32px; border-radius: 6px; background: color-mix(in oklab, var(--dy-text) 4%, var(--stage)); color: var(--dy-text); font: 600 12.5px/1 "Dockyard JetBrains Mono", ui-monospace, monospace; } .dockyard-root .d-cell.is-changes { background: color-mix(in oklab, #b07cff 36%, var(--dy-surface-strong)); } .dockyard-root .d-cell.is-looks { background: color-mix(in oklab, #6f9dff 17%, var(--dy-surface-strong)); } .dockyard-root .d-cell.d-chip { width: 34px; min-height: 20px; } .dockyard-root .d-crud + .textlink { margin-top: 10px; } .dockyard-root .d-crud ~ .d-legend { margin-top: 14px; }
+
+/* the first page */
+.dockyard-root .stage .d-next { margin: 26px 0 0; padding: 18px 0 12px; border-top: 1px solid var(--dy-border); color: var(--dy-text); font-size: 17px; } .dockyard-root .d-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.dockyard-root .d-tile { display: grid; align-content: start; gap: 1px; padding: 0 0 13px; border: 1px solid var(--dy-border); border-radius: 14px; background: var(--dy-surface); color: var(--dy-text); font: inherit; text-align: left; cursor: pointer; overflow: hidden; transition: border-color .15s, transform .15s; } .dockyard-root .d-tile:hover { border-color: var(--dy-text); transform: translateY(-2px); } .dockyard-root .d-tile > :not(.d-pic) { padding: 0 15px; } .dockyard-root .d-tile small { font-size: 12.5px; color: var(--soft-text); } .dockyard-root .d-tile .d-pic + small { margin-top: 10px; } .dockyard-root .d-tile strong { font-size: 15.5px; line-height: 1.3; letter-spacing: -.02em; } .dockyard-root .d-tile > span:not(.d-pic) { margin: 2px 0 3px; font-size: 13.5px; line-height: 1.45; }
+.dockyard-root .d-pic { position: relative; display: block; height: 214px; padding: 10px 6px; border-bottom: 1px solid var(--dy-border); background: var(--stage); overflow: hidden; } .dockyard-root .d-pic svg { display: block; width: 100%; height: 100%; }
+.dockyard-root .d-pic .fr { fill: color-mix(in oklab, var(--z) 10%, var(--stage)); stroke: color-mix(in oklab, var(--z) 56%, var(--stage)); stroke-width: 1.8; } .dockyard-root .d-pic .fr:is(.f-place, .f-own) { fill: color-mix(in oklab, var(--dy-text) 6%, var(--stage)); stroke: color-mix(in oklab, var(--dy-text) 44%, var(--stage)); } .dockyard-root .d-pic .fr.f-own { stroke: color-mix(in oklab, #6f9dff 62%, var(--stage)); }
+.dockyard-root .d-pic .nb { fill: color-mix(in oklab, var(--z) 12%, var(--dy-surface-strong)); stroke: color-mix(in oklab, var(--z) 56%, var(--stage)); stroke-width: 1.4; } .dockyard-root .d-pic .nb.is-main { fill: color-mix(in oklab, var(--z) 28%, var(--dy-surface-strong)); } .dockyard-root .d-pic .nb.k-piece { fill: color-mix(in oklab, #6f9dff 18%, var(--dy-surface-strong)); stroke: color-mix(in oklab, #6f9dff 66%, var(--stage)); } .dockyard-root .d-pic .nb:is(.k-store, .k-data) { fill: color-mix(in oklab, #1fb8a6 20%, var(--dy-surface-strong)); stroke: color-mix(in oklab, #1fb8a6 70%, var(--stage)); } .dockyard-root .d-pic .nb.k-system { fill: var(--stage); stroke: color-mix(in oklab, var(--dy-text) 54%, var(--stage)); stroke-dasharray: 5 4; } .dockyard-root .d-pic .nb.k-event { stroke: color-mix(in oklab, #b07cff 66%, var(--stage)); } .dockyard-root .d-pic .nb:is(.k-person, .k-state, .k-trigger) { stroke: color-mix(in oklab, var(--dy-text) 60%, var(--stage)); } .dockyard-root .d-pic .nb.k-start { fill: var(--dy-text); } .dockyard-root .d-pic .nb.k-gate { stroke: color-mix(in oklab, #2fbf71 66%, var(--stage)); stroke-width: 2; }
+.dockyard-root .d-pic text { fill: var(--dy-text); font: 700 14px "Dockyard JetBrains Mono", ui-monospace, monospace; } .dockyard-root .d-pic text.tt { font-size: 12.5px; } .dockyard-root .d-pic text.ts { fill: var(--soft-text); font-weight: 400; font-size: 12px; } .dockyard-root .d-pic text.tf { font-size: 14.5px; } .dockyard-root .d-pic .tb { fill: var(--stage); }
+.dockyard-root .d-pic text.tb7 { fill: var(--dy-text); font-weight: 600; } .dockyard-root .d-pic .i { color: var(--dy-text); } .dockyard-root .d-pic .mk { fill: var(--z); } .dockyard-root .d-pic .nb.k-system.is-local { stroke-dasharray: none; } .dockyard-root .d-pic .bar { fill: color-mix(in oklab, var(--dy-text) 84%, transparent); } .dockyard-root .d-pic .ln { fill: none; stroke: color-mix(in oklab, var(--dy-text) 72%, var(--stage)); stroke-width: 1.8; stroke-linejoin: round; } .dockyard-root .d-pic .ln[data-z]:not([data-z="0"]) { stroke: color-mix(in oklab, var(--z) 84%, var(--stage)); } .dockyard-root .d-pic .ln.ls { stroke: color-mix(in oklab, var(--dy-text) 42%, var(--stage)); } .dockyard-root .d-pic .ln.cv { stroke: color-mix(in oklab, var(--hue) 66%, var(--stage)); } .dockyard-root .d-pic .life { stroke: color-mix(in oklab, var(--dy-text) 30%, var(--stage)); stroke-width: 2; stroke-dasharray: 6 6; } .dockyard-root .d-pic .sq { fill: color-mix(in oklab, #6f9dff calc(var(--v) * 80%), var(--dy-surface-strong)); } .dockyard-root .d-pic .sq.hot { fill: color-mix(in oklab, #b07cff calc(var(--v) * 80%), var(--dy-surface-strong)); } .dockyard-root .d-pic .self { fill: color-mix(in oklab, var(--dy-text) 16%, var(--stage)); }
+
+/* inside the reading pages */
+.dockyard-root .reading .d-drawn { --stage: var(--dy-surface); } .dockyard-root .page .d-drawn .d-above { margin-bottom: 10px; } .dockyard-root .page .d-drawn .d-zoom { display: none; } .dockyard-root .page .d-drawn .d-room { margin: 0; } .dockyard-root .d-sql { margin: 10px 0 0; padding: 14px 16px; border: 1px solid var(--dy-border); border-radius: 11px; background: var(--paper); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; } .dockyard-root .d-node.is-mid { border: 2px solid var(--dy-text); }
+
+@media (max-width: 1180px) { .dockyard-root .d-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 860px) {
+  .dockyard-root .d-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .dockyard-root .d-pic { height: 128px; } .dockyard-root .d-tile > span:not(.d-pic) { display: none; } .dockyard-root .d-views { overflow-x: auto; } .dockyard-root .d-chooser button { min-height: 40px; } .dockyard-root .d-zoom button { min-height: 40px; }
+  .dockyard-root :is(.d-about, .d-about.left) { position: fixed; inset: auto 8px 8px; float: none; width: auto; height: auto; z-index: 40; } .dockyard-root :is(.d-told, .d-about.left .d-told) { position: static; width: 100%; max-height: 62vh; overflow: auto; } .dockyard-root .d-crud { grid-template-columns: 104px repeat(var(--n), minmax(20px, 1fr)); gap: 2px; } .dockyard-root .d-who { flex-direction: column; gap: 0; } .dockyard-root .d-cell { font-size: 12px; letter-spacing: -.08em; }
+}
+
+
+.dockyard-root .d-world.lit .d-title { opacity: .85; }
+.dockyard-root .d-world.lit :is(.d-node, .d-wire, .d-say):not(.on) { opacity: .8; }
+.dockyard-root .d-world.lit .d-frame:not(.on) { opacity: .85; }
+.dockyard-root .d-world.lit.hover :is(.d-node, .d-wire, .d-say):not(.on) { opacity: .85; }
+.dockyard-root .d-world.sought .d-node:not(.hit) { opacity: .8; }
+.dockyard-root .d-world.sought .d-wire { opacity: .7; }
+
+}`;
+
+// hermes_dockyard_plugin/desktop/src/styles/atlas-r8-css.js
+var ATLAS_R8_CSS = `@scope (.hps-atlas) {
+.dockyard-root .r8-board { position: relative; border: 1px solid var(--dy-border); border-radius: 17px; background: var(--dy-surface); overflow: hidden; box-shadow: 0 8px 30px rgba(21, 41, 74, .03); }
+.dockyard-root .r8-board + .r8-board { margin-top: 18px; }
+.dockyard-root .r8-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--dy-border); }
+.dockyard-root .r8-tools .push, .dockyard-root .r8-detail .push { margin-left: auto; }
+.dockyard-root .r8-tools small, .dockyard-root .r8-legend { font: 600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 1px; text-transform: uppercase; color: var(--dy-text-2); }
+.dockyard-root .r8-btn { cursor: pointer; font: inherit; font-weight: 560; font-size: 14px; line-height: 1.3; color: var(--dy-text); background: transparent; border: 1px solid transparent; padding: 8px 13px; border-radius: 9px; }
+.dockyard-root .r8-btn:hover, .dockyard-root .r8-btn.on { color: var(--dy-accent-text); background: var(--dy-accent-soft); }
+.dockyard-root .r8-btn.border { border-color: var(--dy-border); }
+.dockyard-root .r8-btn.gold { color: #8a5a00; }
+.dockyard-root .dark .r8-btn.gold, .dockyard-root[data-theme="dark"] .r8-btn.gold { color: #ffd47b; }
+.dockyard-root .r8-btn:focus-visible, .dockyard-root .r8-node:focus-visible, .dockyard-root .r8-tile-open:focus-visible { outline: 3px solid var(--dy-focus); outline-offset: 2px; }
+.dockyard-root .r8-btn:disabled { opacity: .55; cursor: not-allowed; }
+.dockyard-root .r8-select { font: inherit; font-size: 13px; padding: 7px 10px; border: 1px solid var(--dy-control-border); border-radius: 8px; background: var(--dy-surface); color: var(--dy-text); max-width: 260px; }
+.dockyard-root .r8-stage { overflow: auto; padding: 12px; background: radial-gradient(var(--dy-border) .85px, transparent 1px) 0 0 / 17px 17px, linear-gradient(110deg, var(--dy-surface), var(--dy-bg)); }
+.dockyard-root .r8-stage.lens { background: radial-gradient(ellipse at center, var(--dy-accent-soft), transparent 68%), var(--dy-bg); }
+.dockyard-root .r8-stage.layers { background: linear-gradient(30deg, transparent 48%, var(--dy-border) 49%, transparent 51%) 0 0 / 52px 30px, linear-gradient(-30deg, transparent 48%, var(--dy-border) 49%, transparent 51%) 0 0 / 52px 30px, var(--dy-bg); }
+.dockyard-root .r8-stage.trail { background: radial-gradient(var(--dy-border) .9px, transparent 1px) 0 0 / 22px 22px, linear-gradient(110deg, var(--dy-surface), var(--dy-bg)); }
+.dockyard-root .r8-stage svg.r8-svg { display: block; margin: auto; width: 100%; min-width: 760px; max-width: 1160px; height: auto; }
+.dockyard-root .r8-stage svg.r8-svg text { fill: var(--dy-text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; font-weight: 650; }
+.dockyard-root .r8-stage svg.r8-svg .note { fill: var(--dy-text-2); font-size: 12px; font-weight: 500; }
+.dockyard-root .r8-stage svg.r8-svg .tiny { font-size: 11px; }
+.dockyard-root .r8-node { cursor: pointer; }
+.dockyard-root .r8-node .face { transition: stroke .15s; }
+.dockyard-root .r8-node:hover .face, .dockyard-root .r8-node:focus .face, .dockyard-root .r8-node.chosen .face { stroke: var(--dy-accent-text); stroke-width: 3; }
+.dockyard-root .r8-node .art { transition: transform .22s; }
+.dockyard-root .r8-node:hover .art { transform: translateY(-3px); }
+.dockyard-root .r8-node.hot .face { stroke: var(--dy-action); stroke-width: 3; }
+.dockyard-root .r8-road { fill: none; stroke: #758298; stroke-width: 2; }
+.dockyard-root[data-theme="dark"] .r8-road { stroke: #8694b0; }
+.dockyard-root .r8-road.lit { stroke: var(--dy-accent-text); stroke-width: 3; stroke-dasharray: 6 5; animation: r8-march 1s linear infinite; }
+.dockyard-root .r8-road.hot { stroke: var(--dy-action); stroke-width: 3; }
+@keyframes r8-march { to { stroke-dashoffset: -22; } }
+.dockyard-root .r8-edge-label { paint-order: stroke; stroke: var(--dy-bg); stroke-width: 4px; stroke-linejoin: round; }
+.dockyard-root .r8-detail { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; padding: 18px 22px; border-top: 1px solid var(--dy-border); }
+.dockyard-root .r8-detail .r8-about { flex: 1; min-width: 220px; }
+.dockyard-root .r8-detail h3 { margin: 0; font-size: 18px; line-height: 1.3; }
+.dockyard-root .r8-detail p { margin: 4px 0; color: var(--dy-text-2); font-size: 14px; }
+.dockyard-root .r8-detail small.r8-kind { font: 600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 1px; text-transform: uppercase; color: var(--dy-text-2); }
+.dockyard-root .r8-detail code.r8-code { display: block; overflow-wrap: anywhere; color: var(--dy-text-2); font-size: 13px; padding: 4px 0; }
+.dockyard-root .r8-detail details { margin-top: 8px; }
+.dockyard-root .r8-detail summary { cursor: pointer; color: var(--dy-accent-text); font-size: 13px; }
+.dockyard-root .r8-detail .r8-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.dockyard-root .r8-list { margin: 6px 0 0; padding-left: 20px; font-size: 13.5px; line-height: 1.5; color: var(--dy-text-2); }
+.dockyard-root .r8-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dockyard-root .r8-chip { border: 1px solid var(--dy-border); background: transparent; color: var(--dy-text); border-radius: 8px; padding: 5px 9px; font-size: 12.5px; cursor: pointer; }
+.dockyard-root .r8-chip:hover { border-color: var(--dy-action); color: var(--dy-accent-text); }
+.dockyard-root .r8-extra { padding: 8px 22px 14px; border-top: 1px solid var(--dy-border); }
+.dockyard-root .r8-shelf { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 15px; padding: 22px; }
+.dockyard-root .r8-tile { border: 1px solid var(--dy-border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.dockyard-root .r8-tile.unavailable { border-style: dashed; }
+.dockyard-root .r8-tile-open { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 0; color: var(--dy-text); font: inherit; cursor: pointer; }
+.dockyard-root .r8-tile-open:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.dockyard-root .r8-tile-pic { display: block; width: 100%; background: var(--dy-bg); border-radius: 9px; padding: 6px; }
+.dockyard-root .r8-tile-pic svg { display: block; width: 100%; height: auto; }
+.dockyard-root .r8-tile small { display: block; margin-top: 8px; font: 600 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .8px; text-transform: uppercase; color: var(--dy-text-2); }
+.dockyard-root .r8-tile strong { display: block; font-size: 15px; line-height: 1.3; }
+.dockyard-root .r8-tile span.r8-tile-says { display: block; font-size: 13px; color: var(--dy-text-2); }
+.dockyard-root .r8-empty { padding: 28px 22px; }
+.dockyard-root .r8-empty h3 { margin: 0 0 4px; font-size: 18px; }
+.dockyard-root .r8-empty p { margin: 0 0 12px; color: var(--dy-text-2); }
+.dockyard-root .r8-note { margin: 10px 2px 0; font-size: 12.5px; color: var(--dy-text-2); }
+.dockyard-root .r8-warn { color: var(--dy-warning); font-size: 13px; }
+.dockyard-root .r8-pill { display: inline-block; font-size: 10.5px; border: 1px solid var(--dy-border); border-radius: 999px; padding: 1px 6px; margin-left: 6px; color: var(--dy-text-2); vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) { .dockyard-root .r8-board *, .dockyard-root .r8-board *::before, .dockyard-root .r8-board *::after { animation: none !important; transition: none !important; } }
+@media (max-width: 700px) {
+  .dockyard-root .r8-tools small { width: 100%; }
+  .dockyard-root .r8-stage svg.r8-svg { min-width: 740px; }
+  .dockyard-root .r8-btn { padding: 7px 8px; font-size: 13px; }
+}
+}
+`;
+
 // hermes_dockyard_plugin/desktop/workflow-canvas-css.js
 var workflow_canvas_css_default = `
 /* ---- Workflow canvas: card + status token set ----------------------------
@@ -4432,6 +7263,9 @@ function useDockyardStyles() {
   useStylesheet("dy-reports-stylesheet", "dyReportsStylesheet", REPORTS_CSS);
   useStylesheet("dy-memory-stylesheet", "dyMemoryStylesheet", MEMORY_CSS);
   useStylesheet("dy-daily-stylesheet", "dyDailyStylesheet", DAILY_CHECK_CSS);
+  useStylesheet("dy-project-map-stylesheet", "dyProjectMapStylesheet", PROJECT_MAP_CSS);
+  useStylesheet("dy-atlas-stylesheet", "dyAtlasStylesheet", ATLAS_CSS);
+  useStylesheet("dy-atlas-r8-stylesheet", "dyAtlasR8Stylesheet", ATLAS_R8_CSS);
   useStylesheet("dy-theme-stylesheet", "dyThemeStylesheet", THEME_CSS);
 }
 
@@ -6554,7 +9388,7 @@ var plural = (count2, one, many = `${one}s`) => `${count2} ${count2 === 1 ? one 
 function projectMeta(project) {
   const work = project?.work ?? {};
   const parts = [];
-  if (project?.phase && String(project.phase).toLowerCase() !== "active") parts.push(String(project.phase).replace(/[_-]+/g, " ").replace(/^./, (c2) => c2.toUpperCase()));
+  if (project?.phase && String(project.phase).toLowerCase() !== "active") parts.push(String(project.phase).replace(/[_-]+/g, " ").replace(/^./, (c3) => c3.toUpperCase()));
   if (Number(work.active) > 0) parts.push(`${work.active} in progress`);
   if (Number(work.blocked) > 0) parts.push(`${work.blocked} blocked`);
   if (!Number(work.active) && !Number(work.blocked) && Number(work.backlog) > 0) parts.push(`${work.backlog} in backlog`);
@@ -7605,6 +10439,7 @@ function ConsoleBar({ tab, counts, onTab, onNewProject, onOnboardExisting, proje
   const tabs = [
     ["dashboard", "Dashboard", null],
     ["daily", "Daily check", null],
+    ["project-map", "Project map", null],
     ["project", "Projects", null],
     ["roadmap", "Roadmap", null],
     ["backlog", "Backlog", null],
@@ -7849,7 +10684,7 @@ var Section = ({ title, children, className = "" }) => jsxs("section", {
   className: `dockyard-inbox-section ${className}`.trim(),
   children: [jsx("h3", { children: title }), children]
 });
-function RejectDialog({ item, busy, reason: reason2, onReason, onCancel, onConfirm }) {
+function RejectDialog({ item, busy, reason: reason3, onReason, onCancel, onConfirm }) {
   useDialogFocusManager("[data-destructive-confirm]");
   useEffect(() => {
     const close = (event) => {
@@ -7868,7 +10703,7 @@ function RejectDialog({ item, busy, reason: reason2, onReason, onCancel, onConfi
       jsx("h2", { children: "Reject this initiative?" }),
       jsx("p", { children: `${item.title} will leave the approval queue. Record the reason in this one confirmation step.` }),
       jsxs("label", { children: ["Rejection reason ", jsx("input", {
-        value: reason2,
+        value: reason3,
         onChange: (event) => onReason(event.target.value),
         placeholder: "Why this initiative should not proceed",
         autoFocus: true
@@ -7878,7 +10713,7 @@ function RejectDialog({ item, busy, reason: reason2, onReason, onCancel, onConfi
         jsx(Button, {
           action: "confirm-destructive-action",
           variant: "danger",
-          disabled: busy || !reason2.trim(),
+          disabled: busy || !reason3.trim(),
           onClick: onConfirm,
           children: busy ? "Rejecting..." : "Reject initiative"
         })
@@ -8505,12 +11340,12 @@ function WorkItemDetail({ item, projectId, profiles, initiatives = [], onClose, 
             return jsxs("li", { children: [
               jsx("strong", { children: action }),
               jsx("span", { children: `${actor}${at ? ` \xB7 ${formatWhen(at)}` : ""}` }),
-              changes.length ? jsx("ul", { className: "dockyard-history-changes", children: changes.map((change2, changeIndex) => jsxs("li", { className: "dockyard-history-change", children: [
-                jsx("strong", { children: fieldNames[change2.field] || readableLabel(change2.field) }),
-                jsx("span", { className: "dockyard-history-from", title: valueText(change2.from, change2.field), children: valueText(change2.from, change2.field) }),
+              changes.length ? jsx("ul", { className: "dockyard-history-changes", children: changes.map((change3, changeIndex) => jsxs("li", { className: "dockyard-history-change", children: [
+                jsx("strong", { children: fieldNames[change3.field] || readableLabel(change3.field) }),
+                jsx("span", { className: "dockyard-history-from", title: valueText(change3.from, change3.field), children: valueText(change3.from, change3.field) }),
                 jsx("span", { className: "dockyard-history-arrow", "aria-label": "changed to", children: "\u2192" }),
-                jsx("span", { className: "dockyard-history-to", title: valueText(change2.to, change2.field), children: valueText(change2.to, change2.field) })
-              ] }, `${change2.field}-${changeIndex}`)) }) : null,
+                jsx("span", { className: "dockyard-history-to", title: valueText(change3.to, change3.field), children: valueText(change3.to, change3.field) })
+              ] }, `${change3.field}-${changeIndex}`)) }) : null,
               !changes.length && detail2.fields?.length ? jsx("span", { className: "dockyard-history-legacy", children: `Changed: ${detail2.fields.map((field) => fieldNames[field] || readableLabel(field)).join(", ")} (previous value not recorded)` }) : null,
               detail2.reason ? jsx("span", { children: `Reason: ${detail2.reason}` }) : null
             ] }, String(entry.id ?? index));
@@ -8868,7 +11703,7 @@ var dockyardParentAccepts = (parentType, childType) => (DOCKYARD_ALLOWED_CHILDRE
 function BacklogReasonModal(props) {
   const {
     pendingMove,
-    reason: reason2,
+    reason: reason3,
     setReason,
     error,
     saving,
@@ -8897,12 +11732,12 @@ function BacklogReasonModal(props) {
         }, "np-select")
       ] }) : null,
       jsx("label", { htmlFor: "dockyard-rank-reason", children: pendingMove?.mode === "parent" ? "Reason for re-parenting" : "Reason for this priority change" }),
-      jsx("textarea", { id: "dockyard-rank-reason", value: reason2, onChange: (event) => setReason(event.target.value), placeholder: pendingMove?.mode === "parent" ? "Explain why this parent is the right fit." : "Explain why this rank is right for the project." }),
+      jsx("textarea", { id: "dockyard-rank-reason", value: reason3, onChange: (event) => setReason(event.target.value), placeholder: pendingMove?.mode === "parent" ? "Explain why this parent is the right fit." : "Explain why this rank is right for the project." }),
       jsx("p", { className: "dockyard-form-hint", children: "Enter at least 4 characters; this reason is stored in the audit history." }),
       error ? jsx("p", { className: "dockyard-inline-error", children: error }) : null,
       jsxs("div", { className: "dockyard-modal-actions", children: [
         jsx(Button, { onClick: () => setPendingMove(null), children: "Cancel" }),
-        pendingMove?.mode === "parent" ? jsx(Button, { variant: "primary", disabled: saving || !pendingParentChanged || reason2.trim().length < 4, onClick: saveParent, children: saving ? "Saving..." : "Save parent change" }) : jsx(Button, { variant: "primary", disabled: saving || reason2.trim().length < 4, onClick: saveMove, children: saving ? "Saving..." : "Save rank change" })
+        pendingMove?.mode === "parent" ? jsx(Button, { variant: "primary", disabled: saving || !pendingParentChanged || reason3.trim().length < 4, onClick: saveParent, children: saving ? "Saving..." : "Save parent change" }) : jsx(Button, { variant: "primary", disabled: saving || reason3.trim().length < 4, onClick: saveMove, children: saving ? "Saving..." : "Save rank change" })
       ] })
     ] })
   ] });
@@ -8990,7 +11825,7 @@ function BacklogBoard(ctx) {
     previewBulk,
     project,
     q,
-    reason: reason2,
+    reason: reason3,
     refreshTransfer,
     reparentTargets,
     requestMove,
@@ -9544,7 +12379,7 @@ function BacklogBoard(ctx) {
       runImport,
       api
     }),
-    jsx(BacklogReasonModal, { pendingMove, reason: reason2, setReason, error, saving, pendingParentItem, pendingParentRef, pendingParentChoices, pendingParentChanged, saveParent, saveMove, setPendingMove, typeLabel: typeLabel2 }),
+    jsx(BacklogReasonModal, { pendingMove, reason: reason3, setReason, error, saving, pendingParentItem, pendingParentRef, pendingParentChoices, pendingParentChanged, saveParent, saveMove, setPendingMove, typeLabel: typeLabel2 }),
     jsxs("section", {
       className: "dockyard-modal-layer",
       "data-create-backlog-layer": true,
@@ -9622,7 +12457,7 @@ function BacklogView(props) {
 function ProjectBacklogView({ view, onRefresh, preset }) {
   const [draggedRef, setDraggedRef] = useState(null);
   const [pendingMove, setPendingMove] = useState(null);
-  const [reason2, setReason] = useState("");
+  const [reason3, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -9950,14 +12785,14 @@ function ProjectBacklogView({ view, onRefresh, preset }) {
     setError(null);
   };
   const saveParent = async () => {
-    if (!pendingMove || !pendingParentChanged || reason2.trim().length < 4) return;
+    if (!pendingMove || !pendingParentChanged || reason3.trim().length < 4) return;
     setSaving(true);
     setError(null);
     try {
       const parent = pendingParentRef || null;
       await api(`/projects/${encodeURIComponent(project.id)}/work-items/${encodeURIComponent(pendingMove.ref)}`, {
         method: "PATCH",
-        body: { parent_ref: parent, reason: reason2.trim() }
+        body: { parent_ref: parent, reason: reason3.trim() }
       });
       const title = pendingMove.title;
       setPendingMove(null);
@@ -10068,13 +12903,13 @@ function ProjectBacklogView({ view, onRefresh, preset }) {
     }
   };
   const saveMove = async () => {
-    if (!pendingMove || !reason2.trim()) return;
+    if (!pendingMove || !reason3.trim()) return;
     setSaving(true);
     setError(null);
     try {
       await api(`/projects/${encodeURIComponent(project.id)}/backlog/${encodeURIComponent(pendingMove.ref)}/rerank`, {
         method: "POST",
-        body: { new_rank: pendingMove.newRank, reason: reason2.trim() }
+        body: { new_rank: pendingMove.newRank, reason: reason3.trim() }
       });
       setPendingMove(null);
       setReason("");
@@ -10361,7 +13196,7 @@ function ProjectBacklogView({ view, onRefresh, preset }) {
     previewBulk,
     project,
     q,
-    reason: reason2,
+    reason: reason3,
     refreshTransfer,
     reparentTargets,
     requestMove,
@@ -10496,7 +13331,7 @@ var layoutConnectors = (objects, connectors, labelFor = (m) => m, world = { widt
     }
     candidates.sort((l, r) => l.cost - r.cost);
     const free = (box) => box.x >= 0 && box.y >= 0 && box.x + box.width <= world.width && box.y + box.height <= world.height && !cards.some((card) => overlaps(box, card)) && !placed.some((other) => overlaps(box, inflate(other, 2)));
-    const pick2 = candidates.find((c2) => free(c2.box)) ?? candidates[0];
+    const pick2 = candidates.find((c3) => free(c3.box)) ?? candidates[0];
     placed.push(pick2.box);
     out.push({
       id: edge.id,
@@ -10547,20 +13382,20 @@ var plainToDoc = (text2) => ({
   type: "doc",
   content: String(text2 ?? "").split("\n").map((line) => line ? { type: "paragraph", content: [{ type: "text", text: line }] } : { type: "paragraph" })
 });
-var alignOf = (el3) => {
-  const raw = String(el3.style?.textAlign || el3.getAttribute?.("align") || "").toLowerCase();
+var alignOf = (el4) => {
+  const raw = String(el4.style?.textAlign || el4.getAttribute?.("align") || "").toLowerCase();
   const value = raw === "start" ? "left" : raw === "end" ? "right" : raw;
   return ALIGNS.includes(value) && value !== "left" ? value : null;
 };
-var marksFor = (el3, marks) => {
-  const tag = el3.tagName;
+var marksFor = (el4, marks) => {
+  const tag = el4.tagName;
   const next = { ...marks };
-  if (tag === "B" || tag === "STRONG" || Number(el3.style?.fontWeight) >= 600 || el3.style?.fontWeight === "bold") next.bold = true;
-  if (tag === "I" || tag === "EM" || el3.style?.fontStyle === "italic") next.italic = true;
-  const deco = String(el3.style?.textDecorationLine || el3.style?.textDecoration || "");
+  if (tag === "B" || tag === "STRONG" || Number(el4.style?.fontWeight) >= 600 || el4.style?.fontWeight === "bold") next.bold = true;
+  if (tag === "I" || tag === "EM" || el4.style?.fontStyle === "italic") next.italic = true;
+  const deco = String(el4.style?.textDecorationLine || el4.style?.textDecoration || "");
   if (tag === "U" || deco.includes("underline")) next.underline = true;
   if (tag === "S" || tag === "STRIKE" || tag === "DEL" || deco.includes("line-through")) next.strike = true;
-  const size = el3.getAttribute?.("data-size");
+  const size = el4.getAttribute?.("data-size");
   if (size !== null && size !== void 0) next.fontSize = RICH_TEXT_SIZES.includes(size) ? size : null;
   return next;
 };
@@ -10615,10 +13450,10 @@ function readBlocks(parent, ctx, makeBlock = () => ({ type: "paragraph" })) {
   flush();
   return blocks;
 }
-function readList(el3, ctx) {
+function readList(el4, ctx) {
   const level = ctx.level + 1;
   const items = [];
-  for (const child of el3.childNodes) {
+  for (const child of el4.childNodes) {
     if (child.nodeType === 1 && child.tagName === "LI") {
       const kids = readBlocks(child, { ...ctx, level });
       const content = kids.length ? kids : [{ type: "paragraph" }];
@@ -10653,13 +13488,13 @@ function readList(el3, ctx) {
   if (level > MAX_LIST_LEVELS) {
     return [{ type: "__lift", content: lifted }];
   }
-  const list = { type: el3.tagName === "OL" ? "orderedList" : "bulletList", content: lifted };
-  if (el3.tagName === "OL") {
+  const list = { type: el4.tagName === "OL" ? "orderedList" : "bulletList", content: lifted };
+  if (el4.tagName === "OL") {
     const attrs = {};
-    const start = Number.parseInt(el3.getAttribute("start") ?? "1", 10);
+    const start = Number.parseInt(el4.getAttribute("start") ?? "1", 10);
     if (Number.isFinite(start) && start !== 1) attrs.start = Math.min(9999, Math.max(1, start));
     if (attrs.start === 1) delete attrs.start;
-    const kind = el3.getAttribute("type");
+    const kind = el4.getAttribute("type");
     if (kind && LIST_TYPES.includes(kind) && kind !== "1") attrs.type = kind;
     if (Object.keys(attrs).length) list.attrs = attrs;
   }
@@ -10669,17 +13504,17 @@ var stripUndefined = (node) => {
   if (node.attrs === void 0) delete node.attrs;
   return node;
 };
-function readBlock(el3, ctx) {
-  const tag = el3.tagName;
-  if (tag === "UL" || tag === "OL") return readList(el3, ctx).map((b) => b.type === "__lift" && ctx.level === 0 ? { type: el3.tagName === "OL" ? "orderedList" : "bulletList", content: b.content } : b);
-  const align = alignOf(el3);
+function readBlock(el4, ctx) {
+  const tag = el4.tagName;
+  if (tag === "UL" || tag === "OL") return readList(el4, ctx).map((b) => b.type === "__lift" && ctx.level === 0 ? { type: el4.tagName === "OL" ? "orderedList" : "bulletList", content: b.content } : b);
+  const align = alignOf(el4);
   if (tag === "H1" || tag === "H2" || tag === "H3") {
     const level = Number(tag[1]);
-    const inner2 = readBlocks(el3, ctx, () => ({ type: "heading", attrs: align ? { level, textAlign: align } : { level } }));
+    const inner2 = readBlocks(el4, ctx, () => ({ type: "heading", attrs: align ? { level, textAlign: align } : { level } }));
     if (!inner2.length) return [{ type: "heading", attrs: align ? { level, textAlign: align } : { level } }];
     return inner2;
   }
-  const inner = readBlocks(el3, ctx, () => align ? { type: "paragraph", attrs: { textAlign: align } } : { type: "paragraph" });
+  const inner = readBlocks(el4, ctx, () => align ? { type: "paragraph", attrs: { textAlign: align } } : { type: "paragraph" });
   if (!inner.length && (tag === "P" || tag === "DIV")) return [align ? { type: "paragraph", attrs: { textAlign: align } } : { type: "paragraph" }];
   return inner;
 }
@@ -10754,7 +13589,7 @@ function renderInline(parent, nodes) {
       continue;
     }
     if (node.type !== "text" || typeof node.text !== "string") continue;
-    let el3 = document.createTextNode(node.text);
+    let el4 = document.createTextNode(node.text);
     for (const mark of [...node.marks || []].reverse()) {
       const tag = { bold: "strong", italic: "em", underline: "u", strike: "s" }[mark.type];
       let wrap = null;
@@ -10765,74 +13600,74 @@ function renderInline(parent, nodes) {
         wrap.className = `dy-rt-${mark.attrs.size}`;
       }
       if (wrap) {
-        wrap.appendChild(el3);
-        el3 = wrap;
+        wrap.appendChild(el4);
+        el4 = wrap;
       }
     }
-    parent.appendChild(el3);
+    parent.appendChild(el4);
   }
 }
 function renderBlock(node) {
-  let el3;
-  if (node.type === "heading") el3 = document.createElement(`h${[1, 2, 3].includes(node.attrs?.level) ? node.attrs.level : 2}`);
+  let el4;
+  if (node.type === "heading") el4 = document.createElement(`h${[1, 2, 3].includes(node.attrs?.level) ? node.attrs.level : 2}`);
   else if (node.type === "bulletList" || node.type === "orderedList") {
-    el3 = document.createElement(node.type === "bulletList" ? "ul" : "ol");
-    if (node.type === "orderedList" && Number.isInteger(node.attrs?.start)) el3.setAttribute("start", String(node.attrs.start));
-    if (node.type === "orderedList" && LIST_TYPES.includes(node.attrs?.type)) el3.setAttribute("type", node.attrs.type);
+    el4 = document.createElement(node.type === "bulletList" ? "ul" : "ol");
+    if (node.type === "orderedList" && Number.isInteger(node.attrs?.start)) el4.setAttribute("start", String(node.attrs.start));
+    if (node.type === "orderedList" && LIST_TYPES.includes(node.attrs?.type)) el4.setAttribute("type", node.attrs.type);
     for (const item of node.content || []) {
       const li = document.createElement("li");
       for (const child of item.content || []) li.appendChild(renderBlock(child));
-      el3.appendChild(li);
+      el4.appendChild(li);
     }
-    return el3;
-  } else el3 = document.createElement("p");
-  if (ALIGNS.includes(node.attrs?.textAlign) && node.attrs.textAlign !== "left") el3.style.textAlign = node.attrs.textAlign;
-  renderInline(el3, node.content);
-  if (!el3.childNodes.length) el3.appendChild(document.createElement("br"));
-  return el3;
+    return el4;
+  } else el4 = document.createElement("p");
+  if (ALIGNS.includes(node.attrs?.textAlign) && node.attrs.textAlign !== "left") el4.style.textAlign = node.attrs.textAlign;
+  renderInline(el4, node.content);
+  if (!el4.childNodes.length) el4.appendChild(document.createElement("br"));
+  return el4;
 }
 function renderDoc(target, doc) {
   while (target.firstChild) target.removeChild(target.firstChild);
   const blocks = doc && doc.type === "doc" && Array.isArray(doc.content) && doc.content.length ? doc.content : [{ type: "paragraph" }];
   for (const node of blocks) target.appendChild(renderBlock(node));
 }
-var closestIn = (host3, node, test) => {
-  let el3 = node && node.nodeType === 3 ? node.parentElement : node;
-  while (el3 && el3 !== host3) {
-    if (test(el3)) return el3;
-    el3 = el3.parentElement;
+var closestIn = (host4, node, test) => {
+  let el4 = node && node.nodeType === 3 ? node.parentElement : node;
+  while (el4 && el4 !== host4) {
+    if (test(el4)) return el4;
+    el4 = el4.parentElement;
   }
   return null;
 };
-var blockOf = (host3, node) => closestIn(host3, node, (el3) => /^(P|DIV|H[1-6]|LI)$/.test(el3.tagName));
-var listDepth = (host3, node) => {
+var blockOf = (host4, node) => closestIn(host4, node, (el4) => /^(P|DIV|H[1-6]|LI)$/.test(el4.tagName));
+var listDepth = (host4, node) => {
   let n = 0;
-  let el3 = node && node.nodeType === 3 ? node.parentElement : node;
-  while (el3 && el3 !== host3) {
-    if (el3.tagName === "UL" || el3.tagName === "OL") n += 1;
-    el3 = el3.parentElement;
+  let el4 = node && node.nodeType === 3 ? node.parentElement : node;
+  while (el4 && el4 !== host4) {
+    if (el4.tagName === "UL" || el4.tagName === "OL") n += 1;
+    el4 = el4.parentElement;
   }
   return n;
 };
 var exec = (command, value) => document.execCommand(command, false, value);
 var RENAME = { B: "strong", I: "em", STRIKE: "s", DEL: "s" };
 var INNER_BLOCKS = /* @__PURE__ */ new Set(["P", "DIV", "H1", "H2", "H3", "UL", "OL"]);
-function normaliseDom(host3, { afterDelete = false } = {}) {
+function normaliseDom(host4, { afterDelete = false } = {}) {
   const sel = window.getSelection();
-  const keep = sel.rangeCount && host3.contains(sel.anchorNode) ? [sel.anchorNode, sel.anchorOffset, sel.focusNode, sel.focusOffset] : null;
-  const swap = (el3, tag) => {
+  const keep = sel.rangeCount && host4.contains(sel.anchorNode) ? [sel.anchorNode, sel.anchorOffset, sel.focusNode, sel.focusOffset] : null;
+  const swap = (el4, tag) => {
     const next = document.createElement(tag);
-    for (const attr of el3.attributes) if (attr.name === "style" || attr.name === "data-size" || attr.name === "class" || attr.name === "start" || attr.name === "type") next.setAttribute(attr.name, attr.value);
-    while (el3.firstChild) next.appendChild(el3.firstChild);
-    el3.replaceWith(next);
+    for (const attr of el4.attributes) if (attr.name === "style" || attr.name === "data-size" || attr.name === "class" || attr.name === "start" || attr.name === "type") next.setAttribute(attr.name, attr.value);
+    while (el4.firstChild) next.appendChild(el4.firstChild);
+    el4.replaceWith(next);
     return next;
   };
   let changed = false;
-  const unwrap = (el3) => {
-    el3.replaceWith(...el3.childNodes);
+  const unwrap = (el4) => {
+    el4.replaceWith(...el4.childNodes);
     changed = true;
   };
-  const walker = document.createTreeWalker(host3, 4);
+  const walker = document.createTreeWalker(host4, 4);
   for (let text2 = walker.nextNode(); text2; text2 = walker.nextNode()) {
     const value = text2.nodeValue || "";
     if (!value.includes("\u200B") || value.replace(ZWSP, "") === "") continue;
@@ -10844,30 +13679,30 @@ function normaliseDom(host3, { afterDelete = false } = {}) {
     text2.nodeValue = value.replace(ZWSP, "");
     changed = true;
   }
-  for (const el3 of [...host3.querySelectorAll("b, i, strike, del")]) {
-    swap(el3, RENAME[el3.tagName]);
+  for (const el4 of [...host4.querySelectorAll("b, i, strike, del")]) {
+    swap(el4, RENAME[el4.tagName]);
     changed = true;
   }
-  for (const el3 of [...host3.children]) if (el3.tagName === "DIV") {
-    swap(el3, "p");
+  for (const el4 of [...host4.children]) if (el4.tagName === "DIV") {
+    swap(el4, "p");
     changed = true;
   }
-  for (const el3 of [...host3.querySelectorAll("font, span:not([data-size])")]) unwrap(el3);
-  for (const el3 of [...host3.querySelectorAll("strong, em, u, s, [data-size]")]) {
-    if (el3.style && el3.style.length) {
-      el3.removeAttribute("style");
+  for (const el4 of [...host4.querySelectorAll("font, span:not([data-size])")]) unwrap(el4);
+  for (const el4 of [...host4.querySelectorAll("strong, em, u, s, [data-size]")]) {
+    if (el4.style && el4.style.length) {
+      el4.removeAttribute("style");
       changed = true;
     }
   }
-  for (const el3 of [...host3.querySelectorAll("ul, ol")]) if (!el3.querySelector("li")) {
-    el3.remove();
+  for (const el4 of [...host4.querySelectorAll("ul, ol")]) if (!el4.querySelector("li")) {
+    el4.remove();
     changed = true;
   }
-  if (afterDelete && !host3.textContent.replace(ZWSP, "").trim() && host3.querySelector("ul, ol")) {
-    while (host3.firstChild) host3.removeChild(host3.firstChild);
+  if (afterDelete && !host4.textContent.replace(ZWSP, "").trim() && host4.querySelector("ul, ol")) {
+    while (host4.firstChild) host4.removeChild(host4.firstChild);
     const p = document.createElement("p");
     p.appendChild(document.createElement("br"));
-    host3.appendChild(p);
+    host4.appendChild(p);
     if (keep) {
       keep[0] = p;
       keep[1] = 0;
@@ -10876,15 +13711,15 @@ function normaliseDom(host3, { afterDelete = false } = {}) {
     }
     changed = true;
   }
-  for (const el3 of [...host3.querySelectorAll("li[style], li > p[style], li > h1[style], li > h2[style], li > h3[style]")]) {
-    if (el3.style.textAlign) {
-      el3.style.removeProperty("text-align");
-      if (!el3.getAttribute("style")) el3.removeAttribute("style");
+  for (const el4 of [...host4.querySelectorAll("li[style], li > p[style], li > h1[style], li > h2[style], li > h3[style]")]) {
+    if (el4.style.textAlign) {
+      el4.style.removeProperty("text-align");
+      if (!el4.getAttribute("style")) el4.removeAttribute("style");
       changed = true;
     }
   }
   for (let guard = 0; guard < 200; guard += 1) {
-    const outer = [...host3.querySelectorAll("p, h1, h2, h3")].find((el3) => [...el3.children].some((c2) => INNER_BLOCKS.has(c2.tagName)));
+    const outer = [...host4.querySelectorAll("p, h1, h2, h3")].find((el4) => [...el4.children].some((c3) => INNER_BLOCKS.has(c3.tagName)));
     if (!outer) break;
     let anchor = outer;
     let run = null;
@@ -10929,70 +13764,70 @@ var TOOLS = [
   ["justify", "Justify", { icon: "align-justify" }, () => exec("justifyFull"), (s) => s.align === "justify"]
 ];
 var POS_BLOCKS = /* @__PURE__ */ new Set(["P", "H1", "H2", "H3", "LI"]);
-function measure(host3, target, targetOffset) {
+function measure(host4, target, targetOffset) {
   let n = 0;
-  const go = (el3) => {
-    if (el3.nodeType === 3) {
-      if (el3 === target) return n + Math.min(targetOffset, el3.nodeValue.length);
-      n += el3.nodeValue.length;
+  const go = (el4) => {
+    if (el4.nodeType === 3) {
+      if (el4 === target) return n + Math.min(targetOffset, el4.nodeValue.length);
+      n += el4.nodeValue.length;
       return null;
     }
-    if (el3.nodeType !== 1) return null;
-    if (el3 !== host3 && POS_BLOCKS.has(el3.tagName) && !(el3.tagName === "P" && el3.parentElement?.tagName === "LI")) n += 1;
-    if (el3.tagName === "BR") n += 1;
-    const kids = el3.childNodes;
+    if (el4.nodeType !== 1) return null;
+    if (el4 !== host4 && POS_BLOCKS.has(el4.tagName) && !(el4.tagName === "P" && el4.parentElement?.tagName === "LI")) n += 1;
+    if (el4.tagName === "BR") n += 1;
+    const kids = el4.childNodes;
     for (let i = 0; i < kids.length; i += 1) {
-      if (el3 === target && i === targetOffset) return n;
+      if (el4 === target && i === targetOffset) return n;
       const found2 = go(kids[i]);
       if (found2 !== null) return found2;
     }
-    return el3 === target ? n : null;
+    return el4 === target ? n : null;
   };
-  const found = go(host3);
+  const found = go(host4);
   return found === null ? n : found;
 }
-function locate(host3, pos) {
+function locate(host4, pos) {
   let n = 0;
-  let last = [host3, 0];
-  const go = (el3) => {
-    if (el3.nodeType === 3) {
-      const len = el3.nodeValue.length;
-      if (pos <= n + len) return [el3, pos - n];
+  let last = [host4, 0];
+  const go = (el4) => {
+    if (el4.nodeType === 3) {
+      const len = el4.nodeValue.length;
+      if (pos <= n + len) return [el4, pos - n];
       n += len;
-      last = [el3, len];
+      last = [el4, len];
       return null;
     }
-    if (el3.nodeType !== 1) return null;
-    if (el3 !== host3 && POS_BLOCKS.has(el3.tagName) && !(el3.tagName === "P" && el3.parentElement?.tagName === "LI")) {
+    if (el4.nodeType !== 1) return null;
+    if (el4 !== host4 && POS_BLOCKS.has(el4.tagName) && !(el4.tagName === "P" && el4.parentElement?.tagName === "LI")) {
       n += 1;
-      if (n >= pos && !el3.querySelector("li")) return [el3, 0];
+      if (n >= pos && !el4.querySelector("li")) return [el4, 0];
     }
-    if (el3.tagName === "BR") {
+    if (el4.tagName === "BR") {
       n += 1;
-      if (n >= pos) return [el3.parentNode, [...el3.parentNode.childNodes].indexOf(el3) + 1];
+      if (n >= pos) return [el4.parentNode, [...el4.parentNode.childNodes].indexOf(el4) + 1];
     }
-    for (const child of el3.childNodes) {
+    for (const child of el4.childNodes) {
       const found = go(child);
       if (found) return found;
     }
     return null;
   };
-  return go(host3) || last;
+  return go(host4) || last;
 }
 var MARK_TAGS = /* @__PURE__ */ new Set(["STRONG", "B", "EM", "I", "U", "S", "STRIKE", "DEL"]);
-var isMark = (el3) => MARK_TAGS.has(el3.tagName) || el3.hasAttribute?.("data-size");
-function selectedTexts(host3) {
+var isMark = (el4) => MARK_TAGS.has(el4.tagName) || el4.hasAttribute?.("data-size");
+function selectedTexts(host4) {
   const sel = window.getSelection();
   if (!sel.rangeCount) return [];
   const range = sel.getRangeAt(0);
-  if (range.collapsed || !host3.contains(range.commonAncestorContainer)) return [];
+  if (range.collapsed || !host4.contains(range.commonAncestorContainer)) return [];
   const { endContainer: ec, endOffset: eo } = range;
   if (ec.nodeType === 3 && eo > 0 && eo < ec.nodeValue.length) ec.splitText(eo);
   const { startContainer: sc, startOffset: so } = range;
   let first = null;
   if (sc.nodeType === 3 && so > 0 && so < sc.nodeValue.length) first = sc.splitText(so);
   const out = [];
-  const walker = document.createTreeWalker(host3, 4);
+  const walker = document.createTreeWalker(host4, 4);
   for (let text2 = walker.nextNode(); text2; text2 = walker.nextNode()) {
     if (!text2.nodeValue || !range.intersectsNode(text2)) continue;
     if (text2 === sc && !first && so >= text2.nodeValue.length) continue;
@@ -11021,9 +13856,9 @@ function splitAround(outer, node) {
   if (head.textContent) outer.before(head);
   if (tail.textContent) outer.after(tail);
 }
-function liftOut(host3, node, test) {
+function liftOut(host4, node, test) {
   for (let guard = 0; guard < 20; guard += 1) {
-    const outer = closestIn(host3, node, test);
+    const outer = closestIn(host4, node, test);
     if (!outer || POS_BLOCKS.has(outer.tagName)) return;
     splitAround(outer, node);
     outer.replaceWith(...outer.childNodes);
@@ -11035,12 +13870,12 @@ var sizeSpan = (size) => {
   span.className = `dy-rt-${size}`;
   return span;
 };
-var blocksIn = (host3) => {
+var blocksIn = (host4) => {
   const sel = window.getSelection();
   if (!sel.rangeCount) return [];
   const range = sel.getRangeAt(0);
-  const caretBlock = blockOf(host3, range.startContainer);
-  const endBlock = blockOf(host3, range.endContainer);
+  const caretBlock = blockOf(host4, range.startContainer);
+  const endBlock = blockOf(host4, range.endContainer);
   let skip = null;
   if (endBlock && endBlock !== caretBlock) {
     const head = document.createRange();
@@ -11048,23 +13883,23 @@ var blocksIn = (host3) => {
     head.setEnd(range.endContainer, range.endOffset);
     if (head.toString() === "") skip = endBlock;
   }
-  const all = [...host3.querySelectorAll("p, h1, h2, h3, li")].filter((el3) => el3 !== skip && range.intersectsNode(el3) && !(skip && skip.contains(el3)));
+  const all = [...host4.querySelectorAll("p, h1, h2, h3, li")].filter((el4) => el4 !== skip && range.intersectsNode(el4) && !(skip && skip.contains(el4)));
   return all.length ? all : caretBlock ? [caretBlock] : [];
 };
-function setBlockStyle(host3, style) {
+function setBlockStyle(host4, style) {
   const sel = window.getSelection();
   if (style !== "p" && sel.rangeCount) {
     for (let guard = 0; guard < MAX_LIST_LEVELS + 1; guard += 1) {
-      if (!closestIn(host3, sel.anchorNode, (el3) => el3.tagName === "LI")) break;
+      if (!closestIn(host4, sel.anchorNode, (el4) => el4.tagName === "LI")) break;
       exec("outdent");
     }
   }
   exec("formatBlock", style);
 }
-function clearFormatting(host3) {
-  const texts = selectedTexts(host3);
-  const blocks = blocksIn(host3);
-  for (const text2 of texts) liftOut(host3, text2, isMark);
+function clearFormatting(host4) {
+  const texts = selectedTexts(host4);
+  const blocks = blocksIn(host4);
+  for (const text2 of texts) liftOut(host4, text2, isMark);
   for (const block of blocks) {
     block.style.removeProperty("text-align");
     if (!block.getAttribute("style")) block.removeAttribute("style");
@@ -11077,42 +13912,42 @@ function clearFormatting(host3) {
   }
   reselect(texts);
 }
-function stateAt(host3) {
+function stateAt(host4) {
   const empty2 = { style: "p", size: "normal", align: "left", list: null, bold: false, italic: false, underline: false, strike: false };
   const sel = typeof window !== "undefined" ? window.getSelection() : null;
-  if (!host3 || !sel || !sel.rangeCount || !host3.contains(sel.anchorNode)) return empty2;
+  if (!host4 || !sel || !sel.rangeCount || !host4.contains(sel.anchorNode)) return empty2;
   const node = sel.anchorNode;
-  const heading = closestIn(host3, node, (el3) => /^H[1-3]$/.test(el3.tagName));
-  const sized = closestIn(host3, node, (el3) => el3.hasAttribute("data-size"));
-  const list = closestIn(host3, node, (el3) => el3.tagName === "UL" || el3.tagName === "OL");
-  const block = blockOf(host3, node);
+  const heading = closestIn(host4, node, (el4) => /^H[1-3]$/.test(el4.tagName));
+  const sized = closestIn(host4, node, (el4) => el4.hasAttribute("data-size"));
+  const list = closestIn(host4, node, (el4) => el4.tagName === "UL" || el4.tagName === "OL");
+  const block = blockOf(host4, node);
   const align = !list && block && alignOf(block) || "left";
-  const q = (c2) => {
+  const q = (c3) => {
     try {
-      return document.queryCommandState(c2);
+      return document.queryCommandState(c3);
     } catch {
       return false;
     }
   };
-  const has = (tags) => Boolean(closestIn(host3, node, (el3) => tags.includes(el3.tagName)));
+  const has = (tags) => Boolean(closestIn(host4, node, (el4) => tags.includes(el4.tagName)));
   return {
     style: heading ? heading.tagName.toLowerCase() : "p",
     size: sized && RICH_TEXT_SIZES.includes(sized.getAttribute("data-size")) ? sized.getAttribute("data-size") : "normal",
     align,
     list: list ? list.tagName : null,
-    anyList: Boolean(list) || blocksIn(host3).some((b) => closestIn(host3, b, (el3) => el3.tagName === "UL" || el3.tagName === "OL")),
+    anyList: Boolean(list) || blocksIn(host4).some((b) => closestIn(host4, b, (el4) => el4.tagName === "UL" || el4.tagName === "OL")),
     bold: has(["STRONG", "B"]) || !heading && q("bold"),
     italic: has(["EM", "I"]) || q("italic"),
     underline: has(["U"]) || q("underline"),
     strike: has(["S", "STRIKE", "DEL"]) || q("strikeThrough")
   };
 }
-function applySize(host3, size) {
+function applySize(host4, size) {
   const sel = window.getSelection();
   if (!sel.rangeCount) return;
   const range = sel.getRangeAt(0);
   if (range.collapsed) {
-    const current = closestIn(host3, range.startContainer, (el3) => el3.hasAttribute("data-size"));
+    const current = closestIn(host4, range.startContainer, (el4) => el4.hasAttribute("data-size"));
     const marker = document.createTextNode("\u200B");
     if (size === "normal") {
       if (!current) return;
@@ -11130,9 +13965,9 @@ function applySize(host3, size) {
     sel.addRange(caret);
     return;
   }
-  const texts = selectedTexts(host3);
+  const texts = selectedTexts(host4);
   for (const text2 of texts) {
-    liftOut(host3, text2, (el3) => el3.hasAttribute("data-size"));
+    liftOut(host4, text2, (el4) => el4.hasAttribute("data-size"));
     if (size !== "normal") {
       const span = sizeSpan(size);
       text2.before(span);
@@ -11142,13 +13977,13 @@ function applySize(host3, size) {
   reselect(texts);
 }
 function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOnly, label = "Description" }) {
-  const host3 = useRef(null);
+  const host4 = useRef(null);
   const saved = useRef(null);
   const changeRef = useRef(onChange);
   const problemRef = useRef(onProblem);
   const restRef = useRef(rest);
   restRef.current = rest;
-  const history = useRef({ stack: [], index: -1 });
+  const history2 = useRef({ stack: [], index: -1 });
   const dragging = useRef(false);
   const [state, setState] = useState(stateAt(null));
   const [problem, setProblem] = useState(null);
@@ -11156,16 +13991,16 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
   changeRef.current = onChange;
   problemRef.current = onProblem;
   const refresh = () => {
-    const el3 = host3.current;
+    const el4 = host4.current;
     const sel = window.getSelection();
-    if (el3 && sel.rangeCount && el3.contains(sel.anchorNode)) saved.current = sel.getRangeAt(0).cloneRange();
-    setState(stateAt(el3));
+    if (el4 && sel.rangeCount && el4.contains(sel.anchorNode)) saved.current = sel.getRangeAt(0).cloneRange();
+    setState(stateAt(el4));
   };
   const caretNow = () => {
-    const el3 = host3.current;
+    const el4 = host4.current;
     const sel = window.getSelection();
-    if (!el3 || !sel.rangeCount || !el3.contains(sel.anchorNode)) return [0, 0];
-    return [measure(el3, sel.anchorNode, sel.anchorOffset), measure(el3, sel.focusNode, sel.focusOffset)];
+    if (!el4 || !sel.rangeCount || !el4.contains(sel.anchorNode)) return [0, 0];
+    return [measure(el4, sel.anchorNode, sel.anchorOffset), measure(el4, sel.focusNode, sel.focusOffset)];
   };
   const report = (doc) => {
     const found = docProblem(doc, restRef.current || {});
@@ -11177,7 +14012,7 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
     if (!pendingBefore.current) pendingBefore.current = caretNow();
   };
   const record = (doc, typing) => {
-    const h = history.current;
+    const h = history2.current;
     const json = JSON.stringify(doc);
     const top = h.stack[h.index];
     const before = pendingBefore.current || (top ? top.caret : [0, 0]);
@@ -11194,27 +14029,27 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
     }
   };
   const emit = (typing = false) => {
-    const el3 = host3.current;
-    if (!el3) return;
-    normaliseDom(el3, { afterDelete: typing === "delete" });
-    const doc = domToDoc(el3);
+    const el4 = host4.current;
+    if (!el4) return;
+    normaliseDom(el4, { afterDelete: typing === "delete" });
+    const doc = domToDoc(el4);
     record(doc, typing);
     changeRef.current?.(doc, docToPlain(doc));
     report(doc);
     refresh();
   };
   const travel = (step) => {
-    const el3 = host3.current;
-    const h = history.current;
+    const el4 = host4.current;
+    const h = history2.current;
     const next = h.index + step;
-    if (!el3 || readOnly || next < 0 || next >= h.stack.length) return;
+    if (!el4 || readOnly || next < 0 || next >= h.stack.length) return;
     const caret = step < 0 ? h.stack[h.index].before || h.stack[next].caret : h.stack[next].caret;
     h.index = next;
     const { doc } = h.stack[next];
-    renderDoc(el3, doc);
-    el3.focus();
-    const [a, ao] = locate(el3, caret[0]);
-    const [f, fo] = locate(el3, caret[1]);
+    renderDoc(el4, doc);
+    el4.focus();
+    const [a, ao] = locate(el4, caret[0]);
+    const [f, fo] = locate(el4, caret[1]);
     try {
       window.getSelection().setBaseAndExtent(a, ao, f, fo);
     } catch {
@@ -11224,18 +14059,18 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
     refresh();
   };
   useEffect(() => {
-    const el3 = host3.current;
-    renderDoc(el3, value && value.type === "doc" ? value : plainToDoc(fallbackText));
+    const el4 = host4.current;
+    renderDoc(el4, value && value.type === "doc" ? value : plainToDoc(fallbackText));
     try {
       exec("defaultParagraphSeparator", "p");
       exec("styleWithCSS", false);
     } catch {
     }
-    const first = domToDoc(el3);
-    history.current = { stack: [{ doc: first, json: JSON.stringify(first), caret: [0, 0], typing: false, at: 0 }], index: 0 };
+    const first = domToDoc(el4);
+    history2.current = { stack: [{ doc: first, json: JSON.stringify(first), caret: [0, 0], typing: false, at: 0 }], index: 0 };
     report(first);
     const onSelection = () => {
-      if (document.activeElement === el3) refresh();
+      if (document.activeElement === el4) refresh();
     };
     const onBeforeInput = (event) => {
       if (event.inputType === "historyUndo" || event.inputType === "historyRedo") {
@@ -11246,26 +14081,26 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
       markBefore();
     };
     document.addEventListener("selectionchange", onSelection);
-    el3.addEventListener("beforeinput", onBeforeInput);
+    el4.addEventListener("beforeinput", onBeforeInput);
     return () => {
       document.removeEventListener("selectionchange", onSelection);
-      el3.removeEventListener("beforeinput", onBeforeInput);
+      el4.removeEventListener("beforeinput", onBeforeInput);
     };
   }, []);
   useEffect(() => {
-    if (host3.current && history.current.stack.length) report(domToDoc(host3.current));
+    if (host4.current && history2.current.stack.length) report(domToDoc(host4.current));
   }, [restSize]);
   const run = (act) => {
-    const el3 = host3.current;
-    if (!el3 || readOnly) return;
-    el3.focus();
+    const el4 = host4.current;
+    if (!el4 || readOnly) return;
+    el4.focus();
     if (saved.current) {
       const sel = window.getSelection();
       sel.removeAllRanges();
       sel.addRange(saved.current);
     }
     markBefore();
-    act(el3);
+    act(el4);
     emit();
   };
   const onKeyDown = (event) => {
@@ -11279,11 +14114,11 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
     }
     if (event.key === "Tab") {
       const sel = window.getSelection();
-      const li = sel.rangeCount ? closestIn(host3.current, sel.anchorNode, (n) => n.tagName === "LI") : null;
+      const li = sel.rangeCount ? closestIn(host4.current, sel.anchorNode, (n) => n.tagName === "LI") : null;
       if (!li) return;
       event.preventDefault();
       if (event.shiftKey) exec("outdent");
-      else if (listDepth(host3.current, li) < MAX_LIST_LEVELS) exec("indent");
+      else if (listDepth(host4.current, li) < MAX_LIST_LEVELS) exec("indent");
       emit();
     }
   };
@@ -11300,9 +14135,9 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
     if (scratch.childNodes.length === 1 && scratch.firstChild.tagName === "P") frag.append(...scratch.firstChild.childNodes);
     else frag.append(...scratch.childNodes);
     const last = frag.lastChild;
-    const line = blockOf(host3.current, range.startContainer);
+    const line = blockOf(host4.current, range.startContainer);
     const blocks = frag.firstChild && frag.firstChild.nodeType === 1 && /^(P|H[1-3]|UL|OL)$/.test(frag.firstChild.tagName);
-    if (blocks && line && line.parentNode === host3.current && !line.textContent.replace(ZWSP, "")) line.replaceWith(frag);
+    if (blocks && line && line.parentNode === host4.current && !line.textContent.replace(ZWSP, "")) line.replaceWith(frag);
     else range.insertNode(frag);
     if (last) {
       const caret = document.createRange();
@@ -11319,7 +14154,7 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
     if (!data) return;
     event.preventDefault();
     const sel = window.getSelection();
-    if (!sel.rangeCount || !host3.current.contains(sel.anchorNode)) return;
+    if (!sel.rangeCount || !host4.current.contains(sel.anchorNode)) return;
     insertData(data, sel.getRangeAt(0));
   };
   const onDrop = (event) => {
@@ -11332,13 +14167,13 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
     const data = event.dataTransfer;
     if (!data) return;
     const at = document.caretRangeFromPoint ? document.caretRangeFromPoint(event.clientX, event.clientY) : null;
-    const range = at && host3.current.contains(at.startContainer) ? at : (() => {
+    const range = at && host4.current.contains(at.startContainer) ? at : (() => {
       const r = document.createRange();
-      r.selectNodeContents(host3.current);
+      r.selectNodeContents(host4.current);
       r.collapse(false);
       return r;
     })();
-    host3.current.focus();
+    host4.current.focus();
     const sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(range);
@@ -11374,7 +14209,7 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
           value: state.style,
           onChange: (event) => {
             const v = event.target.value;
-            run((el3) => setBlockStyle(el3, v));
+            run((el4) => setBlockStyle(el4, v));
           },
           children: [["p", "Normal text"], ["h1", "Heading 1"], ["h2", "Heading 2"], ["h3", "Heading 3"]].map(([v, t]) => jsx("option", { value: v, children: t }, v))
         }),
@@ -11385,7 +14220,7 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
           value: state.size,
           onChange: (event) => {
             const v = event.target.value;
-            run((el3) => applySize(el3, v));
+            run((el4) => applySize(el4, v));
           },
           children: [["small", "Small"], ["normal", "Normal size"], ["large", "Large"], ["huge", "Huge"]].map(([v, t]) => jsx("option", { value: v, children: t }, v))
         })
@@ -11400,14 +14235,14 @@ function RichTextEditor({ value, fallbackText, onChange, onProblem, rest, readOn
           "aria-label": "Clear formatting",
           disabled: readOnly,
           onMouseDown: (event) => event.preventDefault(),
-          onClick: () => run((el3) => clearFormatting(el3)),
+          onClick: () => run((el4) => clearFormatting(el4)),
           children: jsx(Icon, { name: "remove-formatting" })
         }, "clear")
       ] }, "btns")
     ] }),
     problem ? jsx("p", { className: "dy-rt-problem", role: "alert", "data-canvas-rich-problem": true, children: problem }) : null,
     jsx("div", { className: `dy-rt-host${readOnly ? " readonly" : ""}`, children: jsx("div", {
-      ref: host3,
+      ref: host4,
       className: "dy-rt-body",
       "data-canvas-rich-text": "true",
       role: "textbox",
@@ -11573,14 +14408,14 @@ var CANVAS_IMAGE_MAX = 5 * 1024 * 1024;
 var canvasSafeUrl = (value) => /^https?:\/\/[^\s/?#]+\.[^\s/?#]+(?:[/?#]\S*)?$/i.test(String(value ?? "").trim());
 var linksOf = (content) => Array.isArray(content?.links) ? content.links : content?.url ? [{ url: content.url }] : [];
 var canvasSummary = (item) => {
-  const c2 = item?.content ?? {};
+  const c3 = item?.content ?? {};
   const parts = [];
   const status = (CANVAS_KIND_FIELDS[item?.kind] ?? []).find(([, input]) => input === "choice");
-  if (status && c2[status[0]]) parts.push(canvasChoiceLabel(c2[status[0]]));
-  const who = c2.owner ?? c2.decided_by;
+  if (status && c3[status[0]]) parts.push(canvasChoiceLabel(c3[status[0]]));
+  const who = c3.owner ?? c3.decided_by;
   if (who && (CANVAS_KIND_FIELDS[item?.kind] ?? []).some(([f]) => f === "owner" || f === "decided_by")) parts.push(who);
-  if (item?.kind === "plan_block" && Array.isArray(c2.checklist) && c2.checklist.length) parts.push(`${c2.checklist.filter((x) => x.done).length}/${c2.checklist.length} done`);
-  const links = linksOf(c2).length;
+  if (item?.kind === "plan_block" && Array.isArray(c3.checklist) && c3.checklist.length) parts.push(`${c3.checklist.filter((x) => x.done).length}/${c3.checklist.length} done`);
+  const links = linksOf(c3).length;
   if (links) parts.push(`${links} link${links === 1 ? "" : "s"}`);
   return parts.join(" \xB7 ");
 };
@@ -11695,7 +14530,7 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
   const [review, setReview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
-  const [history, setHistory] = useState([]);
+  const [history2, setHistory] = useState([]);
   const [future, setFuture] = useState([]);
   const [marquee, setMarquee] = useState(null);
   const [chatDraft, setChatDraft] = useState("");
@@ -12679,8 +15514,8 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     if (!stage) return false;
     const box = stage.getBoundingClientRect();
     const chat = !chatPos && chatRef.current ? chatRef.current.getBoundingClientRect() : null;
-    return [...stage.querySelectorAll(".dy-pc-obj")].some((el3) => {
-      const r = el3.getBoundingClientRect();
+    return [...stage.querySelectorAll(".dy-pc-obj")].some((el4) => {
+      const r = el4.getBoundingClientRect();
       const outside = r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1;
       const underChat = Boolean(chat) && r.left < chat.right && r.right > chat.left && r.top < chat.bottom && r.bottom > chat.top;
       return outside || underChat;
@@ -13016,7 +15851,7 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     for (const [field, input, label, choices, max] of CANVAS_KIND_FIELDS[drawerKind] ?? []) {
       const value = f[field];
       let control;
-      if (input === "choice") control = jsx("select", { "data-canvas-field": field, value: value ?? "", disabled: off, onChange: (event) => setField(field, event.target.value), children: [jsx("option", { value: "", children: "Not set" }, ""), ...choices.map((c2) => jsx("option", { value: c2, children: canvasChoiceLabel(c2) }, c2))] });
+      if (input === "choice") control = jsx("select", { "data-canvas-field": field, value: value ?? "", disabled: off, onChange: (event) => setField(field, event.target.value), children: [jsx("option", { value: "", children: "Not set" }, ""), ...choices.map((c3) => jsx("option", { value: c3, children: canvasChoiceLabel(c3) }, c3))] });
       else if (input === "member") {
         const known = members.includes(value);
         control = jsx("select", { "data-canvas-field": field, value: value ?? "", disabled: off, onChange: (event) => setField(field, event.target.value), children: [
@@ -13287,7 +16122,7 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
               setPendingConnect(null);
               setNotice({ tone: "ok", text: "Connect mode: click a sticker, then the sticker to link it to. Dragging is off while connecting; scroll to move around, Esc cancels." });
             } }),
-            tool({ action: "pc-undo", icon: "undo-2", name: "Undo", tip: "Step back one board edit (Ctrl+Z).", disabled: !history.length || readOnly, onClick: undo }),
+            tool({ action: "pc-undo", icon: "undo-2", name: "Undo", tip: "Step back one board edit (Ctrl+Z).", disabled: !history2.length || readOnly, onClick: undo }),
             tool({ action: "pc-redo", icon: "redo-2", name: "Redo", tip: "Re-apply the edit you undid (Ctrl+Shift+Z).", disabled: !future.length || readOnly, onClick: redo }),
             tool({ action: "pc-duplicate", icon: "copy-plus", name: "Duplicate", tip: "Copy the selected sticker(s) (Ctrl+D).", disabled: !(selectedIds.length || selectedId) || readOnly, onClick: duplicateSelection }),
             tool({ action: "pc-tidy", icon: "layout-dashboard", name: "Tidy", tip: "Line every sticker up on a grid.", disabled: !objects.length || readOnly, onClick: tidy2 })
@@ -14187,7 +17022,7 @@ function checkReasons(result) {
   return [
     ...(result.contradictions ?? []).map((row) => row.subject === "project" ? row.detail : `${String(row.subject).replace(/^file:/, "")}: ${row.detail}`),
     ...(result.objectives ?? []).filter((row) => !row.passed).map((row) => `${row.name}: ${row.detail || "not passed"}`)
-  ].map((reason2) => reason2.slice(0, 240));
+  ].map((reason3) => reason3.slice(0, 240));
 }
 function CheckNowCard({ projectId, onChecked }) {
   const [busy, setBusy] = useState(false);
@@ -14229,7 +17064,7 @@ function CheckNowCard({ projectId, onChecked }) {
       jsx("dd", { children: healthText(result.health?.state, result.health?.note) }),
       reasons.length ? jsx("dt", { children: "Why" }) : null,
       reasons.length ? jsxs("dd", { children: [
-        ...reasons.slice(0, 5).map((reason2, index) => jsx("div", { children: reason2 }, index)),
+        ...reasons.slice(0, 5).map((reason3, index) => jsx("div", { children: reason3 }, index)),
         reasons.length > 5 ? jsx("div", { children: `and ${number(reasons.length - 5)} more` }, "more") : null
       ] }) : null,
       jsx("dt", { children: "Objectives checked" }),
@@ -14514,15 +17349,15 @@ var prefersReducedMotion = () => {
   }
 };
 function elu(tag, cls, text2) {
-  const el3 = document.createElement(tag);
-  if (cls) el3.className = cls;
-  if (text2 !== void 0) el3.textContent = text2;
-  return el3;
+  const el4 = document.createElement(tag);
+  if (cls) el4.className = cls;
+  if (text2 !== void 0) el4.textContent = text2;
+  return el4;
 }
 function sEl(tag, attrs) {
-  const el3 = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attrs)) el3.setAttribute(k, String(v));
-  return el3;
+  const el4 = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) el4.setAttribute(k, String(v));
+  return el4;
 }
 function laneKeyOf(n) {
   return (n.team ?? n.phase_team ?? "").trim() || "unassigned";
@@ -14624,10 +17459,10 @@ function buildLayout(nodes, opts) {
   };
 }
 var canvasSeq = 0;
-function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pollMs = 8e3) {
-  host3.replaceChildren();
-  host3.className = "dy-wf dy-wf-scope";
-  const canvasWindow = host3.ownerDocument?.defaultView ?? globalThis.window;
+function mountWorkflowCanvas(host4, projectId, runName, fetchRuns, handlers, pollMs = 8e3) {
+  host4.replaceChildren();
+  host4.className = "dy-wf dy-wf-scope";
+  const canvasWindow = host4.ownerDocument?.defaultView ?? globalThis.window;
   const wrap = elu("div", "dy-wf-wrap");
   const svg = sEl("svg", { class: "dy-wf-svg" });
   svg.setAttribute("data-lod", "read");
@@ -14739,12 +17574,12 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
     const on = motionButton.getAttribute("aria-pressed") === "true";
     motionButton.setAttribute("aria-pressed", String(!on));
     motionButton.textContent = on ? "Motion off" : "Motion on";
-    host3.classList.toggle("dy-wf-still", on);
+    host4.classList.toggle("dy-wf-still", on);
   });
   playbackBar.append(playbackButton, playbackSlider, playbackLabel, motionButton);
   wrap.append(svg, feed, minimap, passport, zoomBar, listView, playbackBar, openHint, help);
   playbackBar.style.overflowX = "auto";
-  host3.appendChild(wrap);
+  host4.appendChild(wrap);
   let panX = 0;
   let panY = 0;
   let zoom = 1;
@@ -15028,7 +17863,7 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
   svg.appendChild(defs);
   const timelineFor = (run) => run?.timeline ?? [];
   const clearRoute = () => {
-    viewport.querySelectorAll(".dy-wf-route-dim, .dy-wf-route-edge").forEach((el3) => el3.classList.remove("dy-wf-route-dim", "dy-wf-route-edge"));
+    viewport.querySelectorAll(".dy-wf-route-dim, .dy-wf-route-edge").forEach((el4) => el4.classList.remove("dy-wf-route-dim", "dy-wf-route-edge"));
   };
   const renderPlaybackState = (run, index) => {
     if (!run || index === null || !run.timeline?.length) return;
@@ -15289,7 +18124,7 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
     }
     if (playbackLabel) playbackLabel.textContent = playbackIndex === null ? timeline.length ? `Live \xB7 ${timeline.length} events` : "Live" : `Event ${playbackIndex + 1}/${timeline.length}`;
     renderList(run);
-    const active = host3.ownerDocument?.activeElement ?? null;
+    const active = host4.ownerDocument?.activeElement ?? null;
     const focusedId = active && viewport.contains(active) ? active.closest(".dy-wf-node")?.getAttribute("data-node-id") ?? null : null;
     viewport.replaceChildren();
     viewport.appendChild(defs);
@@ -15556,9 +18391,9 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
     const nodeEvents = (lastRun?.timeline ?? []).filter((event) => event.node_id === n.node_id);
     if (nodeEvents.length) {
       passport.appendChild(elu("h4", "", "Status history"));
-      const history = elu("ol", "dy-wf-node-history");
-      for (const event of nodeEvents.slice(-6)) history.appendChild(elu("li", "", `${event.from_status ?? "\u2014"} \u2192 ${event.to_status}`));
-      passport.appendChild(history);
+      const history2 = elu("ol", "dy-wf-node-history");
+      for (const event of nodeEvents.slice(-6)) history2.appendChild(elu("li", "", `${event.from_status ?? "\u2014"} \u2192 ${event.to_status}`));
+      passport.appendChild(history2);
     }
     const appendEditor = () => {
       if (!handlers.onEdit) return;
@@ -15769,7 +18604,7 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
                 return;
               }
               const kids = data.children;
-              const doneCount = kids.filter((c2) => (c2.status ?? "") === "done").length;
+              const doneCount = kids.filter((c3) => (c3.status ?? "") === "done").length;
               const total = kids.length;
               body.appendChild(elu("h4", "", "Progress"));
               const barWrap = elu("div", "dy-wf-progress");
@@ -15784,11 +18619,11 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
               body.appendChild(elu("h4", "", "Sub-tasks"));
               body.appendChild(
                 buildTasks(
-                  kids.map((c2) => ({
-                    ref: c2.ref,
-                    title: c2.title,
-                    status: c2.status,
-                    assignee: c2.assignee ?? null
+                  kids.map((c3) => ({
+                    ref: c3.ref,
+                    title: c3.title,
+                    status: c3.status,
+                    assignee: c3.assignee ?? null
                   })),
                   (ref) => passport.dispatchEvent(new CustomEvent("openwork", { detail: ref }))
                 )
@@ -15819,7 +18654,7 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
     if (e.target?.closest?.(".dy-wf-node")) return;
     hideHint();
     dragging = true;
-    host3.classList.add("dy-wf-panning");
+    host4.classList.add("dy-wf-panning");
     lastX = e.clientX;
     lastY = e.clientY;
     const target = e.target;
@@ -15847,7 +18682,7 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
     if (dragSession) {
       endDragSession(e, true);
       dragging = false;
-      host3.classList.remove("dy-wf-panning");
+      host4.classList.remove("dy-wf-panning");
       return;
     }
     if (connectFrom) {
@@ -15864,7 +18699,7 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
     if (dragSession) endDragSession(e, false);
     cancelConnect();
     dragging = false;
-    host3.classList.remove("dy-wf-panning");
+    host4.classList.remove("dy-wf-panning");
     try {
       svg.releasePointerCapture(e.pointerId);
     } catch {
@@ -15880,9 +18715,9 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
     const cx = (ev.clientX - rect.left) / sx;
     const cy = (ev.clientY - rect.top) / sy;
     cameraSet = true;
-    host3.classList.add("dy-wf-panning");
+    host4.classList.add("dy-wf-panning");
     if (wheelSettle) clearTimeout(wheelSettle);
-    wheelSettle = setTimeout(() => host3.classList.remove("dy-wf-panning"), 160);
+    wheelSettle = setTimeout(() => host4.classList.remove("dy-wf-panning"), 160);
     const factor = ev.deltaY < 0 ? ZOOM_IN : ZOOM_OUT;
     const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom * factor));
     const k = next / zoom;
@@ -15928,10 +18763,10 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
     if (busy() || selectedId === nodeId && passport.childElementCount > 0) return;
     hintTimer = setTimeout(() => {
       hintTimer = null;
-      const el3 = g.isConnected ? g : nodeEl(nodeId);
-      if (!el3 || busy() || el3 !== g && !el3.matches(":hover")) return;
+      const el4 = g.isConnected ? g : nodeEl(nodeId);
+      if (!el4 || busy() || el4 !== g && !el4.matches(":hover")) return;
       const box = wrap.getBoundingClientRect();
-      const r = el3.getBoundingClientRect();
+      const r = el4.getBoundingClientRect();
       const below = r.top - box.top < 34;
       openHint.classList.toggle("below", below);
       openHint.style.left = `${Math.round(r.left - box.left + r.width / 2)}px`;
@@ -16029,8 +18864,8 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
       const latest = runs && runs.length ? runs[0] : null;
       if (latest?.run_key && latest.status !== "definition" && handlers.fetchTimeline) {
         try {
-          const history = await handlers.fetchTimeline(projectId, runName, latest.run_key);
-          latest.timeline = (history.events ?? []).map((event) => ({
+          const history2 = await handlers.fetchTimeline(projectId, runName, latest.run_key);
+          latest.timeline = (history2.events ?? []).map((event) => ({
             seq: Number(event.seq ?? 0),
             node_id: String(event.node_id),
             from_status: event.from_status == null ? null : String(event.from_status),
@@ -16098,11 +18933,11 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
     } else updateMinimap();
   };
   canvasWindow.addEventListener("resize", onResize);
-  let lastHostWidth = host3.clientWidth;
+  let lastHostWidth = host4.clientWidth;
   let resizeFrame = 0;
   const RO = canvasWindow.ResizeObserver;
   const hostObserver = RO ? new RO(() => {
-    const w = host3.clientWidth;
+    const w = host4.clientWidth;
     if (w === lastHostWidth) return;
     lastHostWidth = w;
     if (resizeFrame) canvasWindow.cancelAnimationFrame(resizeFrame);
@@ -16111,7 +18946,7 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
       onResize();
     });
   }) : null;
-  hostObserver?.observe(host3);
+  hostObserver?.observe(host4);
   disposers.push(() => {
     disposed = true;
     if (timer) clearInterval(timer);
@@ -16123,7 +18958,7 @@ function mountWorkflowCanvas(host3, projectId, runName, fetchRuns, handlers, pol
     canvasWindow.removeEventListener("resize", onResize);
     hostObserver?.disconnect();
     if (resizeFrame) canvasWindow.cancelAnimationFrame(resizeFrame);
-    host3.replaceChildren();
+    host4.replaceChildren();
   });
   const dispose = () => {
     disposers.forEach((d) => d());
@@ -16179,7 +19014,7 @@ var toCanvasRun = (run) => ({
     ts: event.ts
   }))
 });
-function mountDesktopWorkflowCanvas(host3, projectId, workflowName, definition, runs, handlers = {}) {
+function mountDesktopWorkflowCanvas(host4, projectId, workflowName, definition, runs, handlers = {}) {
   const read = (value) => typeof value === "function" ? value() : value;
   const fetchRuns = async () => {
     const mapped = (read(runs) ?? []).map(toCanvasRun);
@@ -16187,7 +19022,7 @@ function mountDesktopWorkflowCanvas(host3, projectId, workflowName, definition, 
     const nodes = (read(definition)?.nodes ?? []).map(toCanvasNode);
     return [{ run_key: `definition:${workflowName}`, version: 0, status: "definition", started_at: null, updated_at: null, nodes }];
   };
-  return mountWorkflowCanvas(host3, projectId, workflowName, fetchRuns, {
+  return mountWorkflowCanvas(host4, projectId, workflowName, fetchRuns, {
     onApprove: handlers.onApprove ?? (() => void 0),
     onReject: handlers.onReject ?? (() => void 0),
     onRetry: handlers.onRetry,
@@ -16368,7 +19203,7 @@ function practiceRevise(nodes, message, members = []) {
   const add = text2.match(/^(?:then |and )?(?:add|also)\s+(?:a\s+)?(?:step\s+)?(?:to\s+|that\s+|which\s+)?(.{3,60})$/i);
   if (add) {
     const last = nodes.filter((n) => !nodes.some((m) => m.depends_on.includes(n.id))).pop();
-    const title = add[1].replace(/[.!]+$/, "").replace(/^\w/, (c2) => c2.toUpperCase());
+    const title = add[1].replace(/[.!]+$/, "").replace(/^\w/, (c3) => c3.toUpperCase());
     const id = uniqueName(slug(title).slice(0, 24) || "step", nodes.map((n) => n.id));
     return { nodes: [...nodes, task(id, title, last ? [last.id] : [])], reply: [`Added "${title}"${last ? ` after "${last.title}"` : ""}.`], did: [`Added "${title}"`] };
   }
@@ -19297,8 +22132,8 @@ function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpenLibrary
   const [dialog, setDialog] = useState(null);
   const [draft, setDraft] = useState(null);
   const draftRef = useRef(null);
-  const updateDraft = (change2) => {
-    const next = typeof change2 === "function" ? change2(draftRef.current) : change2;
+  const updateDraft = (change3) => {
+    const next = typeof change3 === "function" ? change3(draftRef.current) : change3;
     draftRef.current = next;
     setDraft(next);
     return next;
@@ -19418,14 +22253,14 @@ function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpenLibrary
     onEditFrame: (nodeId, rect) => setRepeatAt({ nodeId, rect })
   });
   const fitCanvasHeight = () => {
-    const host3 = canvasRef.current;
-    if (!host3) return;
+    const host4 = canvasRef.current;
+    if (!host4) return;
     if (window.innerWidth <= 640) {
-      host3.style.height = "";
+      host4.style.height = "";
       return;
     }
-    const top = host3.getBoundingClientRect().top + window.scrollY;
-    host3.style.height = `${Math.max(360, Math.round(window.innerHeight - top - 12))}px`;
+    const top = host4.getBoundingClientRect().top + window.scrollY;
+    host4.style.height = `${Math.max(360, Math.round(window.innerHeight - top - 12))}px`;
   };
   useEffect(() => {
     const onResize = () => fitCanvasHeight();
@@ -19433,13 +22268,13 @@ function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpenLibrary
     return () => window.removeEventListener("resize", onResize);
   }, []);
   const growForPanel = () => {
-    const host3 = canvasRef.current;
-    if (!host3 || window.innerWidth <= 640) return;
-    const stage = host3.closest(".dockyard-wf3-stage");
+    const host4 = canvasRef.current;
+    if (!host4 || window.innerWidth <= 640) return;
+    const stage = host4.closest(".dockyard-wf3-stage");
     const toolbar = stage?.querySelector(".dockyard-wf3-toolbar");
     const want = Math.min(820, Math.round(window.innerHeight - (toolbar?.getBoundingClientRect().height ?? 0) - 24));
-    if (host3.getBoundingClientRect().height >= want - 4) return;
-    host3.style.height = `${want}px`;
+    if (host4.getBoundingClientRect().height >= want - 4) return;
+    host4.style.height = `${want}px`;
     stage?.scrollIntoView({ block: "start" });
   };
   const onSelectStep = (nodeId) => {
@@ -19627,7 +22462,7 @@ function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpenLibrary
     for (const [id, check] of Object.entries(checks ?? {})) writeStepSettings(project.id, workflowName, id, { ...EMPTY_STEP, check });
   };
   const threadOf = (workflowName) => aiThreads[workflowName] ?? NO_THREAD;
-  const changeThread = (workflowName, change2) => setAiThreads((all) => ({ ...all, [workflowName]: change2(all[workflowName] ?? NO_THREAD) }));
+  const changeThread = (workflowName, change3) => setAiThreads((all) => ({ ...all, [workflowName]: change3(all[workflowName] ?? NO_THREAD) }));
   const closeDraft = (how) => {
     const d = draftRef.current;
     updateDraft(null);
@@ -19823,7 +22658,7 @@ function ExecutableWorkflowsPanel({ project, workflows, onRefresh, onOpenLibrary
       nodes: draft ? draft.nodes : planRef.current.nodes,
       workflowTitle: current.name,
       thread: threadOf(current.name),
-      onThread: (change2) => changeThread(current.name, change2),
+      onThread: (change3) => changeThread(current.name, change3),
       pinned: aiPinned,
       onPin: pinAi,
       onApply: aiApply,
@@ -19999,9 +22834,9 @@ function MemoryEntry({ entry, canWrite, busy, onEdit, onArchive, onRestore }) {
   const [editing, setEditing] = useState(false);
   const [text2, setText] = useState(entry.text);
   const [kind, setKind] = useState(entry.kind);
-  const [history, setHistory] = useState(null);
+  const [history2, setHistory] = useState(null);
   const showHistory = async () => {
-    if (history) {
+    if (history2) {
       setHistory(null);
       return;
     }
@@ -20033,12 +22868,12 @@ function MemoryEntry({ entry, canWrite, busy, onEdit, onArchive, onRestore }) {
       jsx("small", { className: "dy-mem-meta", children: memoryMeta(entry) })
     ] }),
     !editing ? jsxs("div", { className: "dy-mem-actions", children: [
-      entry.supersedes_id != null ? jsx(Button, { action: "memory-history", small: true, ariaLabel: `History of: ${entry.text}`, onClick: showHistory, children: history ? "Hide history" : "History" }) : null,
+      entry.supersedes_id != null ? jsx(Button, { action: "memory-history", small: true, ariaLabel: `History of: ${entry.text}`, onClick: showHistory, children: history2 ? "Hide history" : "History" }) : null,
       canWrite && !entry.archived_at ? jsx(Button, { action: "edit-memory-entry", small: true, ariaLabel: `Edit: ${entry.text}`, disabled: busy, onClick: () => setEditing(true), children: "Edit" }) : null,
       canWrite && !entry.archived_at ? jsx(Button, { action: "archive-memory-entry", small: true, ariaLabel: `Archive: ${entry.text}`, disabled: busy, onClick: () => onArchive(entry), children: "Archive" }) : null,
       canWrite && entry.archived_at ? jsx(Button, { action: "restore-memory-entry", small: true, ariaLabel: `Restore: ${entry.text}`, disabled: busy, onClick: () => onRestore(entry), children: "Restore" }) : null
     ] }) : null,
-    history ? jsx("ol", { className: "dy-mem-history", "data-memory-history": entry.id, children: history.map((version) => jsxs("li", { children: [
+    history2 ? jsx("ol", { className: "dy-mem-history", "data-memory-history": entry.id, children: history2.map((version) => jsxs("li", { children: [
       jsx("span", { children: `${kindLabel(version.kind)}: ${version.text}` }),
       jsx("small", { children: `${version.created_by} \xB7 ${formatWhen(version.created_at)}` })
     ] }, version.id)) }) : null
@@ -20664,7 +23499,7 @@ function ReportPage({ report, onCopy, onDownload }) {
     jsx("div", { className: "dy-rep-body", children: doc.blocks.map((block, index) => jsx(ReportBlock, { block }, index)) })
   ] });
 }
-function ReportBody({ state, history, onRetry, onCopy, onDownload }) {
+function ReportBody({ state, history: history2, onRetry, onCopy, onDownload }) {
   if (state.openError) {
     return jsxs("div", { className: "dy-rep-state", role: "alert", children: [
       jsx("p", { children: `This report could not be opened: ${state.openError}` }),
@@ -20675,13 +23510,13 @@ function ReportBody({ state, history, onRetry, onCopy, onDownload }) {
   if (state.opening) return jsx("p", { className: "dy-rep-state", "aria-busy": true, children: "Opening the report\u2026" });
   return jsxs("div", { className: "dy-rep-state", "data-report-empty": true, children: [
     jsx(Icon, { name: "project" }),
-    jsx("p", { children: history.length > 0 ? "Pick a report from the list to read it here." : "No reports yet. Pick a type above and press Generate report. Reports are saved here, so you can read, copy or download them later." })
+    jsx("p", { children: history2.length > 0 ? "Pick a report from the list to read it here." : "No reports yet. Pick a type above and press Generate report. Reports are saved here, so you can read, copy or download them later." })
   ] });
 }
-function ReportList({ history, openId, onOpen }) {
+function ReportList({ history: history2, openId, onOpen }) {
   return jsxs("aside", { className: "dy-rep-list", "data-report-list": true, "aria-label": "Past reports", children: [
-    jsxs("h3", { children: ["Past reports", jsx("span", { children: history.length })] }),
-    history.length > 0 ? jsx("ul", { children: history.map((report) => jsx("li", { children: jsxs("button", {
+    jsxs("h3", { children: ["Past reports", jsx("span", { children: history2.length })] }),
+    history2.length > 0 ? jsx("ul", { children: history2.map((report) => jsx("li", { children: jsxs("button", {
       type: "button",
       "data-report-history": report.report_id,
       "aria-current": report.report_id === openId ? "true" : void 0,
@@ -20693,7 +23528,7 @@ function ReportList({ history, openId, onOpen }) {
 function ProjectReportsPanel({ project, reports, onRefresh }) {
   const [type, setType] = useState("executive");
   const [includeActivity, setIncludeActivity] = useState(true);
-  const [history, setHistory] = useState(reports);
+  const [history2, setHistory] = useState(reports);
   const [openId, setOpenId] = useState(null);
   const [report, setReport] = useState(null);
   const [opening, setOpening] = useState(false);
@@ -20722,7 +23557,7 @@ function ProjectReportsPanel({ project, reports, onRefresh }) {
     if (wanted.current === reportId) setOpening(false);
   };
   useEffect(() => {
-    if (!openId && history.length > 0) open(history[0].report_id);
+    if (!openId && history2.length > 0) open(history2[0].report_id);
   }, []);
   const generate = async () => {
     setGenerating(true);
@@ -20757,7 +23592,7 @@ function ProjectReportsPanel({ project, reports, onRefresh }) {
   };
   const body = jsx(ReportBody, {
     state: { report: shown, opening, openError },
-    history,
+    history: history2,
     onRetry: () => open(openId),
     onCopy: copy,
     onDownload: download
@@ -20773,7 +23608,7 @@ function ProjectReportsPanel({ project, reports, onRefresh }) {
       error
     }),
     jsxs("div", { className: "dy-rep-side", "data-report-layout": "side", children: [
-      jsx(ReportList, { history, openId, onOpen: open }),
+      jsx(ReportList, { history: history2, openId, onOpen: open }),
       jsx("article", { className: "dy-rep-pane", "data-report-pane": true, children: body })
     ] })
   ] });
@@ -20827,14 +23662,14 @@ function movesFor(item, openBlockers = 0) {
   if (!from) return { targets: [], reason: "This item is not in a board column." };
   const epic = (item.type || "task") === "epic";
   let keys = (epic ? EPIC_MOVES : TASK_MOVES)[from] ?? [];
-  let reason2 = null;
+  let reason3 = null;
   if (!epic && from === "backlog" && openBlockers > 0) {
     keys = [];
-    reason2 = `Can't start yet: waiting on ${openBlockers} open ${openBlockers === 1 ? "blocker" : "blockers"}.`;
+    reason3 = `Can't start yet: waiting on ${openBlockers} open ${openBlockers === 1 ? "blocker" : "blockers"}.`;
   } else if (keys.length === 0) {
-    reason2 = from === "done" ? "Finished work stays in Done." : epic ? "Hermes does not move an epic from this column." : null;
+    reason3 = from === "done" ? "Finished work stays in Done." : epic ? "Hermes does not move an epic from this column." : null;
   }
-  return { targets: keys.map((key) => ({ key, label: STAGE_BY_KEY[key].label, status: dropStatusOf(key) })), reason: reason2 };
+  return { targets: keys.map((key) => ({ key, label: STAGE_BY_KEY[key].label, status: dropStatusOf(key) })), reason: reason3 };
 }
 var typeLabel = (type) => {
   const value = String(type || "task");
@@ -20855,9 +23690,9 @@ function isOverdue(item, today) {
 }
 var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function shortDate(iso, today) {
-  const [year, month, day2] = String(iso ?? "").slice(0, 10).split("-").map(Number);
-  if (!year || !month || !day2) return String(iso ?? "");
-  const text2 = `${day2} ${MONTHS[month - 1]}`;
+  const [year, month, day3] = String(iso ?? "").slice(0, 10).split("-").map(Number);
+  if (!year || !month || !day3) return String(iso ?? "");
+  const text2 = `${day3} ${MONTHS[month - 1]}`;
   return today && String(today).slice(0, 4) === String(year) ? text2 : `${text2} ${year}`;
 }
 function objectivesOfInitiative(roadmapProject, initiativeRef) {
@@ -21302,9 +24137,9 @@ function KanbanScreen({ project, view, onRefresh, setWorkNotice, onOpenItem, onN
   const today = todayIso();
   const fresh = { kind: HELD, projectId: project.id, currentName: null, drafts: {} };
   const held = appliedView?.kind === HELD && appliedView.projectId === project.id ? appliedView : fresh;
-  const updateHeld = (change2) => setAppliedView((previous) => {
+  const updateHeld = (change3) => setAppliedView((previous) => {
     const base = previous?.kind === HELD && previous.projectId === project.id ? previous : fresh;
-    return { ...base, ...change2(base) };
+    return { ...base, ...change3(base) };
   });
   useEffect(() => {
     setViewList(view.views ?? []);
@@ -21901,7 +24736,7 @@ function planActions(projectId) {
       risk: form.risk
     } }),
     // The proxy vouches for the signed-in person; the body never names them.
-    withdrawInitiative: (ref, reason2) => api(`/initiatives/${enc(ref)}/withdraw`, { method: "POST", quiet: quiet2, body: reason2 ? { reason: reason2 } : {} }),
+    withdrawInitiative: (ref, reason3) => api(`/initiatives/${enc(ref)}/withdraw`, { method: "POST", quiet: quiet2, body: reason3 ? { reason: reason3 } : {} }),
     // Same body as the browser dashboard's "Complete with verified outcome".
     completeInitiative: (ref) => api(`/initiatives/${enc(ref)}/complete`, { method: "POST", quiet: quiet2, body: { verified: true, regressed: false } }),
     createMilestone: (form) => api(`/projects/${p}/milestones`, { method: "POST", quiet: quiet2, body: { name: form.title.trim(), due: form.due || null } }),
@@ -22026,7 +24861,7 @@ function Menu({ label, trigger, items, action, variant = "" }) {
     }, item.id)) }) : null
   ] });
 }
-function PlanDialog({ dialogKey, eyebrow, title, onClose, busy = false, children, actions, wide = false }) {
+function PlanDialog({ dialogKey, eyebrow, title, onClose, busy = false, children, actions, wide: wide2 = false }) {
   useDialogFocusManager(`[data-plan-dialog="${dialogKey}"]`);
   return jsx("div", {
     className: "dockyard-modal-layer",
@@ -22040,7 +24875,7 @@ function PlanDialog({ dialogKey, eyebrow, title, onClose, busy = false, children
     onClick: (event) => {
       if (event.target === event.currentTarget && !busy) onClose();
     },
-    children: jsxs("section", { className: `dockyard-modal dy-plan-dialog${wide ? " wide" : ""}`, role: "dialog", "aria-modal": true, "aria-labelledby": `dy-plan-dialog-${dialogKey}`, children: [
+    children: jsxs("section", { className: `dockyard-modal dy-plan-dialog${wide2 ? " wide" : ""}`, role: "dialog", "aria-modal": true, "aria-labelledby": `dy-plan-dialog-${dialogKey}`, children: [
       jsxs("header", { className: "dy-plan-dialog-head", children: [
         eyebrow ? jsx("p", { className: "dockyard-meta", children: eyebrow }) : null,
         jsx("h2", { id: `dy-plan-dialog-${dialogKey}`, children: title })
@@ -22279,14 +25114,14 @@ function Confirm({ spec, onCancel, onDone }) {
   });
 }
 function ActionDialog({ spec, onCancel, onDone }) {
-  const [reason2, setReason] = useState("");
+  const [reason3, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(null);
   const submit = async () => {
     setBusy(true);
     setFailure(null);
     try {
-      await spec.run(reason2.trim());
+      await spec.run(reason3.trim());
       emitToast("success", spec.done);
       onDone();
     } catch (error) {
@@ -22310,7 +25145,7 @@ function ActionDialog({ spec, onCancel, onDone }) {
       spec.reasonLabel ? jsx(Field, { id, label: spec.reasonLabel, children: jsx("textarea", {
         id,
         rows: 2,
-        value: reason2,
+        value: reason3,
         "data-plan-field": "reason",
         maxLength: 2e3,
         onChange: (event) => setReason(event.target.value)
@@ -22324,7 +25159,7 @@ function MissionStrip({ plan, actions, onChanged, onConfirm }) {
   const [draft, setDraft] = useState(plan.mission);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(null);
-  const [history, setHistory] = useState(false);
+  const [history2, setHistory] = useState(false);
   const cancel = () => {
     setEditing(false);
     setDraft(plan.mission);
@@ -22372,12 +25207,12 @@ function MissionStrip({ plan, actions, onChanged, onConfirm }) {
       setEditing(true);
     }, children: plan.mission ? "Edit" : "Add mission" }),
     editing ? null : jsx(Menu, { label: "Mission actions", trigger: "\u22EF", action: "mission", items: [
-      { id: "history", label: history ? "Hide mission history" : `Mission history (${plan.missionHistory.length})`, onSelect: () => setHistory(!history) },
+      { id: "history", label: history2 ? "Hide mission history" : `Mission history (${plan.missionHistory.length})`, onSelect: () => setHistory(!history2) },
       plan.mission ? { id: "archive", label: "Archive mission\u2026", onSelect: () => onConfirm({ key: "archive-mission", title: "Archive this mission?", description: "The mission moves to history and is removed from the active project.", label: "Archive mission", done: "Mission archived.", run: actions.archiveMission }) } : null,
       plan.mission ? { id: "remove", label: "Remove mission\u2026", danger: true, onSelect: () => onConfirm({ key: "remove-mission", title: "Remove this mission?", description: "The active mission is cleared without adding it to mission history.", label: "Remove mission", done: "Mission removed.", run: actions.removeMission }) } : null
     ] }),
     failure ? jsx("p", { className: "dockyard-inline-error", role: "alert", children: failure }) : null,
-    history ? jsx("ol", { className: "dy-plan-mission-history", "data-plan-mission-history": true, children: plan.missionHistory.length ? plan.missionHistory.map((entry) => jsxs("li", { children: [
+    history2 ? jsx("ol", { className: "dy-plan-mission-history", "data-plan-mission-history": true, children: plan.missionHistory.length ? plan.missionHistory.map((entry) => jsxs("li", { children: [
       jsx("span", { children: entry.mission }),
       jsx("small", { children: `Archived ${formatWhen(entry.archived_at) || "previously"} by ${entry.archived_by || "unknown"}` })
     ] }, entry.archive_id)) : jsx("li", { className: "empty", children: "No earlier missions." }) }) : null
@@ -22923,7 +25758,7 @@ function PlanScreen({ project, focus, onFocusConsumed, onOpenRoadmap }) {
       ],
       reasonLabel: "Reason",
       done: `Withdrew \u201C${item.title}\u201D.`,
-      run: (reason2) => actions.withdrawInitiative(item.ref, reason2)
+      run: (reason3) => actions.withdrawInitiative(item.ref, reason3)
     }),
     // Approved or in progress only. Same call as the browser dashboard's Complete.
     complete: (item) => {
@@ -23076,8 +25911,8 @@ function chatRoute(routes, activeConnectionId, profile) {
   const list = (Array.isArray(routes) ? routes : []).filter((route) => route?.connectionId === activeConnectionId);
   return list.find((route) => route?.targetProfile === profile) ?? list.find((route) => route?.profile === profile) ?? null;
 }
-async function openProjectChat({ host: host3, api: api2, projectId, profile }) {
-  if (typeof host3?.newChat !== "function") return { opened: false, reason: "unsupported" };
+async function openProjectChat({ host: host4, api: api2, projectId, profile }) {
+  if (typeof host4?.newChat !== "function") return { opened: false, reason: "unsupported" };
   let linked = false;
   try {
     await api2(`/projects/${encodeURIComponent(projectId)}/chat-links`, { method: "POST", body: { profile }, quiet: true });
@@ -23087,13 +25922,13 @@ async function openProjectChat({ host: host3, api: api2, projectId, profile }) {
   }
   let route = null;
   try {
-    if (typeof host3.profileRoutes === "function") {
-      route = chatRoute(await host3.profileRoutes(), host3.activeConnectionId?.() ?? null, profile);
+    if (typeof host4.profileRoutes === "function") {
+      route = chatRoute(await host4.profileRoutes(), host4.activeConnectionId?.() ?? null, profile);
     }
   } catch {
     route = null;
   }
-  host3.newChat(route ? { ...route } : profile);
+  host4.newChat(route ? { ...route } : profile);
   return { opened: true, linked, via: route ? "route" : "profile" };
 }
 function chatOutcomeMessage(profile, outcome) {
@@ -23578,13 +26413,13 @@ function describeHealth(payload) {
   const from = text(payload.from);
   const to = text(payload.to);
   const score = payload.score === null || payload.score === void 0 || payload.score === "" ? NaN : Number(payload.score);
-  let change2 = effect("Health changed", "neutral");
-  if (to && !from) change2 = effect("First reading", "neutral");
+  let change3 = effect("Health changed", "neutral");
+  if (to && !from) change3 = effect("First reading", "neutral");
   else if (to) {
     const before = HEALTH_ORDER.indexOf(from);
     const after = HEALTH_ORDER.indexOf(to);
-    if (before >= 0 && after >= 0 && after < before) change2 = effect("Health worse", to === "critical" ? "danger" : "warning");
-    else if (before >= 0 && after >= 0 && after > before) change2 = effect("Health better", "success");
+    if (before >= 0 && after >= 0 && after < before) change3 = effect("Health worse", to === "critical" ? "danger" : "warning");
+    else if (before >= 0 && after >= 0 && after > before) change3 = effect("Health better", "success");
   }
   return {
     kind: "health",
@@ -23595,7 +26430,7 @@ function describeHealth(payload) {
     // measurement, so no score is shown for it (unavailable is not zero). The
     // same goes for a healthy one without checks: the server's note says that.
     note: text(payload.note) ? text(payload.note) : Number.isFinite(score) && to && to !== "unknown" ? `Score ${score}` : "",
-    effect: change2
+    effect: change3
   };
 }
 function describeWork(type, ref, payload, ctx) {
@@ -24820,11 +27655,11 @@ function dayBucket(createdAt) {
   const value = String(createdAt || "");
   const stamp2 = Date.parse(value);
   if (!Number.isFinite(stamp2)) return "Earlier";
-  const day2 = new Date(stamp2);
-  day2.setHours(0, 0, 0, 0);
+  const day3 = new Date(stamp2);
+  day3.setHours(0, 0, 0, 0);
   const today = /* @__PURE__ */ new Date();
   today.setHours(0, 0, 0, 0);
-  const diff = Math.round((today.getTime() - day2.getTime()) / 864e5);
+  const diff = Math.round((today.getTime() - day3.getTime()) / 864e5);
   if (diff <= 0) return "Today";
   if (diff === 1) return "Yesterday";
   return "Earlier";
@@ -25441,18 +28276,18 @@ function ConfirmDeliveredDialog({ projectId, ref, title, onClose, onDone }) {
   });
 }
 function WaiveDialog({ kind, itemId, itemLabel, projectId, onClose, onDone }) {
-  const [reason2, setReason] = useState("");
+  const [reason3, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   useDialogFocusManager("[data-rm-waive-dialog] .dy-rm-modal");
-  const ready = reason2.trim().length >= 4;
+  const ready = reason3.trim().length >= 4;
   const submit = async () => {
     setBusy(true);
     setError(null);
     try {
       await api(
         `/projects/${encodeURIComponent(projectId)}/waivers/${encodeURIComponent(kind)}/${encodeURIComponent(itemId)}`,
-        { method: "PUT", body: { reason: reason2.trim() } }
+        { method: "PUT", body: { reason: reason3.trim() } }
       );
       emitToast("success", `\u201C${itemLabel}\u201D is marked no longer required.`);
       onDone();
@@ -25486,7 +28321,7 @@ function WaiveDialog({ kind, itemId, itemLabel, projectId, onClose, onDone }) {
           jsx("textarea", {
             rows: 3,
             "data-rm-waive-reason": true,
-            value: reason2,
+            value: reason3,
             onInput: (event) => setReason(event.target.value),
             onChange: (event) => setReason(event.target.value),
             placeholder: "e.g. delivered under the old plan; not required for this initiative"
@@ -26370,7 +29205,7 @@ function el2(tag, props, ...children) {
 }
 var c = (...names) => names.filter(Boolean).map((name) => `dy-dc-${name}`).join(" ");
 var count = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
-var newsOf = (day2) => [day2.new && count(day2.new, "new problem"), day2.reminders && count(day2.reminders, "reminder")].filter(Boolean).join(" and ");
+var newsOf = (day3) => [day3.new && count(day3.new, "new problem"), day3.reminders && count(day3.reminders, "reminder")].filter(Boolean).join(" and ");
 var icon = (name) => el2(Icon, { name });
 var often = (time) => time < "12:00" ? "every morning" : "every day";
 var TextLink = ({ onClick, action, children, disabled = false }) => el2("button", { type: "button", className: c("textlink"), "data-action": action, disabled, onClick }, children);
@@ -26413,9 +29248,9 @@ var tagOf = (item) => item.tag ?? (item.task ? item.task.state === "done" ? "Tas
 var shortOf = (item) => item.task?.wrong ? item.kind === "reply" ? "The draft isn\u2019t posted yet" : "The task is done, but it still fails" : item.short;
 function Strip({ page, onDay, draw }) {
   const [over, setOver] = useState(null);
-  const days = page.strip, chosen = days.findIndex((day2) => day2.day === page.day);
-  const says = (day2) => `${day2.name}: ${newsOf(day2) || (day2.looked ? "nothing new" : "not checked")}${day2.state ? `, ${day2.open} open` : ""}`;
-  const there = (day2) => Boolean(day2.state) || day2.day === page.today;
+  const days = page.strip, chosen = days.findIndex((day3) => day3.day === page.day);
+  const says = (day3) => `${day3.name}: ${newsOf(day3) || (day3.looked ? "nothing new" : "not checked")}${day3.state ? `, ${day3.open} open` : ""}`;
+  const there = (day3) => Boolean(day3.state) || day3.day === page.today;
   const move = (event) => {
     const step = { ArrowLeft: -1, ArrowRight: 1, Home: 1, End: -1 }[event.key];
     if (!step) return;
@@ -26426,35 +29261,35 @@ function Strip({ page, onDay, draw }) {
     onDay(days[to].day);
     event.currentTarget.children[to].focus();
   };
-  const news = days.filter(newsOf).length, calm = days.filter((day2) => day2.looked && !newsOf(day2)).length;
-  const missed = days.filter((day2) => !day2.looked && !newsOf(day2) && day2.day !== page.today).length, shown = over ?? (page.day === page.today ? null : days[chosen]);
+  const news = days.filter(newsOf).length, calm = days.filter((day3) => day3.looked && !newsOf(day3)).length;
+  const missed = days.filter((day3) => !day3.looked && !newsOf(day3) && day3.day !== page.today).length, shown = over ?? (page.day === page.today ? null : days[chosen]);
   return el2(
     "section",
     { className: c("past"), "aria-label": "The last 60 days" },
     el2(
       "div",
       { className: c("bars", draw && "draw"), role: "radiogroup", "aria-label": "Go back to a day", onKeyDown: move, onMouseLeave: () => setOver(null) },
-      days.map((day2, index) => el2("button", {
-        key: day2.day,
+      days.map((day3, index) => el2("button", {
+        key: day3.day,
         type: "button",
         role: "radio",
         "aria-checked": index === chosen,
-        "aria-label": says(day2),
+        "aria-label": says(day3),
         tabIndex: index === chosen ? 0 : -1,
-        disabled: !there(day2),
-        "data-day": day2.day,
-        className: newsOf(day2) ? c("new") : day2.looked ? void 0 : c("missed"),
+        disabled: !there(day3),
+        "data-day": day3.day,
+        className: newsOf(day3) ? c("new") : day3.looked ? void 0 : c("missed"),
         style: { "--dc-at": index },
-        onClick: () => onDay(day2.day),
-        onMouseEnter: () => setOver(day2),
-        onFocus: () => setOver(day2),
+        onClick: () => onDay(day3.day),
+        onMouseEnter: () => setOver(day3),
+        onFocus: () => setOver(day3),
         onBlur: () => setOver(null)
       }))
     ),
     el2(
       "div",
       { className: c("ends"), "aria-hidden": true },
-      days.map((day2, index) => day2.day.endsWith("-01") && index < days.length - 6 ? el2("span", { key: day2.day, style: { left: `${index / days.length * 100}%` } }, day2.name.split(" ").at(-1).slice(0, 3)) : null),
+      days.map((day3, index) => day3.day.endsWith("-01") && index < days.length - 6 ? el2("span", { key: day3.day, style: { left: `${index / days.length * 100}%` } }, day3.name.split(" ").at(-1).slice(0, 3)) : null),
       el2("span", { style: { right: 0 } }, "today")
     ),
     el2("p", null, shown ? says(shown) : el2(Fragment, null, "The last 60 days: ", el2("span", { className: c("key", "new") }, `${news} with something new`), " ", el2("span", { className: c("key") }, `${calm} quiet`), missed ? ` ${missed} not checked` : null))
@@ -26647,7 +29482,7 @@ function Today({ page, here, adjust, go, reload }) {
   const items = page.sections.flatMap((section3) => section3.items), listed = items.find((one) => keyOf(one) === here.problem);
   const came = !listed && here.ask && here.ask === here.problem, item = listed ?? (came ? page.asked : items[0]);
   const now = page.day === page.today, can = page.can_write, busy = page.running, { off, fine, total } = page.counts, all = now && total > 0 && fine === total;
-  const day2 = (to) => adjust({ day: to === page.today ? null : to, problem: null, first: false });
+  const day3 = (to) => adjust({ day: to === page.today ? null : to, problem: null, first: false });
   const run = async () => {
     if (await change("/run", "POST")) reload();
   };
@@ -26664,11 +29499,11 @@ function Today({ page, here, adjust, go, reload }) {
       el2(
         "div",
         { className: c("acts") },
-        now ? el2(Button, { action: "daily-run", disabled: !can || !page.on || Boolean(busy), onClick: run, children: busy ? busy.total ? `Checking ${busy.done} of ${busy.total}\u2026` : "Checking\u2026" : "Check now" }) : el2(Button, { action: "daily-today", variant: "primary", onClick: () => day2(page.today), children: "Back to today" }),
+        now ? el2(Button, { action: "daily-run", disabled: !can || !page.on || Boolean(busy), onClick: run, children: busy ? busy.total ? `Checking ${busy.done} of ${busy.total}\u2026` : "Checking\u2026" : "Check now" }) : el2(Button, { action: "daily-today", variant: "primary", onClick: () => day3(page.today), children: "Back to today" }),
         el2(Button, { action: "daily-settings", onClick: () => go({ screen: "settings" }), children: "Settings" })
       ),
       el2("p", null, page.summary),
-      el2(Strip, { page, onDay: day2, draw: here.first })
+      el2(Strip, { page, onDay: day3, draw: here.first })
     ),
     page.error ? el2("p", { className: c("notice"), role: "status" }, el2("span", null, `Couldn\u2019t check today. ${page.error.message}`), el2(TextLink, { action: "daily-retry", disabled: !can, onClick: run }, "Try again")) : null,
     page.on ? null : el2("p", { className: c("notice"), role: "status" }, el2("span", null, "The daily check is switched off, so this is what it said last."), el2(TextLink, { action: "daily-on", disabled: !can, onClick: on }, "Switch it on")),
@@ -26989,13 +29824,13 @@ function Project({ repo, time, onBack, onProblem, onAddOwn }) {
 }
 function Example({ page }) {
   const news = page.strip.filter(newsOf), [picked, setPicked] = useState(null);
-  const day2 = picked ?? news.at(-1)?.day, [told] = useAnswer(day2 ? `?day=${day2}` : "");
+  const day3 = picked ?? news.at(-1)?.day, [told] = useAnswer(day3 ? `?day=${day3}` : "");
   if (!news.length) return el2("aside", { className: c("message") }, el2("p", null, "There was no news in the last 60 days, so there is no message to show."));
-  const items = told?.day === day2 ? told.message : [];
+  const items = told?.day === day3 ? told.message : [];
   return el2(
     "aside",
     { className: c("message") },
-    el2("p", null, "The message you would have got on ", el2("select", { "aria-label": "Pick a day", value: day2, onChange: (event) => setPicked(event.target.value) }, news.map((one) => el2("option", { key: one.day, value: one.day }, one.name)))),
+    el2("p", null, "The message you would have got on ", el2("select", { "aria-label": "Pick a day", value: day3, onChange: (event) => setPicked(event.target.value) }, news.map((one) => el2("option", { key: one.day, value: one.day }, one.name)))),
     items.length ? el2("div", { className: c("bubble") }, el2("b", null, `Project Stewardship: ${count(items.length, "new problem")}`), el2("ul", null, items.map((item, index) => el2("li", { key: index }, `${item.project}: ${item.text}`)))) : null,
     el2("p", { style: { marginTop: 14 } }, `That is one of ${count(news.length, "message")} in 60 days.`)
   );
@@ -27144,6 +29979,3404 @@ function DailyCheckView({ problem: wanted = null, onOpenSettings, onLeave }) {
       adding.done();
       reload();
     } }) : null
+  );
+}
+
+// hermes_dockyard_plugin/desktop/src/views/project-map-bits.js
+function el3(tag, props, ...children) {
+  const { key, ...rest } = props ?? {};
+  if (!children.length) return jsx(tag, rest, key);
+  return children.length === 1 ? jsx(tag, { ...rest, children: children[0] }, key) : jsxs(tag, { ...rest, children }, key);
+}
+var c2 = (...names) => names.filter(Boolean).map((name) => `dy-map-${name}`).join(" ");
+var reason2 = (error) => {
+  const text2 = String(error?.message ?? error).replace(/^\d{3}:\s*/, "");
+  return text2.charAt(0).toUpperCase() + text2.slice(1);
+};
+var TextLink2 = ({ onClick, action, children, disabled = false }) => el3("button", { type: "button", className: c2("textlink"), "data-action": action, disabled, onClick }, children);
+var Back2 = ({ onBack, label = "Back" }) => el3("div", { className: c2("back") }, el3(TextLink2, { action: "map-back", onClick: onBack }, label));
+async function change2(path, method, body) {
+  try {
+    await api(`/project-map${path}`, { method, body, quiet: true });
+    return true;
+  } catch (error) {
+    emitToast("danger", reason2(error));
+    return false;
+  }
+}
+var day2 = (iso) => {
+  const text2 = String(iso ?? "");
+  return text2.length >= 10 ? text2.slice(0, 10) : text2;
+};
+var short = (sha) => String(sha ?? "").slice(0, 12);
+
+// hermes_dockyard_plugin/desktop/src/views/project-map/atlas-view.js
+import { host as host2 } from "@hermes/plugin-sdk";
+
+// hermes_dockyard_plugin/desktop/src/views/project-map/atlas-icons.js
+var ATLAS_SPRITE = '<symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="i-square" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" />\n  <path d="m6 6 12 12" /></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />\n  <path d="m3.3 7 8.7 5 8.7-5" />\n  <path d="M12 22V12" /></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></symbol><symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />\n  <path d="M14 2v5a1 1 0 0 0 1 1h5" />\n  <path d="M10 9H8" />\n  <path d="M16 13H8" />\n  <path d="M16 17H8" /></symbol><symbol id="i-flask" viewBox="0 0 24 24"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" />\n  <path d="M6.453 15h11.094" />\n  <path d="M8.5 2h7" /></symbol><symbol id="i-maximize-2" viewBox="0 0 24 24"><path d="M15 3h6v6" />\n  <path d="m21 3-7 7" />\n  <path d="m3 21 7-7" />\n  <path d="M9 21H3v-6" /></symbol><symbol id="i-layout-dashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1" />\n  <rect width="7" height="5" x="14" y="3" rx="1" />\n  <rect width="7" height="9" x="14" y="12" rx="1" />\n  <rect width="7" height="5" x="3" y="16" rx="1" /></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" />\n  <path d="M19 12H5" /></symbol><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" />\n  <path d="m12 5 7 7-7 7" /></symbol><symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" />\n  <path d="M12 19V5" /></symbol><symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14" />\n  <path d="m19 12-7 7-7-7" /></symbol><symbol id="i-git-commit-horizontal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" />\n  <line x1="3" x2="9" y1="12" y2="12" />\n  <line x1="15" x2="21" y1="12" y2="12" /></symbol><symbol id="i-app-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2" />\n  <path d="M10 4v4" />\n  <path d="M2 8h20" />\n  <path d="M6 4v4" /></symbol><symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" />\n  <rect width="16" height="12" x="4" y="8" rx="2" />\n  <path d="M2 14h2" />\n  <path d="M20 14h2" />\n  <path d="M15 13v2" />\n  <path d="M9 13v2" /></symbol><symbol id="i-table" viewBox="0 0 24 24"><path d="M12 3v18" />\n  <rect width="18" height="18" x="3" y="3" rx="2" />\n  <path d="M3 9h18" />\n  <path d="M3 15h18" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />\n  <path d="M16 3.128a4 4 0 0 1 0 7.744" />\n  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />\n  <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />\n  <circle cx="12" cy="7" r="4" /></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" />\n  <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />\n  <path d="M2 12h20" /></symbol><symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3" />\n  <path d="M3 5V19A9 3 0 0 0 21 19V5" />\n  <path d="M3 12A9 3 0 0 0 21 12" /></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" />\n  <line x1="8" x2="16" y1="21" y2="21" />\n  <line x1="12" x2="12" y1="17" y2="21" /></symbol><symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" />\n  <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />\n  <line x1="6" x2="6.01" y1="6" y2="6" />\n  <line x1="6" x2="6.01" y1="18" y2="18" /></symbol><symbol id="i-terminal" viewBox="0 0 24 24"><path d="M12 19h8" />\n  <path d="m4 17 6-6-6-6" /></symbol><symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5" />\n  <path d="M15 8V2" />\n  <path d="M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z" />\n  <path d="M9 8V2" /></symbol><symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />\n  <path d="M21 3v5h-5" />\n  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />\n  <path d="M8 16H3v5" /></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" /></symbol><symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M13 5h8" />\n  <path d="M13 12h8" />\n  <path d="M13 19h8" />\n  <path d="m3 17 2 2 4-4" />\n  <path d="m3 7 2 2 4-4" /></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />\n  <path d="m9 12 2 2 4-4" /></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />\n  <path d="M12 22V12" />\n  <polyline points="3.29 7 12 12 20.71 7" />\n  <path d="m7.5 4.27 9 5.15" /></symbol><symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" />\n  <rect x="2" y="4" width="20" height="16" rx="2" /></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" />\n  <path d="M12 5v14" /></symbol><symbol id="i-message-square" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></symbol><symbol id="i-chart-column" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" />\n  <path d="M18 17V9" />\n  <path d="M13 17V5" />\n  <path d="M8 17v-3" /></symbol><symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" />\n  <path d="M12 19H3" />\n  <path d="M14 3v4" />\n  <path d="M16 17v4" />\n  <path d="M21 12h-9" />\n  <path d="M21 19h-5" />\n  <path d="M21 5h-7" />\n  <path d="M8 10v4" />\n  <path d="M8 12H3" /></symbol><symbol id="i-file-code" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />\n  <path d="M14 2v5a1 1 0 0 0 1 1h5" />\n  <path d="M10 12.5 8 15l2 2.5" />\n  <path d="m14 12.5 2 2.5-2 2.5" /></symbol><symbol id="i-file-cog" viewBox="0 0 24 24"><path d="M15 8a1 1 0 0 1-1-1V2a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8z" />\n  <path d="M20 8v12a2 2 0 0 1-2 2h-4.182" />\n  <path d="m3.305 19.53.923-.382" />\n  <path d="M4 10.592V4a2 2 0 0 1 2-2h8" />\n  <path d="m4.228 16.852-.924-.383" />\n  <path d="m5.852 15.228-.383-.923" />\n  <path d="m5.852 20.772-.383.924" />\n  <path d="m8.148 15.228.383-.923" />\n  <path d="m8.53 21.696-.382-.924" />\n  <path d="m9.773 16.852.922-.383" />\n  <path d="m9.773 19.148.922.383" />\n  <circle cx="7" cy="18" r="3" /></symbol><symbol id="i-file-json" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />\n  <path d="M14 2v5a1 1 0 0 0 1 1h5" />\n  <path d="M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1" />\n  <path d="M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1" /></symbol><symbol id="i-file-type" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />\n  <path d="M14 2v5a1 1 0 0 0 1 1h5" />\n  <path d="M11 18h2" />\n  <path d="M12 12v6" />\n  <path d="M9 13v-.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 .5.5v.5" /></symbol><symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16" />\n  <path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" /></symbol><symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /></symbol>';
+
+// hermes_dockyard_plugin/desktop/src/views/project-map/atlas-body.js
+function mountAtlas(HOST) {
+  const atlasMemory = { getItem: () => null, setItem: () => {
+  } };
+  const T = () => DATA.tech[P().id], num = (n) => n.toLocaleString("en-GB"), base = (path) => path.split("/").at(-1), mono = (text2, cls = "") => el4("code", { class: cls }, String(text2).split(/(?<=[_/.])/).flatMap((bit, n) => n ? [el4("wbr"), bit] : [bit]));
+  const tail = (path) => path.split("/").slice(-2).join("/"), sum = (list, of) => list.reduce((n, x) => n + of(x), 0);
+  const filesOf = (part) => Object.entries(T().files).filter(([, f]) => f.part === part).map(([path, f]) => ({ path, ...f }));
+  const fileChanges = (path) => {
+    const ids = new Set(T().files[path]?.changes ?? []);
+    return P().changes.filter((change3) => inRange(change3) && ids.has(change3.id));
+  };
+  const places = (a, b) => filesOf(a).flatMap((f) => f.uses.filter(([u]) => T().files[u]?.part === b).map(([to, line, text2]) => ({ file: f.path, to, line, text: text2 })));
+  const folderOf = (path) => path.split("/").slice(0, -1).join("/") || "top folder";
+  function folders(part) {
+    const n = {};
+    for (const f of filesOf(part)) n[folderOf(f.path)] = (n[folderOf(f.path)] ?? 0) + 1;
+    return Object.keys(n).sort((a, b) => n[b] - n[a]);
+  }
+  function rootOf(paths) {
+    const all = paths.map((path) => path.split("/").slice(0, -1));
+    let n = 0;
+    while (all[0]?.[n] !== void 0 && all.every((bits) => bits[n] === all[0][n])) n++;
+    return all[0]?.slice(0, n).join("/") ?? "";
+  }
+  const under = (path, root2) => root2 ? path.slice(root2.length + 1) : path;
+  const shortest = (path, among) => {
+    const bits = path.split("/");
+    for (let n = 1; n < bits.length; n++) {
+      const end = bits.slice(-n).join("/");
+      if (!among.some((other) => other !== path && (other === end || other.endsWith(`/${end}`)))) return end;
+    }
+    return path;
+  };
+  const between = () => {
+    const mains = new Set(P().parts.filter((part) => part.main).map((part) => part.name));
+    return sum(Object.values(T().files), (f) => mains.has(f.part) ? f.uses.filter(([u]) => {
+      const other = T().files[u]?.part;
+      return mains.has(other) && other !== f.part;
+    }).length : 0);
+  };
+  const linesOf = (part) => sum(filesOf(part).filter((f) => !f.built), (f) => f.lines);
+  const summary = () => {
+    const files = T().files, built = Object.values(files).filter((f) => f.built).length, own = Object.values(files).filter((f) => !f.built), by = {};
+    for (const f of own) {
+      const word = String(f.language || "other");
+      by[word] = (by[word] ?? 0) + 1;
+    }
+    const list = Object.keys(by).sort((a, b) => by[b] - by[a] || a.localeCompare(b));
+    const named = list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0] ?? "the project";
+    const cov = T().coverage || DATA.coverage || null;
+    let more = "";
+    if (cov) {
+      const left = Object.entries(cov.excluded || {}).filter(([, n]) => typeof n === "number" && n > 0).map(([k, n]) => `${n} ${k.replaceAll("_", " ")}`).join(", ");
+      const leftCount = Object.values(cov.excluded || {}).filter((n) => typeof n === "number").reduce((a, b) => a + b, 0);
+      const bits = [];
+      if (leftCount) bits.push(`${num(leftCount)} left out (${left})`);
+      if (cov.unread) bits.push(`${num(cov.unread)} readable not analysed (the ${cov.remaining_reason === "bytes" ? "byte" : "file"} bound of the analysis)`);
+      more = ` Of ${num(cov.tracked)} ${cov.source === "git" ? "tracked" : "found"} files: ${num(cov.readable)} readable, ${num(cov.read)} analysed${bits.length ? `; ${bits.join("; ")}` : ""}.`;
+    }
+    return `${num(own.length)} files and ${num(sum(own, (f) => f.lines))} lines of ${named}${built ? `, plus ${plural7(built, "generated file")} left out of the count` : ""}. Read from the code. Only the grouping into parts and their descriptions may be written for you.${more}`;
+  };
+  const sheet = (heads, rows, cls = "") => el4("div", { class: `sheet ${cls}` }, el4("table", {}, el4("thead", {}, el4("tr", {}, heads.map((h) => el4("th", { scope: "col" }, h)))), el4("tbody", {}, rows)));
+  const openFile = (path, line, tab) => go({ file: path, part: T().files[path].part, line: line ?? null, tab: tab ?? (line ? "code" : null) });
+  const at = (file, line) => T().files[file] ? el4("button", { type: "button", class: "textlink code", title: `${file}, line ${line}`, onclick: () => openFile(file, line) }, `${tail(file)}:${line}`) : mono(`${tail(file)}:${line}`);
+  const partChip = (name) => el4("button", { type: "button", class: "chip", "data-z": zoneOf(name), onclick: () => pick2(name) }, icon2(iconOf(name)), nameOf(name));
+  const source = (...text2) => el4("p", { class: "source" }, ...text2);
+  const reveal = (key2) => {
+    amend({ shown: [...state.shown, key2] });
+    redraw();
+  };
+  const listing = (key2, list, first, draw, word, cls = "rowlist") => {
+    const all = state.shown.includes(key2) || list.length <= first + 2;
+    return [el4("ul", { class: cls }, (all ? list : list.slice(0, first)).map(draw)), all ? null : link(`Show all ${plural7(list.length, word)}`, () => reveal(key2))];
+  };
+  const mapOrder = () => [...P().zones.flatMap((zone) => zone.parts), ...P().base.parts];
+  function linksView() {
+    const names = mapOrder(), files = T().files;
+    const rows = new Map(names.map((name) => [name, /* @__PURE__ */ new Map()]));
+    for (const file of Object.values(files)) {
+      const row = rows.get(file.part);
+      if (!row) continue;
+      for (const [path] of file.uses) {
+        const target = files[path]?.part;
+        if (rows.has(target)) row.set(target, (row.get(target) ?? 0) + 1);
+      }
+    }
+    const count3 = (a, b) => rows.get(a).get(b) ?? 0;
+    const grid = names.map((a) => names.map((b) => count3(a, b))), across = grid.map((row, r) => row.map((n, k) => r === k ? 0 : n)), max = Math.max(1, ...across.flat());
+    const [i, j] = state.cell ?? (() => {
+      let best = [0, 1];
+      across.forEach((row, r) => row.forEach((n, k) => {
+        if (n > across[best[0]][best[1]]) best = [r, k];
+      }));
+      return best;
+    })(), lines2 = places(names[i], names[j]), inside2 = sum(grid.map((row, r) => row[r]), (n) => n), all = sum(Object.values(T().files), (f) => f.uses.length), total = sum(across.flat(), (n) => n);
+    const pairs = names.flatMap((_, r) => names.map((_2, k) => r < k && grid[r][k] && grid[k][r])).filter(Boolean).length, wrong = P().base.parts.flatMap((a) => names.filter((b) => !P().base.parts.includes(b)).map((b) => [a, b, count3(a, b)])).filter(([, , n]) => n).sort((a, b) => b[2] - a[2]);
+    return [
+      el4(
+        "div",
+        { class: "pair" },
+        el4(
+          "div",
+          { class: "matrix", style: `--n:${names.length}` },
+          el4("span", { class: "corner" }, "Row imports column"),
+          names.map((name, n) => el4("span", { class: `col${n === j ? " sel" : ""}`, "data-z": zoneOf(name) }, el4("span", {}, nameOf(name)))),
+          names.map((a, r) => [el4("span", { class: `rowname${r === i ? " sel" : ""}`, "data-z": zoneOf(a) }, icon2(iconOf(a)), nameOf(a)), names.map((b, k) => {
+            const n = grid[r][k];
+            return r === k ? el4("i", { class: "self", title: `${n} inside ${nameOf(a)}` }, n ? String(n) : "") : n ? el4("button", { type: "button", class: "cell", style: `--v:${(0.16 + 0.84 * n / max).toFixed(2)}`, "aria-pressed": String(r === i && k === j), "aria-label": `${nameOf(a)} imports from ${nameOf(b)} in ${plural7(n, "place")}`, title: `${nameOf(a)} imports from ${nameOf(b)}`, onclick: () => {
+              amend({ cell: [r, k] });
+              redraw();
+            } }, String(n)) : el4("i", {});
+          })])
+        ),
+        el4(
+          "section",
+          { class: "detail" },
+          el4("h3", {}, `${nameOf(names[i])} imports from ${nameOf(names[j])}`),
+          el4("p", {}, `${plural7(lines2.length, "line")}. ${grid[j][i] ? `It also goes the other way, in ${plural7(grid[j][i], "place")}.` : "It does not go the other way."}`),
+          listing("cell", lines2, 12, (l) => el4("li", {}, el4("button", { type: "button", class: "rowlink stack", title: `${l.file}, line ${l.line}`, onclick: () => openFile(l.file, l.line) }, mono(`${tail(l.file)}:${l.line}`), mono(l.text, "quote"))), "line"),
+          wrong.length || pairs ? el4("div", { class: "worth" }, el4("h3", {}, "Worth a look"), wrong.length ? el4("p", {}, `${nameOf(wrong[0][0])} is the base, yet it imports from ${wrong.slice(0, 3).map(([, b, n]) => `${nameOf(b)} (${n})`).join(", ")}${wrong.length > 3 ? ` and ${wrong.length - 3} more` : ""}.`) : null, pairs ? el4("p", {}, `${plural7(pairs, "pair")} of parts import${pairs === 1 ? "s" : ""} from each other.`) : null) : null
+        )
+      ),
+      source(`${num(total)} imports between these parts, ${num(inside2)} inside them (the striped squares)${all - total - inside2 ? `, and ${num(all - total - inside2)} in scripts and experiments` : ""}: ${num(all)} in all. Calls made while running, such as one program calling another, are not counted.`)
+    ];
+  }
+  function flowsView() {
+    const all = flowsOf(), flow = all.find((f) => f.title === state.sheet) ?? all[0], who = [...new Set(flow.steps.flatMap((s) => [s.from, s.to]))], col = (name) => who.indexOf(name) + 1;
+    const call = ([name, said, file, line], press) => {
+      const route = T().routes.find((r) => r.name === name);
+      return el4("button", { type: "button", class: "textlink code", title: `${file}, line ${line}`, onclick: () => openFile(file, line) }, route && route.file === file && press ? `${route.method} \u2026/${route.path.split("/").at(-1)}` : name, said ? el4("small", {}, ` ${said}`) : null);
+    };
+    return [
+      chooser("Recorded runs", all.map((f) => [f.title, f.title]), flow.title, (title) => go({ layer: "flows", sheet: title })),
+      el4("div", { class: "flow", style: `--n:${who.length}` }, el4("div", { class: "who" }, who.map((name) => name === "You" ? el4("span", {}, icon2("users"), "You") : el4("button", { type: "button", "data-z": zoneOf(name), onclick: () => pick2(name) }, icon2(iconOf(name)), nameOf(name)))), el4("ol", {}, flow.steps.map((s, n) => {
+        const a = col(s.from), b = col(s.to), all2 = state.shown.includes(`step${n}`), show = all2 ? s.calls : s.calls.slice(0, 2);
+        return el4("li", { style: `grid-row:${n + 1};grid-column:${Math.min(a, b)} / ${Math.max(a, b)}`, class: a < b ? "go" : "back-to" }, el4("div", {}, el4("b", {}, String(n + 1)), show.map((c3) => call(c3, s.from === "You")), s.calls.length > 2 && !all2 ? link(`${s.calls.length - 2} more`, () => reveal(`step${n}`)) : null));
+      }))),
+      el4("p", { class: "ending" }, flow.end),
+      source("Recorded from a real run of the project's own test ", mono(base(flow.test).split("::")[0]), ". Each arrow is one or more calls that really happened, in this order. Clock, settings and storage housekeeping calls are left out. The title and the last sentence come with the recorded run.")
+    ];
+  }
+  function tableGroups() {
+    const groups = /* @__PURE__ */ new Map();
+    for (const x of thingsOf()) groups.set(x.name, T().tables.filter((t) => x.tables.includes(t.name)));
+    return [...groups];
+  }
+  function apiView() {
+    const all = T().routes, find = state.find.toLowerCase(), hit = all.filter((r) => !find || `${r.method} ${r.path} ${r.name} ${r.file}`.toLowerCase().includes(find)), most = state.shown.includes("api") || find ? 250 : 60;
+    const input = el4("input", { type: "search", id: "find", placeholder: "Find an endpoint, such as roadmap or POST", "aria-label": "Find an endpoint", value: state.find, oninput: (event) => {
+      amend({ find: event.target.value });
+      const spot = event.target.selectionStart;
+      $("whole").replaceChildren(...view().flat());
+      $("find").focus();
+      $("find").setSelectionRange(spot, spot);
+    } });
+    return [
+      el4("div", { class: "finder" }, input, el4("p", {}, find ? `${plural7(hit.length, "endpoint")} of ${num(all.length)}, by path, handler or file` : `${plural7(all.length, "endpoint")} in ${plural7(new Set(all.map((r) => r.file)).size, "file")}`)),
+      sheet(["Method", "Path", "Handler", "Where"], hit.slice(0, most).map((r) => el4("tr", {}, el4("td", {}, el4("b", { class: `verb ${r.method.toLowerCase()}` }, r.method)), el4("td", {}, mono(r.path)), el4("td", {}, mono(r.name), r.says ? el4("small", { class: "under-name" }, r.says) : null), el4("td", {}, at(r.file, r.line)))), "wide"),
+      hit.length > most ? most === 60 ? link(`Show ${hit.length > 250 ? "the first 250" : `all ${hit.length}`}`, () => reveal("api")) : el4("p", { class: "source" }, "Showing the first 250. Type to narrow it down.") : null,
+      source("Read from the code that declares each one. A server can add its own prefix in front.")
+    ];
+  }
+  const libsView = () => [sheet(["Library", "Version asked for", "Used for", "Used by", "Declared in"], T().libs.map((l) => el4("tr", {}, el4("td", {}, mono(l.name)), el4("td", {}, l.want === "*" ? "any" : l.want), el4("td", {}, l.kind === "runs" ? "running it" : l.kind), el4("td", {}, l.parts.length ? el4("div", { class: "chips" }, l.parts.slice(0, 3).map(partChip), l.parts.length > 3 ? el4("span", {}, `and ${l.parts.length - 3} more`) : null) : el4("span", { class: "dim" }, l.kind === "development" ? "tools" : "not imported directly")), el4("td", {}, mono(l.file))))), source("Versions are what the project asks for, not what is installed.")];
+  const docsView = () => [sheet(["Kind", "Document", "Last changed", "Code changes since"], T().docs.map((d) => el4("tr", {}, el4("td", {}, d.kind), el4("td", {}, mono(d.path)), el4("td", {}, d.at != null ? date(d.at * 1e3) : "not checked"), el4("td", {}, d.since > 20 ? el4("b", { class: "stale" }, `${d.since}, may be out of date`) : d.since ? String(d.since) : "none, up to date")))), source("Documents already in the project. In 0.9 bots draft the missing ones and you approve them." + (() => {
+    const b = T().docs_bounds;
+    return b && b.looked_up < b.total ? ` Last changed was asked of git for ${num(b.looked_up)} of ${num(b.total)} documents; the rest show only their changes in the recent window.` : "";
+  })())];
+  window.codeArrived = async (id, packed) => {
+    const bytes = Uint8Array.from(atob(packed), (c3) => c3.charCodeAt(0));
+    DATA.code[id] = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+    if (state.tech && P().id === id && reading()) {
+      redraw();
+      aim();
+    }
+  };
+  function codeOf() {
+    const id = P().id;
+    DATA.code ??= {};
+    if (!(id in DATA.code)) {
+      DATA.code[id] = null;
+      Promise.resolve().then(() => HOST.loadCode(id)).then((got) => {
+        DATA.code[id] = got ?? "missing";
+        if (reading()) redraw();
+      }, () => {
+        DATA.code[id] = "missing";
+        if (reading()) redraw();
+      });
+    }
+    return DATA.code[id] && DATA.code[id] !== "missing" ? DATA.code[id] : null;
+  }
+  const waiting = () => el4("p", { class: "wait", role: "status" }, DATA.code[P().id] === "missing" ? "The code for this project could not be read." : "Reading the code\u2026");
+  const codeWindow = () => {
+    const b = codeOf() && codeOf().bounds || {};
+    const mb = b.limit_bytes ? Math.round(b.limit_bytes / 1048576) : null;
+    return mb ? `the reading window holds the first ${mb} MB of the project's text${b.left_out ? `, so ${num(b.left_out)} files are outside it` : ""}` : "the project is larger than the reading window";
+  };
+  const words2 = (list) => `\\b(${list.split(" ").join("|")})\\b`, NUMBER = "\\b(\\d[\\w.]*)\\b", CALL = "\\b([A-Za-z_]\\w*)(?=\\()", QUOTED = `"(?:\\\\.|[^"\\\\\\n])*"?|'(?:\\\\.|[^'\\\\\\n])*'?`;
+  const SCAN = {
+    py: new RegExp(`("""[\\s\\S]*?(?:"""|$)|'''[\\s\\S]*?(?:'''|$)|${QUOTED})|(#.*)|${words2("and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield None True False")}|${NUMBER}|${CALL}`, "g"),
+    js: new RegExp(`(\`(?:\\\\[\\s\\S]|[^\`\\\\])*(?:\`|$)|${QUOTED})|(\\/\\*[\\s\\S]*?(?:\\*\\/|$)|\\/\\/.*)|${words2("async await break case catch class const continue default delete do else export extends finally for from function if import in instanceof let new of return static super switch this throw try typeof var void while yield null true false undefined interface type enum implements readonly")}|${NUMBER}|${CALL}`, "g"),
+    rs: new RegExp(`("(?:\\\\[\\s\\S]|[^"\\\\])*(?:"|$)|'(?:\\\\.[^']*|[^'\\\\])')|(\\/\\/.*|\\/\\*[\\s\\S]*?(?:\\*\\/|$))|${words2("as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while")}|${NUMBER}|${CALL}`, "g"),
+    sh: new RegExp(`(${QUOTED})|((?:^|(?<=\\s))#.*)|((?!))|${NUMBER}|((?!))`, "gm"),
+    css: new RegExp(`(${QUOTED})|(\\/\\*[\\s\\S]*?(?:\\*\\/|$))|((?!))|${NUMBER}|((?!))`, "g")
+  };
+  const KIND = { py: "py", rs: "rs", js: "js", mjs: "js", cjs: "js", jsx: "js", ts: "js", tsx: "js", json: "js", css: "css", toml: "sh", yml: "sh", yaml: "sh", sh: "sh", cfg: "sh", ini: "sh" };
+  function paint(text2, path, start = "") {
+    const scan = SCAN[KIND[path.split(".").at(-1)]], pieces = [];
+    let at3 = 0;
+    if (!scan) return text2.split("\n").map((line) => [["", line]]);
+    if (start) {
+      const end = start === "/*" ? "*/" : start, i = text2.indexOf(end);
+      at3 = i < 0 ? text2.length : i + end.length;
+      pieces.push([start === "/*" ? "c" : "s", text2.slice(0, at3)]);
+    }
+    scan.lastIndex = at3;
+    for (let m; m = scan.exec(text2); ) {
+      if (m.index > at3) pieces.push(["", text2.slice(at3, m.index)]);
+      pieces.push([m[1] !== void 0 ? "s" : m[2] !== void 0 ? "c" : m[3] !== void 0 ? "k" : m[4] !== void 0 ? "n" : "f", m[0]]);
+      at3 = m.index + m[0].length;
+    }
+    pieces.push(["", text2.slice(at3)]);
+    const lines2 = [[]];
+    for (const [kind, bit] of pieces) bit.split("\n").forEach((row, i) => {
+      if (i) lines2.push([]);
+      if (row) lines2.at(-1).push([kind, row]);
+    });
+    return lines2;
+  }
+  const esc = (text2) => text2.replace(/[&<>]/g, (c3) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c3]);
+  function ink(pieces, hit) {
+    let at3 = 0, out = "";
+    const put = (kind, text2, on) => {
+      if (text2) {
+        const body = kind ? `<span class="${kind}">${esc(text2)}</span>` : esc(text2);
+        out += on ? `<mark>${body}</mark>` : body;
+      }
+    };
+    for (const [kind, text2] of pieces) {
+      if (!hit) put(kind, text2);
+      else {
+        const a = Math.min(text2.length, Math.max(0, hit[0] - at3)), b = Math.min(text2.length, Math.max(a, hit[1] - at3));
+        put(kind, text2.slice(0, a));
+        put(kind, text2.slice(a, b), true);
+        put(kind, text2.slice(b));
+      }
+      at3 += text2.length;
+    }
+    return out;
+  }
+  function differ(a, b) {
+    const pad = a.length - a.trimStart().length;
+    let i = 0, j = 0;
+    while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    while (j < Math.min(a.length, b.length) - i && a.at(-1 - j) === b.at(-1 - j)) j++;
+    if (i + j - pad < 0.35 * (Math.max(a.length, b.length) - pad)) return [null, null];
+    while (i && /\w/.test(a[i - 1])) i--;
+    while (j && /\w/.test(a[a.length - j])) j--;
+    return [[i, a.length - j], [i, b.length - j]];
+  }
+  const canSplit = () => innerWidth >= 1180, roomy = () => innerWidth >= 1640, isSplit = () => canSplit() && (state.split ?? roomy()), dent = (text2) => {
+    const m = /^[ \t]*/.exec(text2)[0];
+    return m.replaceAll("	", "    ").length;
+  };
+  function diffView(file) {
+    if (file.skip) return el4("p", { class: "note" }, { built: "A generated file, so its changes are left out.", binary: "A picture or other file with no text to compare.", data: `A data file, too long to read here: ${num(file.add)} lines added, ${num(file.del)} removed.` }[file.skip]);
+    if (!file.hunks?.length) return el4("p", { class: "note" }, file.was ? "Moved, with nothing changed inside." : "No lines changed.");
+    const split = isSplit() && !file.how && file.add && file.del, blank3 = '<i class="n"></i><code class="t none"></code>', side = (n, kind, html2, text2) => `<i class="n" data-n="${n}"></i><code class="t ${kind}" style="--i:${dent(text2)}">${html2 || " "}</code>`;
+    let html = split ? '<div class="r names"><b>Before</b><b>After</b></div>' : "", last = 1;
+    for (const [oldAt, newAt, where, start, text2] of file.hunks) {
+      const raw = text2.split("\n"), olds = raw.filter((l) => l[0] !== "+").map((l) => l.slice(1)), news = raw.filter((l) => l[0] !== "-").map((l) => l.slice(1)), A = paint(olds.join("\n"), file.path, start), B = paint(news.join("\n"), file.path, start);
+      let i = 0, j = 0;
+      if (newAt > last || where) html += `<div class="gap"><span>${newAt > last ? `${plural7(newAt - last, "line")} not changed` : ""}</span>${where ? `<span>in <code>${esc(/(?:def|class|fn|function\*?|const|struct|enum|trait|impl|interface|type)\s+([\w$]+)/.exec(where)?.[1] ?? where.replace(/^#+\s*/, "").slice(0, 70))}</code></span>` : ""}</div>`;
+      for (let k = 0; k < raw.length; ) {
+        if (raw[k][0] !== "-" && raw[k][0] !== "+") {
+          const line = ink(B[j]);
+          html += split ? `<div class="r">${side(oldAt + i, "", line, news[j])}${side(newAt + j, "", line, news[j])}</div>` : `<div class="r"><i class="n" data-n="${oldAt + i}"></i>${side(newAt + j, "", line, news[j])}</div>`;
+          i++;
+          j++;
+          k++;
+          continue;
+        }
+        const gone = [], come = [];
+        while (raw[k]?.[0] === "-") {
+          gone.push(i++);
+          k++;
+        }
+        while (raw[k]?.[0] === "+") {
+          come.push(j++);
+          k++;
+        }
+        let hits = gone.map((g, n) => gone.length === come.length ? differ(olds[g], news[come[n]]) : [null, null]);
+        if (hits.some(([from]) => !from)) hits = gone.map(() => [null, null]);
+        const before = (n) => side(oldAt + gone[n], "del", ink(A[gone[n]], hits[n][0]), olds[gone[n]]), after = (n) => side(newAt + come[n], "add", ink(B[come[n]], hits[n]?.[1]), news[come[n]]);
+        if (split) for (let n = 0; n < Math.max(gone.length, come.length); n++) html += `<div class="r">${n < gone.length ? before(n) : blank3}${n < come.length ? after(n) : blank3}</div>`;
+        else html += gone.map((_, n) => `<div class="r"><i class="n" data-n="${oldAt + gone[n]}"></i>${side("", "del", ink(A[gone[n]], hits[n][0]), olds[gone[n]])}</div>`).join("") + come.map((_, n) => `<div class="r"><i class="n"></i>${after(n)}</div>`).join("");
+      }
+      last = newAt + news.length;
+    }
+    const node2 = el4("div", { class: `diff ${split ? "split" : "one"}` });
+    node2.replaceChildren(...[...new DOMParser().parseFromString(html, "text/html").body.childNodes].map((child) => document.importNode(child, true)));
+    return [node2, file.cut ? el4("p", { class: "note" }, `${num(file.cut)} more changed lines are not shown here.`) : null];
+  }
+  const reading = () => state.tech && Boolean(state.part || state.file || state.change || state.table);
+  const plusMinus = (add, del) => el4("span", { class: "pm" }, el4("b", { class: "plus", title: `${add} lines added` }, `+${num(add)}`), el4("b", { class: "minus", title: `${del} lines removed` }, `\u2212${num(del)}`));
+  const stamp2 = (change3) => `${day3(change3.ts * 1e3)} ${clock2(change3.ts * 1e3)}`, changeById = (id) => P().changes.find((change3) => change3.id === id), filesIn = (id) => codeOf()?.changes[id]?.files;
+  const chatLink = (change3) => change3.chat ? link("Open chat", () => openChat2({ id: change3.from, profile: change3.chat_profile, title: change3.chat })) : el4("span", { class: "dim" }, "not linked to a chat");
+  function filesInOrder(id) {
+    const order = [...mapOrder(), ...P().parts.map((part) => part.name), "~Tests", "~Documents", "~Other files"], rank = (f) => order.indexOf(partOfFile(f.path)), seen = /* @__PURE__ */ new Map();
+    return [...filesIn(id) ?? []].sort((a, b) => rank(a) - rank(b) || a.path.localeCompare(b.path)).map((f) => {
+      const key2 = f.hunks?.length ? `${base(f.path)} ${JSON.stringify(f.hunks)}` : null, twin = key2 && seen.get(key2);
+      if (key2 && !twin) seen.set(key2, f.path);
+      return twin ? { ...f, twin } : f;
+    });
+  }
+  const partOfFile = (path) => T().files[path]?.part ?? (/(^|\/)(tests?|__tests__|e2e)\/|\.test\.|_test\.|(^|\/)test_|conftest/.test(path) ? "~Tests" : /\.(md|txt|rst|png|jpe?g|svg|gif|webp)$/i.test(path) ? "~Documents" : "~Other files");
+  const lead = (ico, zone, title, ...rest) => el4("header", { class: "lead", "data-z": zone }, el4("div", { class: "top" }, icon2(ico), el4("h2", { tabindex: "-1" }, title)), ...rest);
+  const wordFor = () => state.days === 1 ? "today" : `in ${state.days} days`;
+  function changeRow(change3) {
+    const files = filesIn(change3.id), mine = files?.filter((f) => partOfFile(f.path) === state.part) ?? [], names = [...new Set(mine.map((f) => base(f.path)))];
+    return el4("li", {}, el4("button", { type: "button", class: "rowlink change", title: files ? `The whole change touches ${plural7(files.length, "file")}` : null, onclick: () => go({ change: change3.id }) }, el4("span", { class: "when" }, stamp2(change3)), el4("span", { class: "what" }, el4("strong", {}, cap(change3.what)), names.length ? el4("small", {}, mono(names.slice(0, 3).join(", ")), names.length > 3 ? ` and ${names.length - 3} more` : "") : null), mine.length ? plusMinus(sum(mine, (f) => f.add), sum(mine, (f) => f.del)) : el4("span", {})));
+  }
+  const stepper = (n, total, word, act) => total > 1 || n < 0 && total ? el4("div", { class: "stepper", role: "group", "aria-label": `Move through the ${word}s` }, el4("button", { type: "button", disabled: n <= 0, "aria-label": `Previous ${word}`, title: `Previous ${word}`, onclick: () => act(n - 1) }, icon2("arrow-up")), el4("span", {}, n < 0 ? plural7(total, `changed ${word}`) : `${cap(word)} ${n + 1} of ${total}`), el4("button", { type: "button", disabled: n >= total - 1, "aria-label": `Next ${word}`, title: `Next ${word}`, onclick: () => act(n + 1) }, icon2("arrow-down"))) : null;
+  const quiet2 = () => el4("p", { class: "note" }, `Nothing changed here ${span()}. `, state.days < 30 ? link("Look at the last 30 days", () => setDays(30)) : null);
+  function siblings() {
+    const item = (on, act, label, note, more = {}) => el4("li", {}, el4("button", { type: "button", "aria-current": on ? "true" : null, onclick: act, ...more }, el4("span", {}, label), note ? el4("small", { class: typeof note === "number" ? "fresh" : null, title: typeof note === "number" ? `${plural7(note, "commit")} ${span()}` : null }, String(note)) : null)), group = (title, items) => el4("li", {}, title ? el4("p", {}, title) : null, el4("ul", {}, items)), list = (label, title, ...kids) => el4("nav", { class: "sibs", "aria-label": label }, el4("h3", {}, title), ...kids);
+    const dots = (some) => some ? el4("p", { class: "dots" }, el4("i", { class: "fresh" }), `commits ${span()}`) : null;
+    if (state.change) {
+      const files = filesInOrder(state.change), all = files.map((f) => f.path), by = /* @__PURE__ */ new Map();
+      for (const f of files) {
+        const part = partOfFile(f.path);
+        if (!by.has(part)) by.set(part, []);
+        by.get(part).push(f);
+      }
+      return list("Files in this change", "This change", el4("ul", {}, group(null, [item(false, () => {
+        pinned = null;
+        scrollTo(0, Math.round($("stage").getBoundingClientRect().top + scrollY));
+      }, "Message and notes", null, { "data-to": "" })]), [...by].map(([part, some]) => group(nameOf(part), some.map((f) => item(false, () => {
+        pinned = f.path;
+        amend({ spot: f.path, shown: [...state.shown, f.path] });
+        redraw();
+        $("page").querySelector(`[data-file="${CSS.escape(f.path)}"]`)?.scrollIntoView({ block: "start" });
+      }, mono(shortest(f.path, all)), f.twin ? "copy" : `+${f.add} \u2212${f.del}`, { title: f.path, "data-to": f.path }))))));
+    }
+    if (state.table) return list("Tables", plural7(T().tables.length, "table"), el4("ul", {}, tableGroups().map(([part, some]) => group(nameOf(part), [...some].sort((a, b) => a.name.localeCompare(b.name)).map((t) => item(t.name === state.table, () => go({ table: t.name }), mono(t.name)))))));
+    if (state.file) {
+      const files = filesOf(state.part).sort((a, b) => folderOf(a.path).localeCompare(folderOf(b.path)) || a.path.localeCompare(b.path)), root2 = rootOf(files.map((f) => f.path)), by = {};
+      for (const f of files) (by[under(folderOf(f.path), root2)] ??= []).push(f);
+      return list(`Files in ${nameOf(state.part)}`, "Files in this part", el4("ul", {}, Object.entries(by).map(([folder, some]) => group(folder ? mono(`${folder}/`) : null, some.map((f) => item(f.path === state.file, () => openFile(f.path, null, state.tab), mono(base(f.path)), fileChanges(f.path).length || null, { title: f.path }))))), dots(files.some((f) => fileChanges(f.path).length)));
+    }
+    const row = (name) => item(name === state.part, () => pick2(name), [icon2(iconOf(name)), nameOf(name)], changesIn(name).length || null, { "data-z": zoneOf(name) }), rest = P().parts.filter((part) => !part.main && filesOf(part.name).length).map((part) => part.name);
+    return list("Parts", "Parts", el4("ul", {}, P().zones.map((zone) => group(zone.name, zone.parts.map(row))), group("The base", P().base.parts.map(row)), rest.length ? group("Not on the map", rest.map(row)) : null), dots(changesIn(null).length));
+  }
+  function partPage() {
+    const name = state.part, list = filesOf(name).sort((a, b) => fileChanges(b.path).length - fileChanges(a.path).length || (a.built ? 1 : 0) - (b.built ? 1 : 0) || b.lines - a.lines), root2 = rootOf(list.map((f) => f.path)), where = folders(name).map((folder) => under(folder, root2)).filter(Boolean), mine = changesIn(name);
+    const around = partHood(name);
+    return [
+      lead(iconOf(name), zoneOf(name), nameOf(name), el4("p", {}, whatOf(name)), el4("p", { class: "facts-row" }, el4("span", {}, `${plural7(list.length, "file")}, ${num(linesOf(name))} lines`), mono(`${root2 || where[0] || "."}/`), where.length > 1 || root2 && where.length ? el4("span", {}, `Folders: ${where.slice(0, 5).join(", ")}${where.length > 5 ? ` and ${where.length - 5} more` : ""}`) : null, link("Rename", () => rename(name)))),
+      around ? el4("section", { class: "wide d-drawn" }, el4("h3", {}, "What uses it, and what it uses"), canvas(around, { legend: [], note: () => `Left uses right. ${around.two.length ? `${around.two.map(nameOf).join(", ").replace(/, ([^,]*)$/, " and $1")} ${around.two.length === 1 ? "goes" : "go"} both ways; the stronger way is drawn. ` : ""}${around.more.some(Boolean) ? `${sum(around.more, (n) => n)} weaker links are not drawn. ` : ""}Click a line to see the code.` })) : null,
+      el4("section", { class: "wide" }, el4("div", { class: "over" }, el4("h3", {}, "What changed"), range()), mine.length ? listing("changes", mine, 6, changeRow, "commit") : quiet2()),
+      el4("section", { class: "wide" }, el4("h3", {}, "Files"), listing("files", list, 12, (f) => {
+        const n = fileChanges(f.path).length;
+        return el4("li", {}, el4("button", { type: "button", class: "rowlink file", title: f.path, onclick: () => openFile(f.path) }, mono(under(f.path, root2)), el4("span", { class: "dim" }, n ? el4("b", {}, plural7(n, "commit")) : null, f.built ? "generated" : `${num(f.lines)} lines`)));
+      }, "file"))
+    ];
+  }
+  function filePage() {
+    const path = state.file, f = T().files[path], changes = fileChanges(path), users2 = Object.entries(T().files).flatMap(([other, x]) => x.uses.filter(([u]) => u === path).map(([, line, text2]) => [other, line, text2])), tab = f.built ? "links" : tabNow();
+    const pageTab = (key2, name, n) => el4("button", { type: "button", "aria-pressed": String(tab === key2), onclick: () => {
+      if (tab !== key2) go({ file: path, part: f.part, tab: key2 });
+    } }, name, n ? el4("small", {}, n) : null);
+    return [
+      lead("file-text", zoneOf(f.part), [el4("span", { class: "folder" }, mono(`${folderOf(path)}/`)), mono(base(path))], el4("p", { class: "facts-row" }, f.says ? el4("span", { class: "says" }, f.says) : null, el4("span", {}, f.built ? "Generated from other files, so its code is left out" : `${num(f.lines)} lines`), link("Copy path", () => {
+        const said = (ok) => toast(ok ? "Path copied." : "This window cannot copy to the clipboard.");
+        if (!HOST.copyText) return said(false);
+        Promise.resolve().then(() => HOST.copyText(path)).then(said, () => said(false));
+      }))),
+      el4("div", { class: "tab-row" }, el4("div", { class: "page-tabs", role: "group", "aria-label": "About this file" }, f.built ? null : pageTab("changes", "What changed", String(changes.length)), f.built ? null : pageTab("code", "Code"), pageTab("links", "Links", String(users2.length + f.uses.length))), tab === "links" ? null : range()),
+      tab === "changes" ? changesTab(path, changes) : tab === "code" ? codeTab(path) : linksTab(path, f, users2)
+    ];
+  }
+  const tabNow = () => state.tab ?? (state.line ? "code" : fileChanges(state.file).length ? "changes" : "code");
+  const splitChoice = () => canSplit() ? el4("div", { class: "seg", role: "group", "aria-label": "Show before and after" }, [[true, "Side by side"], [false, "Together"]].map(([on, text2]) => el4("button", { type: "button", "aria-pressed": String(isSplit() === on), onclick: () => {
+    state.split = on;
+    redraw();
+  } }, text2))) : null;
+  function changesTab(path, changes) {
+    if (!changes.length) return quiet2();
+    if (!codeOf()) return waiting();
+    if (typeof codeOf().files?.[path] !== "string") return el4("p", { class: "note" }, `The change text for this file was not loaded: ${codeWindow()}.`);
+    const n = Math.max(0, changes.findIndex((change4) => change4.id === state.spot)), change3 = changes[n], file = filesIn(change3.id)?.find((x) => x.path === path), others = (filesIn(change3.id)?.length ?? 1) - 1;
+    return el4(
+      "section",
+      { class: "delta filed", "data-change": change3.id },
+      el4("header", {}, el4("div", { class: "says" }, el4("h3", {}, cap(change3.what)), stepper(n, changes.length, "change", (to) => {
+        amend({ spot: changes[to].id });
+        redraw();
+      })), el4("div", { class: "facts-row" }, el4("span", {}, stamp2(change3)), change3.who ? el4("span", {}, change3.who) : null, file ? plusMinus(file.add, file.del) : null, link(others ? `Whole change, ${plural7(others, "other file")}` : "Whole change", () => go({ change: change3.id, spot: path })), chatLink(change3), file?.add && file.del ? splitChoice() : null)),
+      file ? diffView(file) : el4("p", { class: "note" }, "This file was moved or merged here.")
+    );
+  }
+  const OUTLINE = { py: /^( {4})?(?:async )?(?:def|class) (\w+)/, js: /^( {2})?(?:export )?(?:default )?(?:async )?(?:function\*? |class |const (?=\w+ = (?:async )?(?:\(|\w+ =>|function)))(\w+)/, rs: /^( {4})?(?:pub(?:\([^)]*\))? )?(?:async )?(?:unsafe )?(?:fn|struct|enum|trait|impl(?:<[^>]*>)?) (\w+)/ };
+  function codeTab(path) {
+    const code = codeOf();
+    if (!code) return waiting();
+    const text2 = code.files[path];
+    if (typeof text2 !== "string") return el4("p", { class: "note" }, `The code for this file was not loaded: ${codeWindow()}.`);
+    const rows = text2.split("\n"), painted = paint(text2, path), uses = new Map(T().files[path].uses.map(([to, line]) => [line, to])), mark2 = /* @__PURE__ */ new Map(), first = /* @__PURE__ */ new Map();
+    let html = "";
+    for (const [a, b, id] of code.lately[path] ?? []) {
+      const change3 = changeById(id);
+      if (change3 && inRange(change3)) {
+        first.set(a, change3);
+        for (let n = a; n <= b; n++) mark2.set(n, id);
+      }
+    }
+    for (let from = 0; from < rows.length; from += 150) {
+      html += `<div class="chunk" style="contain-intrinsic-size:auto ${Math.min(150, rows.length - from) * 21}px">`;
+      for (let n = from + 1; n <= Math.min(rows.length, from + 150); n++) {
+        const change3 = first.get(n), to = uses.get(n);
+        html += `<div class="l${mark2.has(n) ? " now" : ""}${state.line === n ? " aim" : ""}" id="L${n}"><i class="n" data-n="${n}"></i><code class="t" style="--i:${dent(rows[n - 1])}">${ink(painted[n - 1]) || " "}</code>${to ? `<button type="button" class="by" data-to="${to}" title="Open ${to}">${esc(tail(to))}</button>` : ""}${change3 ? `<button type="button" class="by" data-c="${change3.id}" title="${esc(cap(change3.what)).replaceAll('"', "&quot;")}">${stamp2(change3)}</button>` : ""}</div>`;
+      }
+      html += "</div>";
+    }
+    const node2 = el4("div", { class: "source-code", onclick: (event) => {
+      const hit = event.target.closest(".by");
+      if (hit) hit.dataset.c ? go({ change: hit.dataset.c, spot: path }) : openFile(hit.dataset.to);
+    } });
+    node2.replaceChildren(...[...new DOMParser().parseFromString(html, "text/html").body.childNodes].map((child) => document.importNode(child, true)));
+    const outline = rows.flatMap((row, n) => {
+      const m = OUTLINE[KIND[path.split(".").at(-1)]]?.exec(row);
+      return m ? [[n + 1, `${m[1] ? "    " : ""}${m[2]}`]] : [];
+    });
+    const spots2 = [...first].sort((a, b) => a[0] - b[0]), option = (n, name) => el4("option", { value: n, selected: n === state.line }, name);
+    const jump = (n) => {
+      amend({ line: n });
+      redraw();
+      aim();
+    };
+    return el4("div", { class: "sourced" }, el4("div", { class: "bar-top" }, el4("p", {}, mark2.size ? [el4("i", { class: "swatch" }), `${plural7(mark2.size, "line")} changed ${span()}`] : `No line changed ${span()}`), stepper(spots2.findIndex(([n]) => n === state.line), spots2.length, "place", (to) => jump(spots2[to][0])), outline.length > 1 ? el4("select", { "aria-label": "Jump to a line", onchange: (event) => {
+      if (event.target.value) jump(Number(event.target.value));
+    } }, el4("option", { value: "" }, "Jump to a function"), outline.map(([n, name]) => option(n, name))) : null), node2);
+  }
+  function linksTab(path, f, users2) {
+    const row = (other, where, line, text2) => el4("li", {}, el4("div", { class: "tie" }, el4("button", { type: "button", class: "textlink code", title: other, onclick: () => openFile(other, where === path ? null : line) }, tail(other)), partChip(T().files[other].part)), el4("button", { type: "button", class: "rowlink stack", title: `${where}, line ${line}`, onclick: () => openFile(where, line) }, mono(`${base(where)}:${line}`), mono(text2, "quote")));
+    return el4(
+      "div",
+      { class: "two even" },
+      el4("section", {}, el4("h3", {}, "Imported by", el4("small", {}, plural7(users2.length, "file"))), users2.length ? listing("users", users2, 12, ([other, line, text2]) => row(other, other, line, text2), "file", "tie-list") : el4("p", { class: "note" }, "No other file imports it. It may be started directly, or loaded while running.")),
+      el4("section", {}, el4("h3", {}, "Imports", el4("small", {}, plural7(f.uses.length, "file"))), f.uses.length ? listing("uses", f.uses, 12, ([other, line, text2]) => row(other, path, line, text2), "file", "tie-list") : el4("p", { class: "note" }, "It imports no other file of this project."))
+    );
+  }
+  function changePage() {
+    const change3 = changeById(state.change), info = codeOf()?.changes[change3.id], group = works(null).find((g) => g.list.includes(change3));
+    let room = 450;
+    const files = filesInOrder(change3.id), first = files.some((f) => f.path === state.spot) ? state.spot : null;
+    return [
+      lead(
+        "git-commit-horizontal",
+        0,
+        cap(change3.what),
+        el4("p", { class: "facts-row" }, el4("span", {}, stamp2(change3)), change3.who ? el4("span", {}, `${change3.who}${change3.model ? `, ${change3.model}` : ""}`) : null, mono(change3.id), info ? [el4("span", {}, plural7(files.length, "file")), plusMinus(sum(files, (f) => f.add), sum(files, (f) => f.del))] : null, chatLink(change3)),
+        group?.known ? el4("p", { class: "part-of" }, el4("b", {}, "Part of: "), saysOf(group)) : null,
+        info?.why ? el4("div", { class: "why" }, el4("h3", {}, "Notes left with the change"), el4("p", {}, state.shown.includes("why") || info.why.length < 560 ? info.why : `${info.why.slice(0, 480).replace(/\s+\S*$/, "")}\u2026`), info.why.length >= 560 && !state.shown.includes("why") ? link("Read all of it", () => reveal("why")) : null) : null
+      ),
+      info ? [el4("div", { class: "over" }, el4("h3", {}, "Before and after"), splitChoice()), files.map((file) => {
+        const size = file.skip ? 0 : file.add + file.del, open = state.shown.includes(file.path) || file.path === first || !file.twin && size <= room;
+        if (open) room -= size;
+        return el4(
+          "section",
+          { class: "delta filed", "data-file": file.path },
+          el4("header", {}, el4("h4", {}, mono(file.path)), file.how ? el4("span", { class: "tag" }, { new: "new file", deleted: "deleted" }[file.how]) : file.was ? el4("span", { class: "tag" }, `moved from ${file.was}`) : null, plusMinus(file.add, file.del), T().files[file.path] ? link("Open file", () => openFile(file.path, null, "code")) : null),
+          open ? diffView(file) : el4("p", { class: "note" }, file.twin ? ["The same change as in ", mono(shortest(file.twin, files.map((f) => f.path))), ". "] : null, link(`Show before and after, ${plural7(size, "line")}`, () => reveal(file.path)))
+        );
+      })] : waiting()
+    ];
+  }
+  function tablePage() {
+    const t = T().tables.find((x) => x.name === state.table);
+    const primary = t.columns.filter((c3) => c3.key).map((c3) => c3.name), many = t.links.filter((k) => k.from.length > 1), inMany = new Set(many.flatMap((k) => k.from)), fact = (name, ...rest) => el4("p", { class: "spots" }, el4("b", {}, name), ...rest);
+    const rule = (c3) => [c3.key ? primary.length > 1 ? "part of the primary key" : "primary key" : null, c3.to && !inMany.has(c3.name) ? `foreign key to ${c3.to}` : null, c3.must ? "NOT NULL" : null, c3.default !== void 0 ? `default ${c3.default}` : null].filter(Boolean).join(", ") || "NULL allowed";
+    const around = tableHood(t.name), verbs = ["select", "join", "insert", "update", "delete", "replace"].map((verb) => [verb, t.lines.filter((l) => l[3] === verb).length]).filter(([, n]) => n);
+    return [
+      lead("table", 0, mono(t.name), el4("p", { class: "facts-row" }, el4("span", {}, plural7(t.columns.length, "column")), el4("span", {}, "made in ", at(t.file, t.line)), t.writes.length ? [el4("span", {}, "written by"), t.writes.map(partChip)] : null, t.reads.length ? [el4("span", {}, "read by"), t.reads.map(partChip)] : null)),
+      around ? el4("section", { class: "wide d-drawn" }, el4("h3", {}, "What it is joined to"), canvas(around, { legend: ["one", "maybe", "many", ...around.edges.some((e) => e.how !== "declared") ? ["guess"] : []], note: around.more.some(Boolean) ? () => `${sum(around.more, (n) => n)} more are not drawn here. The logical model has all of them.` : null })) : null,
+      el4(
+        "section",
+        { class: "wide" },
+        el4("h3", {}, "Columns"),
+        sheet(["Column", "Type", "Rules"], t.columns.map((c3) => el4("tr", {}, el4("td", {}, mono(c3.name)), el4("td", {}, c3.type), el4("td", {}, rule(c3)))), "columns"),
+        primary.length > 1 ? fact("Primary key", mono(primary.join(" + "))) : null,
+        many.map((k) => fact("Foreign key", mono(k.from.join(" + ")), "to", mono(`${k.table} (${k.to.join(", ")})`))),
+        t.links.some((k) => k.delete !== "NO ACTION") ? fact("On delete", t.links.filter((k) => k.delete !== "NO ACTION").map((k) => mono(`${k.table}: ${k.delete}`))) : null,
+        t.indexes.length ? fact("Indexes", t.indexes.map((x) => mono(`${x.unique ? "unique " : ""}${x.on.join(" + ")}`))) : null,
+        state.shown.includes("sql") ? el4("pre", { class: "d-sql" }, el4("code", {}, t.sql)) : link("Show it as SQL", () => reveal("sql"))
+      ),
+      el4("section", { class: "wide" }, el4("h3", {}, "Where the code uses it", el4("small", {}, verbs.map(([verb, n]) => `${n} ${verb}`).join(", "))), t.lines.length ? listing("lines", t.lines, 14, ([file, line, , verb, fn]) => el4("li", {}, el4("button", { type: "button", class: "rowlink use", title: `${file}, line ${line}`, onclick: () => openFile(file, line) }, el4("b", { class: `does ${verb}` }, verb), fn ? mono(fn) : el4("span", {}), mono(`${tail(file)}:${line}`))), "place") : el4("p", { class: "note" }, "No statement in the code names it directly."))
+    ];
+  }
+  const reader = () => [siblings(), el4("article", { class: "page", id: "page" }, state.change ? changePage() : state.file ? filePage() : state.table ? tablePage() : partPage())];
+  function aim() {
+    if (state.file && state.line && tabNow() === "code") $(`L${state.line}`)?.scrollIntoView({ block: "center" });
+  }
+  let pinned = null;
+  for (const kind of ["wheel", "touchmove", "keydown", "pointerdown"]) addEventListener(kind, () => {
+    pinned = null;
+  }, { passive: true, capture: true });
+  function follow() {
+    if (!state.change) return;
+    const files = [...document.querySelectorAll(".filed")], end = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4, now = files.find((node2) => node2.dataset.file === pinned) ?? files.findLast((node2) => node2.getBoundingClientRect().top < (end ? innerHeight - 40 : 150));
+    for (const node2 of document.querySelectorAll(".sibs [data-to]")) {
+      const on = node2.dataset.to === (now?.dataset.file ?? "");
+      if (on !== node2.hasAttribute("aria-current")) {
+        if (on) {
+          node2.setAttribute("aria-current", "true");
+          node2.scrollIntoView({ block: "nearest" });
+        } else node2.removeAttribute("aria-current");
+      }
+    }
+  }
+  let following = 0;
+  addEventListener("scroll", () => {
+    cancelAnimationFrame(following);
+    following = requestAnimationFrame(follow);
+  }, { passive: true });
+  const D = () => DATA.drawn[P().id], drawing = (id) => D().graphs.find((g) => g.id === id), sheets = (kind) => D().graphs.filter((g) => g.id.startsWith(`${kind}:`)), flowsOf = () => DATA.flows[P().id] ?? [], sheetNow = (kind) => {
+    const all = sheets(kind);
+    return all.find((g) => g.id === `${kind}:${state.sheet}`) ?? (kind === "physical" ? [...all].sort((a, b) => b.edges.length / (1 + Math.abs(b.w / b.h - 1.6)) - a.edges.length / (1 + Math.abs(a.w / a.h - 1.6)))[0] : all[0]);
+  };
+  const thingsOf = () => drawing("concept")?.things ?? [], thingOf = (table) => thingsOf().find((x) => x.tables.includes(table)), count2 = (d, one, two) => d && `${plural7(d.nodes.length, one)}, ${plural7(d.edges.length, two)}`, keysIn = () => sum(Object.values(D().keys ?? {}), (n) => n);
+  const VIEWS = {
+    context: { tab: "Context", name: "System context", title: "Who uses it, and what it talks to", says: "The project in the middle, people on the left, everything outside it on the right.", n: () => count2(drawing("context"), "box", "link").replace("boxs", "boxes"), pic: () => drawing("context"), draw: () => canvas(drawing("context"), { legend: [...users(), ...outer(), "call"], source: SPEC }) },
+    blocks: { tab: "Containers", name: "Containers", title: "What it runs as, and how the pieces talk", says: "Everything you could start, stop or open, and where it keeps its data.", n: () => {
+      const of = (k) => drawing("blocks").nodes.filter((n) => n.kind === k).length;
+      return `${plural7(of("piece"), "piece")}, ${plural7(drawing("blocks").nodes.filter((n) => n.kind === "store" && !n.theirs).length, "store")}, ${of("system")} outside`;
+    }, pic: () => drawing("blocks"), draw: () => canvas(drawing("blocks"), { legend: [...users(), "piece", ...stores("blocks"), ...outer(), "call"], source: SPEC }) },
+    parts: { tab: "Components", name: "Components", title: "What makes up the application core", says: () => {
+      const d = drawing("parts");
+      return d && d.how === "lens" ? `Inside ${String(d.boundary || "the boundary").replace(/ \/ Python$/, "")} \xB7 Select a component to see its responsibility and source.` : "An arrow points at the part being used. The number is how many lines of code do it.";
+    }, n: () => {
+      const d = drawing("parts");
+      return d && d.how === "lens" ? `${plural7(d.nodes.length, "component")}, ${plural7(d.edges.length, "link")}` : `${plural7(drawing("parts").nodes.length, "part")}, ${drawing("parts").edges.length} strongest links`;
+    }, pic: () => drawing("parts"), draw: () => componentsView() },
+    links: { tab: "Matrix", name: "Communication matrix", title: "Every link between the parts, at once", says: "Read across: the part on the left uses the part at the top.", n: () => `${num(between())} imports`, pic: () => "grid", draw: () => linksView() },
+    concept: { tab: "Conceptual", name: "Conceptual data model", title: "What it keeps track of, and how those things relate", says: "One box for each thing the project knows about. Read a line from left to right, or from top to bottom.", n: () => thingsOf().length && plural7(thingsOf().length, "thing"), pic: () => drawing("concept"), draw: () => {
+      const d = drawing("concept");
+      return canvas(d, { legend: d.edges.length ? ["one", "maybe", "many", ...d.edges.some((e) => e.how !== "declared") ? ["guess"] : []] : [], source: "Solid lines are keys the database itself declares. Each box has the colour of its group on the map of tables." });
+    } },
+    logical: { tab: "Logical", name: "Logical data model", title: "Every table, and the keys that join them", says: "Tables that belong together share a frame. Each shows its keys, then its main columns. Click one to light up what it is joined to.", n: () => drawing("logical") && `${plural7(drawing("logical").nodes.length, "table")}, ${plural7(keysIn(), "key")}`, pic: () => drawing("logical"), draw: () => logicalView() },
+    physical: { tab: "Physical", name: "Physical data model", title: "Every column, type and key", says: "One group of tables at a time, with the tables next door it is tied to.", n: () => sheets("physical").length && plural7(sum(T().tables, (t) => t.columns.length), "column"), pic: () => sheetNow("physical"), draw: () => physicalView() },
+    dataflow: { tab: "Data flow", name: "Data flow", title: "Who puts data in, what is kept, and who takes it out", says: "The thicker the line, the more places in the code do it.", n: () => drawing("dataflow") && count2(drawing("dataflow"), "box", "flow").replace("boxs", "boxes"), pic: () => drawing("dataflow"), draw: () => canvas(drawing("dataflow"), { heads: ["Outside", "Puts data in", "What is kept", "Takes data out"], legend: ["puts", "back", ...drawing("dataflow").edges.some((e) => e.how === "outside") ? ["outer"] : []], note: () => {
+      const d = drawing("dataflow"), only = d.nodes.filter((n) => n.kind === "data" && !d.edges.some((e) => e.a === n.id) && !d.edges.some((e) => e.b === n.id && e.both));
+      return only.length ? `No code in another part was found reading ${only.map((n) => n.name).join(", ").replace(/, ([^,]*)$/, " or $1")}.` : "";
+    }, source: "Each line is coloured by the part that writes or reads. Counted from the INSERT, UPDATE, DELETE and SELECT statements in the code. SQL put together while running can be missed." }) },
+    flows: { tab: "Sequence", name: "Sequence diagrams", title: "What happens, step by step", says: "Recorded while the project's own tests ran, so every arrow really happened.", n: () => flowsOf().length && plural7(flowsOf().length, "recorded run"), pic: () => "flow", draw: () => flowsView() },
+    states: { tab: "States", name: "State diagrams", title: "The life of each thing, from start to finish", says: "Every move seen while the project's own tests ran, named after the code that makes it.", n: () => sheets("states").length && plural7(sheets("states").length, "life cycle"), pic: () => sheetNow("states"), draw: () => statesView() },
+    events: { tab: "Events", name: "Event contracts", title: "The messages it sends, what they carry, and who listens", says: "Senders on the left, the message in the middle, listeners on the right.", n: () => drawing("events") && plural7(drawing("events").nodes.filter((n) => n.kind === "event").length, "event"), pic: () => drawing("events"), draw: () => canvas(drawing("events"), { legend: ["call", "quiet"], source: "Read from the calls in the code that send it, and the calls that listen for it." }) },
+    api: { tab: "API and data", name: "API contracts", title: "What each group of calls does to the data", says: "C creates, R reads, U updates, D deletes. Seen while the project's own tests ran.", n: () => D().api.seen > 0 && plural7(D().api.groups.length, "group"), pic: () => "crud", draw: () => crudView() },
+    calls: { tab: "Endpoints", name: "Endpoints", title: "Every address it answers", says: "Click where to open the code that answers.", n: () => T().routes.length && plural7(T().routes.length, "endpoint"), draw: () => apiView() },
+    runs: { tab: "Deployment", name: "Deployment", title: "What runs on the Docker host", says: () => {
+      const d = drawing("runs");
+      if (!d) return "Where everything runs, and how it is reached.";
+      if (d.how === "layers") return `${d.host || "Docker host"} \xB7 Compose configuration, not a live environment.${d.observed ? " A recorded observation is shown beside it, not live status." : " No recorded run, so live status is unknown."}`;
+      return `Boxes inside boxes: a machine, the programs on it, and what lives in each. The words on a line say how one reaches the other${d.ports ? ", and on which port" : ""}.`;
+    }, n: () => {
+      const d = drawing("runs");
+      return d && d.how === "layers" ? plural7(d.nodes.filter((n) => n.kind === "service").length, "service") : d && plural7(d.frames.length, "place");
+    }, pic: () => drawing("runs"), draw: () => layersView() },
+    build: { tab: "Pipeline", name: "Build pipeline", title: "How a workflow builds and publishes", says: "Each workflow: its jobs, their real needs edges, matrix branches and joins. Steps live inside their job. Publishing an image is not deploying it.", n: () => {
+      const all = D().graphs.filter((g) => g.id.startsWith("build:") && !g.all_jobs);
+      return all.length && plural7(all.length, "workflow");
+    }, pic: () => D().graphs.find((g) => g.id.startsWith("build:") && g.primary) || D().graphs.find((g) => g.id.startsWith("build:")), draw: () => pipelineView() },
+    libs: { tab: "Libraries", name: "Libraries", title: "What it is built with, and which part needs what", says: "Only what the running project needs. The list below has everything, development tools included.", n: () => T().libs.length && plural7(T().libs.length, "library").replace("librarys", "libraries"), pic: () => drawing("libs"), draw: () => [drawing("libs") ? canvas(drawing("libs"), { heads: ["Part", "Library and version"], legend: [] }) : null, libsView()].flat() },
+    docs: { tab: "Documents", name: "Documents", title: "What is already written down", says: "And how much the code has changed since each one was last touched.", n: () => T().docs.length && plural7(T().docs.length, "document"), draw: () => docsView() }
+  };
+  const SPEC = "Drawn from lines of the project's own code. Every box and line keeps the file and line that prove it: click to see them.";
+  const GROUPS = [["Structure", ["context", "blocks", "parts", "links"]], ["Data", ["concept", "logical", "physical", "dataflow"]], ["Behaviour", ["flows", "states", "events"]], ["APIs", ["api", "calls"]], ["Delivery", ["runs", "build", "libs"]], ["Documents", ["docs"]]];
+  const users = () => {
+    const all = drawing("blocks").nodes.filter((n) => n.kind === "person");
+    return [...all.some((n) => !n.agent) ? ["person"] : [], ...all.some((n) => n.agent) ? ["agent"] : []];
+  };
+  const stores = (id) => ["store", ...drawing(id).nodes.some((n) => n.theirs) ? ["theirs"] : []];
+  const outer = () => {
+    const all = drawing("blocks").nodes.filter((n) => n.kind === "system");
+    return [...all.some((n) => n.local) ? ["local"] : [], ...all.some((n) => !n.local) ? ["system"] : []];
+  };
+  const has = (key2) => Boolean(VIEWS[key2].n()), groupOf = (key2) => GROUPS.find(([, keys]) => keys.includes(key2));
+  const unitOf = ([x1, y1], [x2, y2]) => {
+    const n = Math.hypot(x2 - x1, y2 - y1) || 1;
+    return [(x2 - x1) / n, (y2 - y1) / n];
+  }, at2 = (n) => Math.round(n * 10) / 10;
+  function lineOf(e, round = 7) {
+    const p = e.pts;
+    if (e.curve) {
+      const [[x1, y1], [x2, y2]] = p, m = (x2 - x1) * 0.48;
+      return `M${x1},${y1} C${at2(x1 + m)},${y1} ${at2(x2 - m)},${y2} ${x2},${y2}`;
+    }
+    let d = `M${p[0]}`, from = p[0];
+    const over = (to) => {
+      if (from[1] !== to[1]) return "";
+      const way = Math.sign(to[0] - from[0]);
+      return (e.hops ?? []).filter(([x, y]) => y === to[1] && x > Math.min(from[0], to[0]) + 7 && x < Math.max(from[0], to[0]) - 7).sort((a, b) => (a[0] - b[0]) * way).map(([x, y]) => ` L${at2(x - 5 * way)},${y} A5,5 0 0,${way > 0 ? 1 : 0} ${at2(x + 5 * way)},${y}`).join("");
+    };
+    for (let i = 1; i < p.length - 1; i++) {
+      const a = unitOf(p[i], p[i - 1]), b = unitOf(p[i], p[i + 1]), k = Math.min(round, Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) / 2, Math.hypot(p[i][0] - p[i + 1][0], p[i][1] - p[i + 1][1]) / 2), start = [at2(p[i][0] + a[0] * k), at2(p[i][1] + a[1] * k)], end = [at2(p[i][0] + b[0] * k), at2(p[i][1] + b[1] * k)];
+      d += `${over(start)} L${start} Q${p[i]} ${end}`;
+      from = end;
+    }
+    return `${d}${over(p.at(-1))} L${p.at(-1)}`;
+  }
+  function tipOf(kind, [x, y], [ux, uy]) {
+    const on = (back, side) => `${at2(x - ux * back - uy * side)},${at2(y - uy * back + ux * side)}`;
+    if (kind === "arrow") return `M${on(8, 5)} L${on(0.5, 0)} L${on(8, -5)}`;
+    if (kind === "many") return `M${on(0, 6)} L${on(10, 0)} L${on(0, -6)} M${on(10, 0)} a3.4,3.4 0 1,0 ${at2(-ux * 6.8)},${at2(-uy * 6.8)} a3.4,3.4 0 1,0 ${at2(ux * 6.8)},${at2(uy * 6.8)}`;
+    if (kind === "one") return `M${on(6, 5)} L${on(6, -5)} M${on(10, 5)} L${on(10, -5)}`;
+    if (kind === "maybe") return `M${on(6, 5)} L${on(6, -5)} M${on(9, 0)} a3.6,3.6 0 1,0 ${at2(-ux * 7.2)},${at2(-uy * 7.2)} a3.6,3.6 0 1,0 ${at2(ux * 7.2)},${at2(uy * 7.2)}`;
+    return "";
+  }
+  const tipsOf = (e) => {
+    const p = e.pts, out = e.curve ? [[1, 0], [-1, 0]] : [unitOf(p.at(-2), p.at(-1)), unitOf(p[1], p[0])];
+    return e.ends ? [tipOf(e.ends[1], p.at(-1), out[0]), tipOf(e.ends[0], p[0], out[1])] : e.curve && !e.arrows ? [] : [tipOf("arrow", p.at(-1), out[0]), e.both ? tipOf("arrow", p[0], out[1]) : ""];
+  };
+  const zoneOfEdge = (d, e) => {
+    const n = d.nodes.find((x) => x.id === (e.how === "reads" || e.how === "hears" ? e.b : e.a));
+    return n?.zone ?? 0;
+  };
+  const tableZone = (d, e) => {
+    const n = d.nodes.find((x) => x.id === e.a);
+    return n?.kind === "table" && !e.trunk ? n.zone ?? d.frames.find((f) => f.id === n.in)?.zone ?? 0 : 0;
+  };
+  function wire(d, e) {
+    const g = svg("g", { class: `d-wire w-${(e.how ?? "call").replace(/ .*|[^a-z ]/g, "") || "call"}${e.soft ? " w-soft" : ""}${e.trunk ? " w-trunk" : ""}${e.curve ? " w-curve" : ""}`, "data-e": e.id, "data-z": e.curve && !e.ends ? zoneOfEdge(d, e) : tableZone(d, e) }), line = lineOf(e);
+    g.append(svg("path", { d: line, class: "d-line", ...e.weight ? { style: `--w:${e.weight}` } : {} }));
+    for (const tip of tipsOf(e)) if (tip) g.append(svg("path", { d: tip, class: "d-end" }));
+    g.append(svg("path", { d: line, class: "d-hit" }));
+    g.addEventListener("click", () => choose(`e:${e.id}`));
+    return g;
+  }
+  const KINDS2 = { person: "user", system: "globe", store: "database", app: "monitor", service: "server", command: "terminal", plugin: "plug", worker: "refresh-cw", piece: "box", thing: "box", data: "database", table: "table", trigger: "zap", job: "list-checks", gate: "shield-check", lib: "package", event: "mail" };
+  const iconFor = (n) => n.agent ? "bot" : n.kind === "part" ? iconOf(n.name) : n.kind === "piece" ? KINDS2[n.sort] ?? "box" : n.local ? "app-window" : KINDS2[n.kind], cut = (text2, n) => text2.length > n ? `${text2.slice(0, n - 1)}\u2026` : text2;
+  const commits = (name) => {
+    const n = changesIn(name).length;
+    return el4("span", { class: "mark" }, latest() === name ? el4("span", { class: "pill" }, "Latest") : null, el4("span", { class: "count" }, n ? plural7(n, "commit") : "No commits"));
+  };
+  const can = (n) => {
+    const r = 8, w = n.w - 1, h = n.h - 1, s = svg("svg", { class: "d-can", width: n.w, height: n.h, "aria-hidden": "true" });
+    s.append(svg("path", { d: `M1,${r} V${h - r} A${(w - 1) / 2},${r} 0 0,0 ${w},${h - r} V${r}`, class: "body" }), svg("ellipse", { cx: (w + 1) / 2, cy: r, rx: (w - 1) / 2, ry: r - 1, class: "lid" }));
+    return s;
+  };
+  function inside(n) {
+    const head2 = (...rest) => [icon2(iconFor(n)), el4("span", { class: "in" }, el4("strong", {}, n.kind === "part" ? nameOf(n.name) : n.title ?? n.name), ...rest)];
+    if (n.kind === "project") return [el4("strong", {}, icon2("layout-dashboard"), n.name), el4("small", {}, P().story), el4("small", { class: "d-open" }, `Inside: ${plural7(n.pieces.filter((p) => p.kind === "piece").length, "running piece")} and ${plural7(n.pieces.filter((p) => p.kind === "store").length, "store")}`)];
+    if (n.kind === "part") return head2(...n.plain ? [] : [el4("small", {}, `${plural7(filesOf(n.name).length, "file")}, ${num(linesOf(n.name))} lines`), commits(n.name)]);
+    if (n.kind === "thing") return head2(el4("small", {}, n.what));
+    if (n.kind === "data") return head2(el4("small", {}, plural7(n.tables.length, "table")));
+    if (n.kind === "table" && n.brief) return [n.tag ? el4("b", { class: `d-tag is-${n.tag}`, title: n.tag === "declared" ? "Belongs to a project, by a declared key" : "Carries the project's id, but no key is declared" }, "P") : null, el4("strong", {}, mono(n.name)), el4("small", { class: "d-keys" }, n.keys.map(([how, c3]) => [el4("span", { class: `d-key is-${how}` }, c3), " "])), n.attrs.length ? el4("small", { class: "d-attrs" }, `${n.attrs.join(", ")}${n.rest ? ` +${n.rest}` : ""}`) : null];
+    if (n.kind === "table") return [el4("strong", {}, mono(n.name)), el4("span", { class: "d-cols" }, n.cols.map((c3) => el4("span", { class: `d-col${c3.key ? " is-key" : c3.to.length ? c3.loose ? " is-loose" : " is-fk" : ""}`, "data-c": c3.name }, el4("i", { class: c3.key || c3.to.length ? `d-key is-${c3.key ? "key" : c3.loose ? "loose" : "fk"}` : null }), el4("span", {}, c3.name), n.far ? null : el4("small", {}, c3.type))), n.more ? el4("span", { class: "d-col is-rest" }, el4("i", {}), `and ${n.more} more`) : null)];
+    if (n.kind === "state") return [el4("strong", {}, n.name)];
+    if (n.kind === "event") return head2(n.carries.length ? el4("small", {}, `carries ${n.carries.join(", ")}`) : null, n.quiet ? el4("small", { class: "d-warn" }, "nothing here listens for it") : null);
+    if (n.kind === "job") return head2(n.tech ? el4("small", {}, n.tech) : null, el4("span", { class: "d-steps" }, n.steps.map((s) => el4("span", {}, s))), n.only ? el4("small", {}, `only if ${n.only}`) : null);
+    if (n.kind === "store") return [can(n), ...head2(n.tech ? el4("small", {}, n.tech) : null, n.what && !n.short ? el4("small", { class: "d-what" }, n.what) : null)];
+    return head2(n.tech ? el4("small", {}, n.tech) : null, (n.via ?? []).map((v) => el4("small", { class: "d-via" }, v)), n.what && !n.short ? el4("small", { class: "d-what" }, n.what) : null);
+  }
+  function node(d, n) {
+    const css = `left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px`;
+    if (n.kind === "start") return el4("span", { class: "d-node k-start", style: css, "data-n": n.id, title: "It begins here" });
+    return el4("button", { type: "button", class: `d-node k-${n.kind}${["brief", "far", "quiet", "mid", "hub", "main", "tag", "local", "agent", "idle", "theirs"].filter((x) => n[x]).map((x) => ` is-${x}`).join("")}${n.end ? " is-final" : ""}${n.kind === "part" && !n.plain && latest() === n.name ? " is-last" : ""}`, style: css, "data-n": n.id, "data-part": n.kind === "part" && !n.plain ? n.name : null, "data-z": n.kind === "table" ? n.zone ?? d.frames.find((f) => f.id === n.in)?.zone ?? 0 : n.zone ?? 0, onclick: (event) => {
+      event.stopPropagation();
+      choose(`n:${n.id}`);
+    } }, ...inside(n));
+  }
+  const frameNode = (f) => {
+    const move = { style: f.tx ? `margin-left:${f.tx + 4}px` : null }, act = { type: "button", onclick: (event) => {
+      event.stopPropagation();
+      choose(`f:${f.id}`);
+    } };
+    return el4("div", { class: `d-frame f-${f.kind}`, style: `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px`, "data-f": f.id, "data-z": f.zone ?? 0 }, f.kind === "thing" || f.kind === "whole" ? el4("button", { ...act, ...move }, f.label) : null);
+  };
+  const titleNode = (f) => f.kind === "thing" || f.kind === "whole" ? null : el4("span", { class: `d-title f-${f.kind}`, style: `left:${f.x + (f.tx ?? 0) + 1.5}px;top:${f.y + (f.ty ?? 0) + 1.5}px`, "data-t": f.id }, f.label);
+  const sayNode = (e) => el4("button", { type: "button", class: `d-say w-${(e.how ?? "").replace(/[^a-z]/g, "")}`, style: `left:${e.lx}px;top:${e.ly}px;width:${e.label.w}px;height:${e.label.h}px`, "data-e": e.id, onclick: (event) => {
+    event.stopPropagation();
+    choose(`e:${e.id}`);
+  } }, e.label.lines.flatMap((l, i) => i ? [el4("br"), l] : [l]), e.label.how ? el4("i", {}, `[${e.label.how}]`) : null);
+  const LEGEND = {
+    call: ["arrow", "points at what is used"],
+    import: ["arrow", "uses"],
+    two: ["two", "use each other"],
+    one: ["one", "exactly one"],
+    maybe: ["maybe", "none or one"],
+    many: ["many", "any number, or none"],
+    guess: ["dash", "joined in the code, no key declared"],
+    trunk: ["trunk", "the project owns tables in the frame"],
+    tag: ["tag", "belongs to a project, by a declared key"],
+    tagloose: ["tagloose", "carries the project's id, no key declared"],
+    main: ["main", "the main table of its group"],
+    puts: ["arrow", "the way the data goes"],
+    back: ["two", "puts it in and reads it back"],
+    outer: ["dots", "talks to something outside"],
+    owns: ["faint", "belongs to a project"],
+    person: ["person", "a person"],
+    agent: ["agent", "an AI agent"],
+    piece: ["piece", "part of the project"],
+    store: ["store", "where it keeps data"],
+    theirs: ["theirs", "a file of another program"],
+    system: ["system", "a service elsewhere"],
+    local: ["local", "another program on this machine"],
+    place: ["place", "where it runs"],
+    writes: ["thick", "puts in, coloured by part"],
+    quiet: ["quiet", "nothing in the code listens for it"],
+    seen: ["arrow", "the code can make this move"],
+    against: ["against", "seen, though the written rules forbid it"],
+    allowed: ["dash", "allowed by the written rules, never seen"],
+    given: ["dash", "put there by a test, not by the code"],
+    final: ["final", "no test moves it on from here"],
+    start: ["start", "begins here"],
+    pk: ["pk", "the table's own key"],
+    fk: ["fk", "key to another table"],
+    loose: ["loose", "looks like a key, none declared"],
+    self: ["self", "points to its own table"],
+    hub: ["hub", "the table most others belong to"],
+    join: ["join", "only joins two others"],
+    idle: ["idle", "no code was found that writes to it"]
+  };
+  function key(names) {
+    const line = (cls, tip) => {
+      const s = svg("svg", { class: "d-sample", viewBox: "0 0 44 16", "aria-hidden": "true" }), g = svg("g", { class: `d-wire ${cls}` });
+      g.append(svg("path", { d: "M2,8 H42", class: "d-line" }));
+      if (tip) g.append(svg("path", { d: tipOf(tip, [42, 8], [1, 0]), class: "d-end" }));
+      if (cls === "w-both") g.append(svg("path", { d: tipOf("arrow", [2, 8], [-1, 0]), class: "d-end" }));
+      s.append(g);
+      return s;
+    }, box = (cls) => el4("span", { class: `d-node d-swatch ${cls}`, "data-z": 0 }), dot = (how) => el4("i", { class: `d-key is-${how}` });
+    const mark2 = { arrow: () => line("", "arrow"), two: () => line("w-both", "arrow"), dots: () => line("w-outside w-both", "arrow"), faint: () => line("w-soft", "many"), tag: () => el4("b", { class: "d-tag is-declared" }, "P"), tagloose: () => el4("b", { class: "d-tag is-loose" }, "P"), main: () => box("k-table is-main"), one: () => line("", "one"), maybe: () => line("", "maybe"), many: () => line("", "many"), dash: () => line("w-by", ""), trunk: () => line("w-trunk", "many"), thick: () => line("w-thick", ""), against: () => line("w-against", "arrow"), person: () => icon2("user"), agent: () => icon2("bot"), piece: () => box("k-piece"), store: () => box("k-store"), theirs: () => box("k-store is-theirs"), system: () => box("k-system"), local: () => box("k-system is-local"), quiet: () => box("k-event is-quiet"), final: () => box("k-state is-final"), hub: () => box("k-table is-hub"), join: () => box("k-table is-join"), idle: () => box("k-table is-idle"), start: () => box("k-start"), place: () => el4("span", { class: "d-frame f-place d-swatch" }), pk: () => dot("key"), fk: () => dot("fk"), loose: () => dot("loose"), self: () => dot("self") };
+    return names.length ? el4("ul", { class: "d-legend", "aria-label": "What the shapes mean" }, names.map((name) => el4("li", {}, mark2[LEGEND[name][0]](), LEGEND[name][1]))) : null;
+  }
+  let shown = null;
+  function canvas(d, { legend = [], more = [], note, source: from, heads, tools = [] } = {}) {
+    shown = d;
+    const wires = svg("svg", { class: "d-wires", width: d.w, height: d.h, viewBox: `0 0 ${d.w} ${d.h}` }), world = el4("div", { class: "d-world", id: "world", style: `width:${d.w}px;height:${d.h}px`, onclick: () => choose(null) }, d.frames.map(frameNode));
+    wires.append(...[...d.edges].sort((a, b) => Boolean(b.soft || b.trunk) - Boolean(a.soft || a.trunk)).map((e) => wire(d, e)));
+    world.append(wires, ...d.frames.map(titleNode).filter(Boolean), ...d.nodes.map((n) => node(d, n)), ...d.edges.filter((e) => e.label && e.lx !== void 0).map(sayNode));
+    const zoom = el4("div", { class: "d-zoom", role: "group", "aria-label": "Zoom" }, el4("button", { type: "button", "aria-label": "Zoom out", title: "Zoom out", onclick: () => zoomTo(state.zoom / 1.25) }, icon2("minus")), el4("button", { type: "button", id: "scale", title: "Back to reading size", onclick: () => zoomTo(1) }, "100%"), el4("button", { type: "button", "aria-label": "Zoom in", title: "Zoom in", onclick: () => zoomTo(state.zoom * 1.25) }, icon2("plus")), el4("button", { type: "button", title: "See the whole drawing in one window", onclick: () => zoomTo("whole") }, "Whole"));
+    const rest = state.shown.includes("marks"), whole = d.h < 470 && d.w <= 1262;
+    return [
+      el4("div", { class: "d-above" }, el4("div", { class: "d-keyed" }, key(rest ? [...legend, ...more] : legend), more.length ? link(rest ? "Fewer marks" : `${more.length} more marks`, () => {
+        amend({ shown: rest ? state.shown.filter((x) => x !== "marks") : [...state.shown, "marks"] });
+        redraw();
+      }) : null), el4("div", { class: "acts" }, ...tools, whole ? null : zoom)),
+      heads ? el4("div", { class: "d-heads", id: "heads" }, [...new Set(d.nodes.map((n) => n.col))].sort((a, b) => a - b).map((c3, i, all) => {
+        const n = d.nodes.find((x) => x.col === c3);
+        return el4("b", { style: `--x:${n.x / d.w};--y:${n.w / d.w}` }, heads[all.length === heads.length ? i : c3]);
+      })) : null,
+      el4("div", { class: "d-wrap", id: "wrap" }, el4("aside", { class: "d-about", id: "about", "aria-live": "polite" }), el4("div", { class: "d-canvas", id: "canvas", tabindex: "-1", onpointerdown: drag }, el4("div", { class: "d-room", id: "room" }, world))),
+      note || from ? source(note ? `${note()} ` : "", from ?? "") : null
+    ];
+  }
+  function isDetailSheet(about) {
+    return getComputedStyle(about).position === "fixed";
+  }
+  function freeArea() {
+    const box = $("canvas"), cv = box.getBoundingClientRect(), gap = 8;
+    let top = 0, bottom = innerHeight, wide2 = box.clientWidth;
+    const cx = cv.left + cv.width / 2, about = $("about");
+    for (const el5 of document.querySelectorAll(".hps-atlas *")) {
+      if (el5 === about) continue;
+      const style = getComputedStyle(el5);
+      if (style.position !== "sticky" && style.position !== "fixed") continue;
+      if (style.display === "none" || style.visibility === "hidden") continue;
+      const r = el5.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8 || r.right <= cv.left || r.left >= cv.right) continue;
+      if (style.position === "sticky" && parseFloat(style.top) <= gap) top = Math.max(top, parseFloat(style.top) + r.height);
+      else if (r.bottom >= innerHeight - gap && r.top >= innerHeight / 2) bottom = Math.min(bottom, r.top);
+      else if (style.position === "fixed" && r.top <= gap && r.bottom <= innerHeight / 2) top = Math.max(top, r.bottom);
+    }
+    const card2 = about?.querySelector(".d-told");
+    if (card2) {
+      const sheet2 = isDetailSheet(about);
+      const r = (sheet2 ? about : card2).getBoundingClientRect();
+      if (r.width > 8 && r.height > 8 && r.right > 0 && r.left < innerWidth) {
+        if (sheet2) bottom = Math.min(bottom, r.top);
+        else if (r.top < bottom && r.bottom > top) {
+          const side = (r.left + r.right) / 2 > cx ? r.left - cx : cx - r.right;
+          if (side > 40) wide2 = Math.min(wide2, Math.max(120, 2 * (side - gap)));
+          else top = Math.max(top, Math.min(r.bottom + gap, innerHeight * 0.6));
+        }
+      }
+    }
+    const start = top ? top + gap : 0, end = bottom - gap;
+    return { top: start, bottom: Math.max(start, end), wide: wide2 };
+  }
+  function fit() {
+    if (!$("canvas") || !shown) return;
+    const box = $("canvas"), full = box.clientWidth;
+    const area = state.zoom === "whole" ? freeArea() : null;
+    const wide2 = area ? area.wide : full, base2 = Math.max(Math.min(1, wide2 / shown.w), full < 760 ? 0.7 : 0.55);
+    const at3 = 8;
+    const top = area ? Math.max(0, area.top - at3) : 0;
+    const room = area ? Math.max(0, area.bottom - Math.max(area.top, at3)) : 0;
+    const k = state.zoom === "whole" ? Math.max(0.05, Math.min(1, wide2 / shown.w, room / shown.h)) : base2 * state.zoom;
+    $("world").style.transform = `scale(${k})`;
+    $("world").style.top = `${top}px`;
+    if ($("scale")) $("scale").textContent = `${Math.round(k * 100)}%`;
+    Object.assign($("room").style, { width: `${Math.ceil(shown.w * k)}px`, height: `${Math.ceil(shown.h * k) + top}px` });
+    $("canvas").classList.toggle("roomy", shown.w * k > full + 1);
+    shown.k = k;
+    if ($("heads")) Object.assign($("heads").style, { width: `${Math.ceil(shown.w * k)}px`, display: shown.w * k > full + 1 ? "none" : "" });
+  }
+  function fitWhole() {
+    const box = $("canvas"), wrap = $("wrap");
+    const place2 = () => {
+      for (let round = 0; round < 3; round++) {
+        fit();
+        const page = Math.max(0, Math.round(box.getBoundingClientRect().top + scrollY - 8));
+        const short2 = page + innerHeight - document.documentElement.scrollHeight;
+        if (short2 > 0) wrap.style.paddingBottom = `${(parseFloat(wrap.style.paddingBottom) || 0) + short2}px`;
+        scrollTo(0, page);
+      }
+    };
+    place2();
+  }
+  function zoomTo(z, spot) {
+    const box = $("canvas"), was = shown.k, x = spot ? spot[0] : box.clientWidth / 2, left = (box.scrollLeft + x) / was;
+    state.zoom = z === "whole" ? "whole" : Math.min(3, Math.max(0.3, typeof z === "number" && !Number.isNaN(z) ? z : 1));
+    if (state.zoom === "whole") fitWhole();
+    else {
+      $("wrap").style.paddingBottom = "";
+      fit();
+    }
+    box.scrollLeft = left * shown.k - x;
+  }
+  function drag(event) {
+    if (event.button || event.pointerType === "touch" || event.target.closest("button, .d-hit") || !$("canvas").classList.contains("roomy")) return;
+    const box = $("canvas"), x = event.clientX, y = event.clientY, left = box.scrollLeft, top = scrollY;
+    box.setPointerCapture(event.pointerId);
+    box.classList.add("held");
+    const move = (e) => {
+      box.scrollLeft = left - (e.clientX - x);
+      scrollTo(0, top - (e.clientY - y));
+    }, done = () => {
+      box.classList.remove("held");
+      box.removeEventListener("pointermove", move);
+    };
+    box.addEventListener("pointermove", move);
+    box.addEventListener("pointerup", done, { once: true });
+    box.addEventListener("pointercancel", done, { once: true });
+  }
+  addEventListener("wheel", (event) => {
+    if (!event.ctrlKey || !event.target.closest?.("#canvas")) return;
+    event.preventDefault();
+    const now = state.zoom === "whole" ? 1 : state.zoom;
+    zoomTo(now * (event.deltaY < 0 ? 1.12 : 1 / 1.12), [event.clientX - $("canvas").getBoundingClientRect().left]);
+  }, { passive: false });
+  const tableOf = (text2) => text2.split(".")[0];
+  function near(d, pick3) {
+    const nodes = /* @__PURE__ */ new Set(), edges = /* @__PURE__ */ new Set(), frames = /* @__PURE__ */ new Set();
+    if (!pick3) return { nodes, edges, frames };
+    const kind = pick3[0], id = pick3.slice(2), add = (e) => {
+      edges.add(e.id);
+      nodes.add(e.a);
+      if (e.b.startsWith("frame:")) {
+        frames.add(e.b.slice(6));
+        for (const k of e.keys ?? []) nodes.add(tableOf(k));
+      } else nodes.add(e.b);
+    };
+    if (kind === "e") {
+      const e = d.edges.find((x) => x.id === id);
+      if (e) add(e);
+    }
+    if (kind === "n") {
+      nodes.add(id);
+      for (const e of d.edges) {
+        if (e.trunk && e.a !== id) {
+          if (e.keys.some((k) => tableOf(k) === id)) {
+            edges.add(e.id);
+            nodes.add(e.a);
+          }
+        } else if (e.a === id || e.b === id) add(e);
+      }
+    }
+    if (kind === "f") {
+      frames.add(id);
+      for (const n of d.nodes) if (n.in === id) nodes.add(n.id);
+      for (const e of d.edges) if (nodes.has(e.a) && d.nodes.find((n) => n.id === e.a)?.in === id || d.nodes.find((n) => n.id === e.b)?.in === id) add(e);
+    }
+    return { nodes, edges, frames };
+  }
+  function glow(pick3, faint) {
+    const world = $("world");
+    if (!world || !shown) return;
+    const { nodes, edges, frames } = near(shown, pick3), id = pick3?.slice(2);
+    world.classList.toggle("lit", Boolean(pick3));
+    world.classList.toggle("hover", Boolean(pick3 && faint));
+    for (const n of world.querySelectorAll(".d-node")) {
+      n.classList.toggle("on", nodes.has(n.dataset.n));
+      n.classList.toggle("chosen", pick3?.[0] === "n" && n.dataset.n === id && !faint);
+    }
+    for (const e of world.querySelectorAll("[data-e]")) e.classList.toggle("on", edges.has(e.dataset.e));
+    for (const f of world.querySelectorAll(".d-frame")) f.classList.toggle("on", frames.has(f.dataset.f) || [...nodes].some((x) => shown.nodes.find((n) => n.id === x)?.in === f.dataset.f));
+  }
+  function choose(pick3) {
+    if (pick3 === state.pick || !pick3 && !state.pick) pick3 = null;
+    amend({ pick: pick3 });
+    glow(pick3);
+    tell();
+    if (pick3) $("about").querySelector("button")?.focus({ preventScroll: true });
+  }
+  addEventListener("pointerover", (event) => {
+    if (!state.tech || state.pick || !$("world") || event.pointerType === "touch") return;
+    const hit = event.target.closest?.("#world [data-n], #world [data-e]");
+    glow(hit ? hit.dataset.n ? `n:${hit.dataset.n}` : `e:${hit.dataset.e}` : null, true);
+  }, { passive: true });
+  const proofLines = (proof, key2 = "proof") => {
+    const open = state.shown.includes(key2), list = open ? proof.slice(0, 40) : proof.slice(0, 4);
+    return proof.length ? [el4("h4", {}, proof.length === 1 ? "The line that shows it" : `The ${proof.length > 40 ? num(proof.length) : proof.length} lines that show it`), el4("ul", { class: "d-proof" }, list.map(([file, line, text2]) => el4("li", {}, at(file, line), mono(cut(text2, 120), "quote")))), proof.length > list.length ? link(open ? `and ${proof.length - list.length} more` : `Show ${Math.min(40, proof.length)}`, () => {
+      amend({ shown: [...state.shown, key2] });
+      tell();
+    }) : null] : null;
+  };
+  const titleOf = (d, id) => {
+    const n = d.nodes.find((x) => x.id === id);
+    return n ? n.kind === "part" ? nameOf(n.name) : n.name : id === "project" ? P().label : id.replace(/^frame:/, "");
+  };
+  function joinsOf(d, id) {
+    const list = d.edges.filter((e) => e.a === id || e.b === id);
+    if (!list.length) return null;
+    const say = (e) => {
+      const out = e.a === id, other = titleOf(d, out ? e.b : e.a), me = titleOf(d, id);
+      if (e.says) return out ? [`${cap(e.says)} `, el4("b", {}, other), e.how ? el4("small", {}, ` ${e.how}`) : null] : [el4("b", {}, other), ` ${e.says} it`, e.how ? el4("small", {}, ` ${e.how}`) : null];
+      if (e.ends) {
+        const mine = e.ends[out ? 0 : 1], theirs = e.ends[out ? 1 : 0], w2 = { one: "exactly one", maybe: "none or one", many: "any number of" };
+        return mine === "many" ? [`Each `, el4("b", {}, other), ` has ${w2[mine]} ${me}`] : [`Each ${me} has ${w2[theirs]} `, el4("b", {}, other)];
+      }
+      const w = { writes: out ? "Puts data in" : "Filled by", reads: out ? "Used by" : "Takes data from", sends: out ? "Sends" : "Sent by", hears: out ? "Heard by" : "Listens to", uses: out ? "Needs" : "Needed by", outside: out ? "Called by" : "Calls", seen: out ? "Can become" : "Can come from", against: out ? "Can become" : "Can come from", allowed: out ? "May become" : "May come from", starts: "Starts here from", given: "Put here by", then: out ? "Then" : "After" }[e.how] ?? (out ? "Uses" : "Used by");
+      return [`${w} `, el4("b", {}, other === "(new)" ? "new" : other), e.n ? el4("small", {}, ` ${plural7(e.n, e.how === "seen" || e.how === "against" ? "time" : "line")}`) : null];
+    };
+    const open = state.shown.includes("joins"), some = open ? list : list.slice(0, 7);
+    return [el4("h4", {}, "Joined to"), el4("ul", { class: "d-joined" }, some.map((e) => el4("li", {}, el4("button", { type: "button", class: "rowlink", onclick: () => choose(`e:${e.id}`) }, el4("span", {}, say(e)))))), list.length > some.length ? link(`Show all ${list.length}`, () => {
+      amend({ shown: [...state.shown, "joins"] });
+      tell();
+    }) : null];
+  }
+  const seeAll = (thing) => sheets("physical").some((g) => g.name === thing) ? button("See every column", () => go({ layer: "physical", sheet: thing }), "small") : null;
+  function wordsFor(d, pick3) {
+    const kind = pick3[0], id = pick3.slice(2);
+    if (kind === "f" && d.id === "concept") {
+      const x = thingsOf().find((one) => one.name === id);
+      return x ? ["Everything in here belongs to one", x.name, el4("p", {}, `${x.what}.`), el4("div", { class: "acts" }, seeAll(x.name), button("Find it on the map of tables", () => go({ layer: "logical", pick: `f:${x.name}` }), "small")), el4("h4", {}, plural7(x.tables.length, "table")), el4("ul", { class: "d-list" }, x.tables.map((one) => el4("li", {}, link(one, () => go({ table: one }), { class: "textlink code" }))))] : null;
+    }
+    if (kind === "f") {
+      const f = d.frames.find((x) => x.id === id), inside2 = d.nodes.filter((n2) => n2.in === id);
+      return [`${plural7(inside2.length, "table")} in one group`, f.label, el4("p", {}, f.what), el4("div", { class: "acts" }, seeAll(f.label)), el4("h4", {}, "Tables"), el4("ul", { class: "d-joined" }, inside2.map((n2) => el4("li", {}, el4("button", { type: "button", class: "rowlink", onclick: () => choose(`n:${n2.id}`) }, mono(n2.id)))))];
+    }
+    if (kind === "e") {
+      const e = d.edges.find((x) => x.id === id), a = titleOf(d, e.a), b = titleOf(d, e.b);
+      if (!e) return null;
+      const how = { writes: "puts data in", reads: "gives data to", sends: "sends", hears: "is heard by", uses: "needs", outside: "is called by", seen: "can become", against: "can become", allowed: "may become", starts: "starts as", given: "is put there by a test, not by the code, as", then: "comes before" }[e.how], w = { one: "exactly one", maybe: "none or one", many: "any number of" };
+      const text2 = e.ends ? `${e.sentence ? `${e.sentence}. ` : ""}${e.ends[0] === "many" ? `Any number of ${a} with any number of ${b}.` : `Each ${b} has ${w[e.ends[0]]} ${a}. Each ${a} has ${e.trunk ? "rows in several tables of this group" : `${w[e.ends[1]]} ${b}`}.`}` : e.all ? null : e.says ? `${a} ${e.says} ${b}.` : how ? `${a} ${how} ${b}.` : `${a} uses ${b} in ${plural7(e.n, "place")}.${e.back ? ` ${b} uses it back in ${plural7(e.back, "place")}.` : ""}`;
+      return ["Link", `${a === "(new)" ? "New" : a} to ${b}`, text2 ? el4("p", {}, text2) : null, e.all ? el4("ul", { class: "d-joined is-plain" }, e.all.map(([x, says, y, h]) => el4("li", {}, el4("b", {}, x), ` ${says} `, el4("b", {}, y), el4("small", {}, ` ${h}`)))) : e.how && e.says ? el4("p", { class: "dim" }, `How: ${e.how}`) : null, e.how === "against" ? el4("p", { class: "d-warn" }, `${d.book.name} in ${base(d.book.file)} says this move is not allowed, but ${d.book.used.length ? "it happened" : "nothing in the code asks it"}.`) : null, e.how === "by name" ? el4("p", { class: "dim" }, "Matched by the column's name. The database does not enforce it.") : e.how === "joined" ? el4("p", { class: "dim" }, "The code joins these two. The database does not enforce it.") : null, e.keys ? [el4("h4", {}, plural7(e.keys.length, "key")), el4("ul", { class: "d-list" }, e.keys.slice(0, 12).map((k) => el4("li", {}, mono(k))))] : null, e.how === "by name" ? null : proofLines(e.proof ?? [])];
+    }
+    const n = d.nodes.find((x) => x.id === id);
+    if (!n) return null;
+    const joined = d.id === "hood" ? null : joinsOf(d, id), what = { person: n.agent ? "An AI agent that uses it" : "A person who uses it", system: n.local ? "Another program on this machine" : "A service elsewhere", store: n.theirs ? "A file that belongs to another program" : "Where it keeps data", piece: { app: "A screen", service: "A service", command: "A command", plugin: "A plugin", worker: "Works in the background" }[n.sort] ?? "A running piece", project: "The project", part: "A part of the code", thing: "A thing it keeps track of", data: "A thing it keeps track of", table: "A table", state: "A state", event: "An event", trigger: "What starts it", job: "A job", gate: "The gate", lib: "A library" }[n.kind];
+    if (n.kind === "project") return [what, n.name, el4("p", {}, P().story), el4("div", { class: "acts" }, button("See what it runs as", () => go({ layer: "blocks" }), "small")), joined];
+    if (n.kind === "part") return [what, nameOf(n.name), el4("p", {}, whatOf(n.name)), el4("p", { class: "dim" }, `${plural7(filesOf(n.name).length, "file")}, ${num(linesOf(n.name))} lines. ${touchedWhen(n.name)}`), el4("div", { class: "acts" }, button("Open this part", () => go({ part: n.name }), "small primary")), joined];
+    if (n.kind === "thing" || n.kind === "data") {
+      const t = thingsOf().find((x) => x.name === n.name);
+      return [what, n.name, el4("p", {}, t.what), el4("div", { class: "acts" }, seeAll(n.name), button("Find it on the map of tables", () => go({ layer: "logical", pick: `f:${n.name}` }), "small")), el4("h4", {}, plural7(t.tables.length, "table")), el4("ul", { class: "d-list" }, t.tables.map((x) => el4("li", {}, link(x, () => go({ table: x }), { class: "textlink code" })))), n.kind === "data" ? joined : null];
+    }
+    if (n.kind === "table") {
+      const t = T().tables.find((x) => x.name === n.id), thing = thingOf(n.id);
+      return [`${what} of ${thing?.name ?? "the project"}`, n.name, el4("p", { class: "dim" }, `${plural7(t.columns.length, "column")}. ${t.writes.length ? `Written by ${t.writes.map(nameOf).join(", ")}.` : n.idle ? "No code was found that writes to it, and no test did. It may be left over from an older version." : ""}`), el4("div", { class: "acts" }, button("Open this table", () => go({ table: n.id }), "small primary"), d.id === "logical" ? seeAll(thing?.name) : null), joined];
+    }
+    if (n.kind === "state") return [what, cap(n.name), n.end ? el4("p", {}, "No test moves it on from here.") : null, joined];
+    if (n.kind === "event") return [what, n.name, n.carries.length ? el4("p", {}, "Carries ", n.carries.map((c3, i) => [i ? ", " : "", mono(c3)]), ".") : el4("p", {}, "Carries nothing beyond who sent it and when."), n.quiet ? el4("p", { class: "d-warn" }, "The code can send it, but nothing in the code listens for it.") : null, proofLines(d.edges.filter((e) => e.b === id).flatMap((e) => e.proof)), null];
+    if (n.kind === "job") return [what, n.name, n.tech ? el4("p", {}, n.tech) : null, el4("h4", {}, plural7(n.steps.length, "step")), el4("ol", { class: "d-numbered" }, n.steps.map((s) => el4("li", {}, s))), joined];
+    if (n.kind === "lib") return [what, n.name, el4("p", {}, `Asked for: ${n.tech}. Declared in ${n.file}.`), joined];
+    return [what, n.title ?? n.name, n.what ? el4("p", {}, n.what.replace(/([^.])$/, "$1.")) : null, n.tech ? el4("p", { class: "dim" }, n.tech) : null, n.parts?.length ? [el4("h4", {}, "Code that lives in it"), el4("div", { class: "chips" }, n.parts.map(partChip))] : null, joined, proofLines(n.proof ?? [])];
+  }
+  function tell() {
+    const box = $("about");
+    if (!box) return;
+    const wasOpen = box.hasChildNodes();
+    fillDetail(box);
+    if (state.zoom === "whole" && (wasOpen || box.hasChildNodes()) && isDetailSheet(box)) fitWhole();
+  }
+  function fillDetail(box) {
+    const words3 = state.pick && shown ? wordsFor(shown, state.pick) : null;
+    box.replaceChildren();
+    if (!words3) {
+      $("wrap").style.minHeight = "";
+      return;
+    }
+    const [kind, title, ...rest] = words3, n = shown.nodes.find((x) => x.id === state.pick.slice(2)), e = shown.edges.find((x) => x.id === state.pick.slice(2)), f = shown.frames.find((x) => x.id === state.pick.slice(2)), middle = n ? n.x + n.w / 2 : f ? f.x + f.w / 2 : e ? e.pts[Math.floor(e.pts.length / 2)][0] : 0;
+    box.classList.toggle("left", middle > shown.w * 0.56);
+    box.append(el4("div", { class: "d-told" }, el4("header", {}, el4("p", {}, kind), el4("button", { type: "button", class: "d-shut", "aria-label": "Close", onclick: () => choose(null) }, icon2("x"))), el4("h3", { class: n?.kind === "table" || n?.kind === "event" ? "code" : "" }, title), ...rest.flat(4).filter(Boolean)));
+    $("wrap").style.minHeight = innerWidth > 860 ? `${box.firstChild.offsetHeight + 16}px` : "";
+  }
+  const chooser = (label, list, now, act) => el4("div", { class: "d-chooser", role: "group", "aria-label": label }, list.map(([id, name, note]) => el4("button", { type: "button", "aria-pressed": String(id === now), onclick: () => {
+    if (id !== now) act(id);
+  } }, name, note ? el4("small", {}, note) : null)));
+  function logicalView() {
+    const d = drawing("logical"), some = (test) => d.nodes.some(test), input = el4("input", { type: "search", id: "find", placeholder: "Find a table", "aria-label": "Find a table", value: state.find, oninput: (event) => {
+      amend({ find: event.target.value });
+      seek();
+    } }), trunk = d.edges.some((e) => e.trunk), on = state.shown.includes("trunk");
+    const flip = trunk ? el4("button", { type: "button", class: "dockyard-button", "aria-pressed": String(on), onclick: () => {
+      amend({ shown: on ? state.shown.filter((x) => x !== "trunk") : [...state.shown, "trunk"] });
+      redraw();
+    } }, on ? "Hide project lines" : "Show project lines") : null;
+    const out = canvas(d, {
+      legend: ["pk", "fk", ...d.edges.length ? ["one", "maybe", "many"] : [], ...d.edges.some((e) => e.how !== "declared") ? ["guess"] : [], "main", ...some((n) => n.tag === "declared") ? ["tag"] : [], ...some((n) => n.tag === "loose") ? ["tagloose"] : [], ...some((n) => n.idle) ? ["idle"] : [], ...on ? ["trunk"] : []],
+      more: [...some((n) => n.keys.some(([how]) => how === "loose")) ? ["loose"] : [], ...some((n) => n.keys.some(([how]) => how === "self")) ? ["self"] : [], ...d.hubs.length ? ["hub"] : []],
+      tools: [input, flip].filter(Boolean),
+      note: () => {
+        const hub = d.hubs[0];
+        return hub ? `${d.owned} tables have a declared key to ${hub}, so they carry a tag instead of ${d.owned} long lines. ${d.unowned ? `${d.unowned} more hold the project's id with no key declared, so the database does not check it.` : ""}` : "";
+      },
+      source: "Rebuilt by replaying the project's own database scripts into an empty database."
+    });
+    if (trunk && !on) out[out.findIndex((x) => x?.id === "wrap")].querySelector(".d-world").classList.add("no-trunk");
+    return out;
+  }
+  function seek() {
+    const word = state.find.trim().toLowerCase(), hits = word ? shown.nodes.filter((n) => n.id.toLowerCase().includes(word)) : [];
+    $("world").classList.toggle("sought", Boolean(word));
+    for (const n of $("world").querySelectorAll(".d-node")) n.classList.toggle("hit", hits.some((h) => h.id === n.dataset.n));
+  }
+  function physicalView() {
+    const all = sheets("physical"), d = sheetNow("physical"), hub = d.hub ?? [];
+    return [chooser("Groups of tables", all.map((g) => [g.name, g.name, String(thingsOf().find((x) => x.name === g.name).tables.length)]), d.name, (name) => go({ layer: "physical", sheet: name })), ...canvas(d, { legend: ["pk", "fk", ...d.nodes.some((n) => n.cols.some((c3) => c3.loose)) ? ["loose"] : [], ...d.edges.length ? ["one", "maybe", "many"] : [], ...d.edges.some((e) => e.how !== "declared") ? ["guess"] : []], note: () => `${d.what}.${hub.length ? ` Several of these tables also have a key to ${hub.join(" and ")}, which is not drawn.` : ""}`, source: "Tables with a dashed edge belong to another group." })];
+  }
+  function statesView() {
+    const all = sheets("states"), d = sheetNow("states"), against = d.edges.filter((e) => e.how === "against");
+    return [
+      chooser("Life cycles", all.map((g) => [g.id.slice(7), g.name]), d.id.slice(7), (id) => go({ layer: "states", sheet: id })),
+      ...canvas(d, { legend: ["start", "seen", ...d.edges.some((e) => e.how === "given") ? ["given"] : [], ...against.length ? ["against"] : [], ...d.edges.some((e) => e.how === "allowed") ? ["allowed"] : [], ...d.nodes.some((n) => n.end) ? ["final"] : []] }),
+      against.length ? el4("div", { class: "worth" }, el4("h3", {}, "Worth a look"), el4("p", {}, `${plural7(against.length, "move")} happened that the written rules forbid: ${against.map((e) => `${titleOf(d, e.a)} to ${titleOf(d, e.b)}`).join(", ")}. The rules are in `, at(d.book.file, d.book.line), d.book.used.length ? "." : ", and nothing in the code asks them.")) : null,
+      source("From ", mono(`${d.table}.${d.column}`), `, the values its own declaration allows and the moves the code makes between them.`)
+    ];
+  }
+  function crudView() {
+    const { groups, things } = D().api, open = state.shown.includes("api"), list = open ? groups : groups.slice(0, 18), rest = groups.slice(list.length), letters = { C: "creates", R: "reads", U: "updates", D: "deletes" };
+    return [
+      el4(
+        "div",
+        { class: "d-crud", style: `--n:${things.length}` },
+        el4("span", { class: "d-corner" }, "Calls"),
+        things.map((t) => el4("span", { class: "d-top" }, el4("button", { type: "button", onclick: () => go({ layer: "logical", pick: `f:${t}` }) }, t))),
+        list.map((g) => [el4("button", { type: "button", class: "d-who", onclick: () => go({ layer: "calls", find: `/${g.name}` }) }, el4("b", {}, g.name), el4("small", {}, plural7(g.n, "call"))), things.map((t) => {
+          const has2 = g.data[t] ?? "";
+          return el4("span", { class: `d-cell${/[CUD]/.test(has2) ? " is-changes" : has2 ? " is-looks" : ""}`, title: has2 ? `${g.name} ${[...has2].map((x) => letters[x]).join(", ")} ${t}` : null }, has2);
+        })])
+      ),
+      rest.length ? link(`Show ${rest.length} smaller groups`, () => reveal("api")) : null,
+      el4("ul", { class: "d-legend" }, el4("li", {}, el4("span", { class: "d-cell is-changes d-chip" }, "CU"), "changes the data"), el4("li", {}, el4("span", { class: "d-cell is-looks d-chip" }, "R"), "only reads it")),
+      source(`${num(D().api.seen)} of ${num(sum(groups, (g) => g.n))} routes reach a table in their handler or a function it calls. An empty square means this route's code names no table directly.`)
+    ];
+  }
+  const LETTER = { tn: 8.4, ts: 7.2, tf: 8.8 }, SAID2 = { sends: "sends", hears: "is heard by", writes: "puts data in", reads: "is read by", outside: "talks with", starts: "starts as", seen: "can become", allowed: "may become" };
+  let shownFor = null;
+  const zoneOfNode = (n, d = shownFor) => n.zone ?? d?.frames?.find((f) => f.id === n.in)?.zone ?? 0;
+  const clause = (text2, px) => {
+    const all = String(text2 ?? ""), room = Math.floor(px / LETTER.ts);
+    if (all.length <= room) return all;
+    const part = all.split(/, | and | with | that | for | from /)[0];
+    return part.length > 5 && part.length <= room ? part : "";
+  };
+  const halves = (name, px, per = LETTER.ts) => {
+    const all = String(name);
+    if (all.length * per <= px || !all.includes(" ")) return [all];
+    const cuts = [...all].flatMap((c3, i) => c3 === " " ? [i] : []), at3 = cuts.sort((a, b) => Math.abs(a - all.length / 2) - Math.abs(b - all.length / 2))[0];
+    return [all.slice(0, at3), all.slice(at3 + 1)];
+  };
+  function pen() {
+    const out = svg("svg", { viewBox: "0 0 300 196", preserveAspectRatio: "xMidYMid meet", "aria-hidden": "true" });
+    const text2 = (x, y, said, cls, px, more = {}) => {
+      const node2 = svg("text", { x, y, class: cls, ...more });
+      node2.textContent = cut(String(said), Math.max(2, Math.floor(px / LETTER[cls.slice(0, 2)])));
+      out.append(node2);
+    };
+    const box = (x, y, w, h, n, name, small) => {
+      const css = `nb k-${n.kind}${n.local ? " is-local" : ""}`, zone = zoneOfNode(n), pic = n.kind === "state" || w < 150 ? null : iconFor(n);
+      if (n.kind === "store" || n.kind === "data") out.append(svg("path", { d: `M${x},${y + 7} V${y + h - 7} A${w / 2},7 0 0,0 ${x + w},${y + h - 7} V${y + 7}`, class: css, "data-z": zone }), svg("ellipse", { cx: x + w / 2, cy: y + 7, rx: w / 2, ry: 7, class: css, "data-z": zone }));
+      else out.append(svg("rect", { x, y, width: w, height: h, rx: n.kind === "state" ? h / 2 : n.kind === "person" ? 17 : n.kind === "table" || n.kind === "system" ? 5 : 10, class: css, "data-z": zone }));
+      if (pic) {
+        const i = icon2(pic);
+        for (const [k, v] of Object.entries({ x: x + 11, y: y + h / 2 - 8 + (n.kind === "store" || n.kind === "data" ? 4 : 0), width: 16, height: 16 })) i.setAttribute(k, v);
+        out.append(i);
+      }
+      const left = pic ? x + 36 : x + 12, room = x + w - 8 - left, mid = y + h / 2 + (n.kind === "store" || n.kind === "data" ? 4 : 0), under2 = small && !(h < 50 && (n.kind === "store" || n.kind === "data")) ? clause(small, room) : "";
+      if (pic || under2) {
+        text2(left, under2 ? mid - 3 : mid + 5, name, "tn", room);
+        if (under2) text2(left, mid + 14, under2, "ts", room);
+      } else text2(x + w / 2, mid + 5, name, "tn", w - 12, { "text-anchor": "middle" });
+    };
+    const line = (pts, given = {}, zone = 0) => {
+      const e = { ...given, both: given.how === "outside" };
+      for (const [d, cls] of [[`M${pts.map((p) => p.join(",")).join(" L")}`, "ln"], ...tipsOf({ ...e, curve: false, pts }).filter(Boolean).map((d2) => [d2, "ln"])]) out.append(svg("path", { d, class: cls, "data-z": zone }));
+    };
+    return { out, text: text2, box, line };
+  }
+  const smallOf = (n) => n.kind === "table" ? (n.keys ?? n.cols?.filter((c3) => c3.key || c3.to.length).map((c3) => ["", c3.name]) ?? []).map(([, c3]) => c3).slice(0, 2).join(", ") : n.kind === "thing" ? n.what : n.kind === "data" ? plural7(n.tables.length, "table") : n.kind === "part" && !n.plain ? plural7(filesOf(n.name).length, "file") : n.kind === "event" ? n.carries?.length ? `carries ${n.carries.slice(0, 2).join(", ")}` : "" : n.kind === "job" ? plural7(n.steps.length, "step") : n.tech || n.what;
+  const sayOf = (e) => e.words ? e.words[0] : SAID2[e.how] ?? (e.says ? e.says : e.label?.lines && !/^\d/.test(e.label.lines[0]) ? e.label.lines.join(" ") : e.keys?.length ? e.keys[0].split(" \u2192 ")[0].split(".")[1] : e.n ? plural7(e.n, "import line") : "");
+  function chainCard(d) {
+    shownFor = d;
+    const p = pen(), node2 = new Map(d.nodes.map((n) => [n.id, n])), name = (id) => titleOf(d, id), marked = d.edges.some((e) => e.ends), fits = (id) => name(id).length * LETTER.tn <= 222, ok = (e) => !e.trunk && !e.soft && node2.has(e.a) && node2.has(e.b) && e.a !== e.b && node2.get(e.a).kind !== "start", real = d.edges.filter((e) => ok(e) && fits(e.a) && fits(e.b)), deg = /* @__PURE__ */ new Map();
+    for (const e of real) for (const x of [e.a, e.b]) deg.set(x, (deg.get(x) ?? 0) + 1);
+    const worth = (e) => (sayOf(e) ? sayOf(e).length <= 19 ? 4 : -12 : 0) + (e.how === "declared" || e.how === "seen" ? 1.5 : 0) + Math.log2(1 + (e.n ?? 0)) * 0.3, of = (ids) => new Set(ids.map((x) => node2.get(x).kind)).size * 1.5 + ids.reduce((n, x) => n + deg.get(x) * 0.15 + (node2.get(x).main ? 2 : 0) + (clause(smallOf(node2.get(x)), 222) ? 0.8 : 0), 0);
+    let best = null;
+    for (const e of real) {
+      const v = worth(e) + of([e.a, e.b]) - (marked ? 0 : 5);
+      if (!best || v > best.v) best = { v, steps: [e] };
+      if (!marked) {
+        for (const f of real) if (f !== e && f.a === e.b && f.b !== e.a) {
+          const w = worth(e) + worth(f) + of([e.a, e.b, f.b]);
+          if (w > best.v) best = { v: w, steps: [e, f] };
+        }
+      }
+    }
+    if (!best) {
+      d.nodes.slice(0, 3).forEach((n, i, all) => p.box(15, 98 - all.length * 32 + i * 64 + 8, 270, 48, n, name(n.id), smallOf(n)));
+      return p.out;
+    }
+    const list = [best.steps[0].a, ...best.steps.map((e) => e.b)], three = list.length === 3, h = three ? 44 : 54, step = three ? 76 : 134, top = three ? 0 : 4;
+    list.forEach((id, i) => p.box(15, top + i * step, 270, h, node2.get(id), name(id), node2.get(id).kind === "state" ? "" : smallOf(node2.get(id))));
+    best.steps.forEach((e, i) => {
+      const y = top + i * step + h, end = top + (i + 1) * step;
+      p.line([[150, y], [150, end]], e, node2.get(e.a).kind === "table" ? zoneOfNode(node2.get(e.a)) : e.curve ? zoneOfEdge(d, e) : 0);
+      p.text(160, (y + end) / 2 + 4, sayOf(e), "ts", 140);
+    });
+    return p.out;
+  }
+  function fanCard(d) {
+    shownFor = d;
+    const p = pen(), node2 = new Map(d.nodes.map((n) => [n.id, n])), size = (id) => titleOf(d, id).length * LETTER.tn, of = (id) => d.edges.filter((e) => e.a === id && size(e.b) <= 118), from = [...new Set(d.edges.map((e) => e.a))].filter((id) => size(id) <= 222).sort((a, b) => of(b).length - of(a).length)[0], list = of(from).slice(0, 2);
+    p.box(15, 2, 270, 54, node2.get(from), titleOf(d, from), smallOf(node2.get(from)));
+    list.forEach((e, i) => {
+      const x = list.length === 1 ? 150 : 80 + i * 140;
+      p.line([[150, 56], [150, 92], [x, 92], [x, 128]], e);
+      p.box(x - 66, 128, 132, 56, { ...node2.get(e.b), tech: "" }, titleOf(d, e.b), node2.get(e.b).tech);
+    });
+    p.text(158, 80, "needs", "ts", 60);
+    return p.out;
+  }
+  function sheetCard(d) {
+    shownFor = d;
+    const p = pen(), t = [...d.nodes].filter((n) => !n.far).sort((a, b) => (a.name.length > 29) - (b.name.length > 29) || Math.abs(a.cols.length - 7) - Math.abs(b.cols.length - 7) || b.cols.filter((c3) => c3.to.length).length - a.cols.filter((c3) => c3.to.length).length)[0], rows = t.cols.slice(0, 7), h = 32 + rows.length * 21 + 6, y = Math.max(3, (196 - h) / 2);
+    p.out.append(svg("rect", { x: 15, y, width: 270, height: h, rx: 7, class: "nb k-table", "data-z": t.zone }), svg("rect", { x: 15, y, width: 270, height: 29, rx: 7, class: "nb k-table is-main", "data-z": t.zone }));
+    p.text(26, y + 20, t.name, "tn", 252);
+    rows.forEach((c3, i) => {
+      const at3 = y + 48 + i * 21;
+      if (c3.key || c3.to.length) p.out.append(svg("path", { d: c3.key ? `M31,${at3 - 9} l5,5 -5,5 -5,-5 z` : `M27,${at3 - 9} l8,5 -8,5 z`, class: "mk", "data-z": t.zone }));
+      p.text(43, at3, c3.name, c3.key ? "ts tb7" : "ts", 158);
+      p.text(274, at3, c3.type, "ts", 72, { "text-anchor": "end" });
+    });
+    return p.out;
+  }
+  function placeCard(d) {
+    shownFor = d;
+    const p = pen(), up = (id) => {
+      const f = d.frames.find((x) => x.id === id);
+      return f ? [f.id, ...up(f.in)] : [];
+    }, node2 = new Map(d.nodes.map((n) => [n.id, n])), outer2 = (n) => up(n.in).at(-1), both = d.edges.filter((e) => node2.get(e.a).in && node2.get(e.b).in && outer2(node2.get(e.a)) === outer2(node2.get(e.b)) && [e.a, e.b].every((id) => node2.get(id).name.length * LETTER.tn <= 206)), pair = both.find((e) => node2.get(e.a).in !== node2.get(e.b).in && node2.get(e.a).kind === "piece" && node2.get(e.b).kind === "piece") ?? both.find((e) => node2.get(e.a).in !== node2.get(e.b).in) ?? both[0], some = pair ? [node2.get(pair.a), node2.get(pair.b)] : d.nodes.filter((n) => n.in).slice(0, 2), frame = d.frames.find((f) => f.id === outer2(some[0]));
+    p.out.append(svg("rect", { x: 3, y: 3, width: 294, height: 190, rx: 6, class: "fr f-place" }));
+    p.text(13, 21, frame.label, "tf", 270);
+    const end = [];
+    some.forEach((n, i) => {
+      const inner = d.frames.find((f) => f.id === n.in), y = i ? 124 : 30;
+      if (inner && inner !== frame) {
+        p.out.append(svg("rect", { x: 13, y, width: 274, height: 62, rx: 5, class: "fr f-place" }));
+        p.text(22, y + 15, inner.label, "ts", 250);
+        p.box(21, y + 21, 258, 34, n, n.name);
+        end.push(i ? y + 21 : y + 55);
+      } else {
+        p.box(21, y + 9, 258, 44, n, n.name, n.tech);
+        end.push(i ? y + 9 : y + 53);
+      }
+    });
+    if (pair) {
+      p.line([[250, end[0]], [250, end[1]]], pair);
+      p.text(238, (end[0] + end[1]) / 2 + 4, pair.how, "ts", 210, { "text-anchor": "end" });
+    }
+    return p.out;
+  }
+  function gridCard(rows, cols, label, head2, cell, left) {
+    const p = pen(), w = (298 - left) / cols.length, heads = cols.map((c3, k) => halves(head2(c3, k), w - 3)), top = heads.some((x) => x.length > 1) ? 34 : 22, h = Math.min(34, (194 - top) / rows.length);
+    heads.forEach((x, k) => x.forEach((t, i) => p.text(left + k * w + w / 2, top - 8 - (x.length - 1 - i) * 13, t, "ts tb7", w + 6, { "text-anchor": "middle" })));
+    rows.forEach((r, i) => {
+      p.text(2, top + i * h + h / 2 + 4, label(r, i), "ts tb7", left - 6);
+      cols.forEach((c3, k) => {
+        const [said, cls, v] = cell(r, c3);
+        p.out.append(svg("rect", { x: left + k * w + 2, y: top + 2 + i * h, width: w - 4, height: h - 4, rx: 5, class: cls, style: `--v:${v}` }));
+        if (said) p.text(left + k * w + w / 2, top + i * h + h / 2 + 5, said, "tn", w, { "text-anchor": "middle" });
+      });
+    });
+    return p.out;
+  }
+  function matrixCard() {
+    const names = mapOrder().filter((n) => nameOf(n).length <= 17), all = names.length >= 5 ? names : mapOrder(), n2 = (a, b) => a === b ? 0 : places(a, b).length, tie2 = (a, b) => (n2(a, b) > 0) + (n2(b, a) > 0) + (n2(a, b) + n2(b, a)) / 400, pairs = all.flatMap((a) => all.map((b) => [a, b])).sort((p, q) => tie2(...q) - tie2(...p)), top = [...pairs[0]];
+    while (top.length < Math.min(5, all.length)) top.push(all.filter((x) => !top.includes(x)).sort((x, y) => sum(top, (t) => tie2(t, y)) - sum(top, (t) => tie2(t, x)))[0]);
+    const max = Math.max(1, ...top.flatMap((a) => top.map((b) => n2(a, b)))), out = gridCard(top, top, (n, i) => `${i + 1} ${nameOf(n)}`, (n, i) => i + 1, (a, b) => {
+      const n = n2(a, b);
+      return a === b ? ["\u2013", "self", 0] : [n || "", "sq", n ? (0.2 + 0.7 * n / max).toFixed(2) : 0.04];
+    }, 146);
+    const note = svg("text", { x: 2, y: 14, class: "ts" });
+    note.textContent = "This part uses \u2192";
+    out.append(note);
+    return out;
+  }
+  function crudCard() {
+    const { groups, things } = D().api, list = groups.filter((g) => Object.keys(g.data).length && g.name.length <= 13).slice(0, 5), busy = (t) => list.filter((g) => g.data[t]).length, used = [...things].filter(busy).sort((a, b) => Math.max(...a.split(" ").map((w) => w.length > 8)) - Math.max(...b.split(" ").map((w) => w.length > 8)) || busy(b) - busy(a)).slice(0, 3);
+    return gridCard(list, used, (g) => g.name, (t) => t, (g, t) => {
+      const has2 = g.data[t] ?? "";
+      return [has2, /[CUD]/.test(has2) ? "sq hot" : "sq", /[CUD]/.test(has2) ? 0.5 : has2 ? 0.3 : 0.04];
+    }, 98);
+  }
+  function runCard() {
+    const p = pen(), said = (x) => x === "You" ? "You" : nameOf(x), tries = flowsOf().flatMap((f) => {
+      const who2 = [...new Set(f.steps.flatMap((x) => [x.from, x.to]))];
+      return who2.flatMap((a, i) => who2.slice(i + 1).map((b) => ({ who: [a, b], steps: f.steps.filter((x) => x.from === a && x.to === b || x.from === b && x.to === a).slice(0, 4) })));
+    }), worth = (t) => t.steps.length * 9 + (t.who.every((w) => halves(said(w), 134).every((x) => x.length <= 18)) ? 20 : 0) + (t.steps.every((x) => x.calls[0][0].length <= 20) ? 2 : 0) + (new Set(t.steps.map((x) => x.from)).size > 1 ? 1 : 0), { who, steps } = tries.sort((a, b) => worth(b) - worth(a))[0], at3 = (name) => name === who[0] ? 75 : 225, end = 64 + (steps.length - 1) * 36 + 16, down = Math.max(0, (194 - end) / 2);
+    who.forEach((name) => {
+      p.out.append(svg("path", { d: `M${at3(name)},${down + 34} V${down + end}`, class: "life" }));
+      p.box(at3(name) - 74, down, 148, 36, { kind: "part", zone: name === "You" ? 0 : zoneOf(name) }, "");
+      const two = halves(said(name), 134);
+      two.forEach((t, i) => p.text(at3(name), down + (two.length > 1 ? 15 + i * 14 : 23), t, "ts tb7", 146, { "text-anchor": "middle" }));
+    });
+    steps.forEach((x, i) => {
+      const y = down + 66 + i * 36, a = at3(x.from), b = at3(x.to);
+      p.line([[a, y], [b, y]]);
+      p.text(150, y - 6, x.calls[0][0], "ts", 152, { "text-anchor": "middle" });
+    });
+    return p.out;
+  }
+  const tiny = (d) => d === "grid" ? matrixCard() : d === "crud" ? crudCard() : d === "flow" ? runCard() : d.id === "runs" ? placeCard(d) : d.id === "libs" ? fanCard(d) : d.id.startsWith("physical:") ? sheetCard(d) : chainCard(d);
+  const R8_COLOURS = ["#367bd5", "#118a86", "#7556ce", "#ba641d", "#b34478", "#138278", "#456dce", "#536fc2", "#168260", "#a45226", "#7654c8"];
+  const r8Colour = (seed) => {
+    let h = 7;
+    for (const ch of String(seed)) h = h * 31 + ch.charCodeAt(0) >>> 0;
+    return R8_COLOURS[h % R8_COLOURS.length];
+  };
+  const r8Zoom = () => typeof state.zoom === "number" && Number.isFinite(state.zoom) ? state.zoom : 1;
+  const r8Style = (d) => {
+    const z = r8Zoom();
+    return `width:${Math.round(z * 100)}%;max-width:${Math.round(z * Math.max(1160, d.w || 1080))}px;min-width:${Math.round(z * 760)}px;`;
+  };
+  const r8Icon = (name, size, colour, x = -size / 2, y = -size / 2) => {
+    const node2 = svg("svg", { class: "i r8-ic", x, y, width: size, height: size, viewBox: "0 0 24 24", "aria-hidden": "true" });
+    node2.style.width = `${size}px`;
+    node2.style.height = `${size}px`;
+    node2.style.stroke = colour;
+    node2.style.color = colour;
+    node2.append(svg("use", { href: `#i-${name}` }));
+    return node2;
+  };
+  const r8KnownIcon = (name) => ["play", "box", "folder", "file-text", "flask", "layout-dashboard", "app-window", "bot", "table", "users", "user", "globe", "database", "monitor", "server", "terminal", "plug", "refresh-cw", "zap", "list-checks", "shield-check", "package", "mail", "file-code", "file-cog", "file-json", "file-type", "book-open"].includes(name) ? name : "box";
+  const r8Btn = (text2, onclick, cls = "") => el4("button", { type: "button", class: `r8-btn ${cls}`.trim(), onclick }, text2);
+  const r8Tools = (legend, buttons) => el4("div", { class: "r8-tools row" }, el4("small", { class: "r8-legend" }, legend), el4("span", { class: "push" }), ...buttons);
+  const r8ZoomButtons = () => [r8Btn("\u2212", () => r8SetZoom(-0.25)), el4("small", { "data-zoom": "pct" }, `${Math.round(r8Zoom() * 100)}%`), r8Btn("+", () => r8SetZoom(0.25)), r8Btn("Whole", () => r8SetZoom(0))];
+  function r8SetZoom(delta) {
+    const now = r8Zoom();
+    state.zoom = delta === 0 ? 1 : Math.min(2.5, Math.max(0.65, now + delta));
+    amend({ zoom: state.zoom, lensPan: delta ? state.lensPan : null });
+    redraw();
+  }
+  const r8Proof = (proof, key2) => {
+    const list = proof ?? [];
+    if (!list.length) return null;
+    const shown2 = state.shown.includes(key2);
+    const rows = (shown2 ? list : list.slice(0, 4)).map(([file, line, text2]) => el4("div", { class: "r8-code" }, at(file, line), " ", mono(cut(text2, 120), "quote")));
+    return el4(
+      "details",
+      { onclick: (event) => {
+        if (event.target.closest("summary") && list.length > 4) {
+          event.preventDefault();
+          amend({ shown: shown2 ? state.shown.filter((x) => x !== key2) : [...state.shown, key2] });
+          redraw();
+        }
+      } },
+      el4("summary", {}, list.length === 1 ? "View source \xB7 1 line" : `View source \xB7 ${list.length} lines`),
+      ...rows
+    );
+  };
+  const r8TextFit = (node2, max) => {
+    if (String(node2.textContent).length > max) {
+      node2.setAttribute("textLength", String(Math.round(max * 7.2)));
+      node2.setAttribute("lengthAdjust", "spacingAndGlyphs");
+    }
+    return node2;
+  };
+  function r8NodeIcon(n, kind) {
+    if (kind === "simple") return r8KnownIcon(n.icon || iconOf(n.name));
+    if (kind === "components") return n.role === "hub" ? "box" : n.tech === "mixin" ? "package" : n.role === "importer" ? "plug" : "file-code";
+    if (kind === "layers") return r8KnownIcon(n.icon || (n.kind === "store" ? "database" : "server"));
+    if (kind === "trail") {
+      const id = String(n.job || n.tech || "");
+      return id === "mode" ? "zap" : /build|test/.test(id) ? "package" : /publish/.test(id) ? "list-checks" : /merge|manifest/.test(id) ? "box" : "list-checks";
+    }
+    return "box";
+  }
+  function r8Curve(pts) {
+    if (pts.length > 2) return `M${pts.map((p) => `${p[0]},${p[1]}`).join(" L")}`;
+    const [[x1, y1], [x2, y2]] = pts, mx = (x1 + x2) / 2;
+    return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+  }
+  function r8Marker(defs, id) {
+    const marker = svg("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" });
+    marker.append(svg("path", { d: "M0 0L10 5 0 10Z", fill: "#758298" }));
+    defs.append(marker);
+  }
+  function simpleLayout(d, selected, focus, extra) {
+    const links = /* @__PURE__ */ new Map();
+    for (const edge of d.edges) {
+      if (edge.a !== selected && edge.b !== selected) continue;
+      const other = edge.a === selected ? edge.b : edge.a;
+      if (!links.has(other)) links.set(other, []);
+      links.get(other).push(edge);
+    }
+    const hub = d.nodes.find((n) => n.id === selected);
+    const peers = d.nodes.filter((n) => n !== hub && (extra || !(n.hidden || n.optional)) && (!focus || links.has(n.id) || extra && n.optional || !links.size));
+    const rows = Math.ceil(peers.length / 2), h = Math.max(380, rows * 126 + 24), w = 864;
+    const place2 = (n, x, y) => ({ ...n, title: nameOf(n.name), x, y, w: 0, h: 0, optional: false, hidden: false });
+    const nodes = [place2(hub, w / 2, h / 2)], edges = [];
+    peers.forEach((n, i) => {
+      const side = i % 2 ? 1 : -1, count3 = side < 0 ? rows : peers.length - rows;
+      const rank = Math.floor(i / 2) - (count3 - 1) / 2;
+      const x = w / 2 + side * 308, y = h / 2 + rank * 126;
+      nodes.push(place2(n, x, y));
+      const pair = links.get(n.id);
+      if (!pair) return;
+      const pts = [[w / 2 + side * 90, h / 2 + 26 + rank * 10], [x - side * 90, y + 26]];
+      if (pair[0].b === selected) pts.reverse();
+      edges.push({ ...pair[0], pts, mutual: pair.some((e) => e.a !== pair[0].a), says: "" });
+    });
+    return { nodes, edges, w, h };
+  }
+  function lensCamera(out, w, h) {
+    const z = r8Zoom(), width = w / z, height = h / z;
+    out.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    let [x, y] = state.lensPan || [0, 0], drag2;
+    const clamp = (v, size, span2) => Math.sign(v) * Math.min(Math.abs(v), size / 2 + span2 * 0.2);
+    function move(dx, dy) {
+      x = clamp(x + dx, w, width);
+      y = clamp(y + dy, h, height);
+      out.setAttribute("viewBox", `${(w - width) / 2 + x} ${(h - height) / 2 + y} ${width} ${height}`);
+    }
+    move(0, 0);
+    const save2 = () => amend({ lensPan: [x, y] });
+    out.style.cssText = `width:100%;min-width:0;max-width:1100px;height:clamp(320px,52vh,650px);touch-action:none;cursor:grab;user-select:none`;
+    out.setAttribute("tabindex", "0");
+    out.addEventListener("pointerdown", (e) => {
+      if (!e.isPrimary || e.button !== 0 || e.target.closest(".lens-node")) return;
+      e.preventDefault();
+      out.focus({ preventScroll: true });
+      out.setPointerCapture(e.pointerId);
+      drag2 = e;
+      out.style.cursor = "grabbing";
+    });
+    out.addEventListener("pointermove", (e) => {
+      if (drag2?.pointerId !== e.pointerId) return;
+      const scale = out.getScreenCTM().a;
+      move((drag2.clientX - e.clientX) / scale, (drag2.clientY - e.clientY) / scale);
+      drag2 = e;
+    });
+    out.addEventListener("lostpointercapture", (e) => {
+      if (drag2?.pointerId !== e.pointerId) return;
+      drag2 = null;
+      out.style.cursor = "grab";
+      save2();
+    });
+    out.addEventListener("keydown", (e) => {
+      const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const step = 44 / out.getScreenCTM().a;
+      move(delta[0] * step, delta[1] * step);
+      save2();
+    });
+  }
+  function lensSvg(d, { selected, focus, showOptional, kind }) {
+    if (kind === "simple") d = simpleLayout(d, selected, focus, showOptional);
+    const visible = d.nodes.filter((n) => !(n.hidden && !showOptional) && !(n.optional && !showOptional));
+    const vis = new Set(visible.map((n) => n.id));
+    const height = showOptional && d.h ? d.h : d.h_main || d.h || 480;
+    const out = svg("svg", { class: "r8-svg r8-lens", viewBox: `0 0 ${d.w || 1080} ${height}`, "aria-label": kind === "simple" ? "Simple diagram" : "Components diagram" });
+    out.setAttribute("style", r8Style(d));
+    const defs = svg("defs", {});
+    r8Marker(defs, `r8-arr-${kind === "simple" ? "s" : "c"}`);
+    out.append(defs);
+    if (kind === "simple") lensCamera(out, d.w, height);
+    for (const f of d.frames ?? []) {
+      out.append(svg("rect", { x: f.x, y: f.y, width: f.w, height: f.h, rx: 23, fill: "var(--dy-accent-soft)", "fill-opacity": ".25", stroke: "#758298", "stroke-dasharray": "5 5" }));
+      const label = svg("text", { x: f.x + 15, y: f.y + 20, class: "note" });
+      label.textContent = String(f.label || "").toUpperCase();
+      out.append(label);
+    }
+    const neighbours = /* @__PURE__ */ new Set();
+    for (const e of d.edges) if (e.a === selected || e.b === selected) {
+      neighbours.add(e.a);
+      neighbours.add(e.b);
+    }
+    for (const e of d.edges) {
+      if (!vis.has(e.a) || !vis.has(e.b) || !e.pts) continue;
+      const lit = e.a === selected || e.b === selected;
+      const path = svg("path", { d: r8Curve(e.pts), class: `r8-road${lit ? " lit" : ""}`, "marker-end": `url(#r8-arr-${kind === "simple" ? "s" : "c"})`, opacity: String(focus && selected && !lit ? 0.15 : 1), "data-e": e.id });
+      if (kind === "simple" && e.mutual) path.setAttribute("marker-start", "url(#r8-arr-s)");
+      out.append(path);
+      if (e.says) {
+        const mid = e.pts.length > 2 ? e.pts[1] : [(e.pts[0][0] + e.pts[1][0]) / 2, (e.pts[0][1] + e.pts[1][1]) / 2];
+        const text2 = svg("text", { x: mid[0], y: mid[1] - 8, "text-anchor": "middle", class: "note r8-edge-label" });
+        text2.textContent = e.says;
+        out.append(text2);
+      }
+    }
+    for (const n of visible) {
+      const cx = n.x + n.w / 2, cy = n.y + n.h / 2, colour = r8Colour(n.name);
+      const near2 = n.id === selected || neighbours.has(n.id);
+      const op = focus && selected && !near2 ? 0.28 : 1;
+      const group = svg("g", { class: `r8-node lens-node${n.id === selected ? " chosen" : ""}`, transform: `translate(${Math.round(cx)} ${Math.round(cy)})`, opacity: String(op), "data-node": n.id, "aria-label": n.title || n.name, role: "button", tabindex: "0" });
+      if (kind === "simple" && n.kind === "part") group.setAttribute("data-part", n.name);
+      group.append(svg("circle", { cx: 0, cy: -10, r: 46, fill: "var(--dy-surface)", stroke: colour, "stroke-width": 2.5, class: "face" }));
+      group.append(svg("circle", { cx: 0, cy: -10, r: 39, fill: colour, opacity: ".13" }));
+      const art = svg("g", { class: "art" });
+      const ic = r8Icon(r8NodeIcon(n, kind === "simple" ? "simple" : "components"), 42, colour, -21, -31);
+      ic.setAttribute("y", "-31");
+      art.append(ic);
+      group.append(art);
+      group.append(svg("rect", { x: -84, y: 8, width: 168, height: 36, rx: 18, fill: "var(--dy-surface)", stroke: n.id === selected ? "var(--dy-accent-text)" : "var(--dy-border)", "stroke-width": n.id === selected ? 3 : 1.5, class: "face" }));
+      const title = svg("text", { x: 0, y: 32, "text-anchor": "middle", style: `font-size:${String(n.title || n.name).length > 20 ? 12 : 15}px` });
+      title.textContent = n.title || n.name;
+      r8TextFit(title, 20);
+      group.append(title);
+      const pickNode = () => {
+        if (kind === "simple") {
+          if (state.part === n.name) go({ tech: false, zoom: state.zoom, focus: state.focus, extra: state.extra });
+          else pick2(n.name);
+        } else selectComponent(n.id);
+      };
+      group.addEventListener("click", (event) => {
+        event.stopPropagation();
+        pickNode();
+      });
+      group.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          pickNode();
+        }
+      });
+      out.append(group);
+    }
+    return out;
+  }
+  function lensMini(d) {
+    try {
+      const p = pen(), by = new Map((d.nodes || []).filter((n) => !n.hidden).map((n) => [n.id, n]));
+      const hub = by.get(d.hub) || by.get("part:" + d.centre) || [...by.values()][0];
+      if (!hub) return p.out;
+      const links = (d.edges || []).filter((e) => (e.a === hub.id || e.b === hub.id) && by.has(e.a) && by.has(e.b)).slice(0, 2);
+      p.box(15, 6, 270, 54, hub, hub.title || hub.name, hub.tech || "");
+      const others = links.map((e) => by.get(e.a === hub.id ? e.b : e.a));
+      others.forEach((other, i) => {
+        const x = others.length === 1 ? 150 : 82 + i * 136, edge = links[i];
+        p.line([[150, 60], [150, 90], [x, 90], [x, 112]], edge);
+        p.box(x - 64, 112, 128, 64, other, other.title || other.name, other.tech || "");
+      });
+      return p.out;
+    } catch {
+      return null;
+    }
+  }
+  function layersMini(d) {
+    try {
+      const p = pen(), list = (d.nodes || []).filter((n) => !n.hidden).slice(0, 3);
+      list.forEach((n, i) => {
+        const x = list.length === 1 ? 150 : 56 + i * 94;
+        p.box(x - 44, i === 0 ? 22 : 108, 88, 52, { ...n, kind: n.kind === "store" ? "store" : "piece", sort: n.kind === "store" ? "store" : "service" }, cut(n.title || n.name, 13), cut(n.tech || "", 14));
+      });
+      if (list.length > 1) p.line([[150, 74], [150, 108]], {});
+      if (list.length > 2) p.line([[150, 74], [56 + 2 * 94, 108]], {});
+      return p.out;
+    } catch {
+      return null;
+    }
+  }
+  function previewOf(id) {
+    try {
+      if (id === "simple") return lensMini(P().lens || { nodes: [], edges: [] }) || genericPreview("box");
+      if (id === "parts") return lensMini(drawing("parts")) || genericPreview("box");
+      if (id === "runs") return layersMini(drawing("runs")) || genericPreview("database");
+      const view2 = VIEWS[id];
+      if (!view2) return genericPreview("box");
+      const pic = view2.pic ? view2.pic() : null;
+      if (!pic) return genericPreview("file-text");
+      return tiny(pic);
+    } catch {
+      return genericPreview("box");
+    }
+  }
+  function genericPreview(iconName) {
+    const out = svg("svg", { viewBox: "0 0 300 196", preserveAspectRatio: "xMidYMid meet", "aria-hidden": "true" });
+    out.append(svg("rect", { x: 40, y: 46, width: 220, height: 104, rx: 14, fill: "var(--dy-surface-strong)", stroke: "var(--dy-border)" }));
+    const wrap = svg("g", { transform: "translate(150 98)" });
+    wrap.append(r8Icon(r8KnownIcon(iconName), 42, "#758298"));
+    out.append(wrap);
+    return out;
+  }
+  const pendingStars = /* @__PURE__ */ new Map();
+  let favouriteVersion = 0;
+  async function loadFavourites() {
+    if (!HOST.loadFavourites) {
+      state.favouritesReady = true;
+      render();
+      return;
+    }
+    const version = favouriteVersion;
+    state.favouritesError = null;
+    try {
+      const list = await HOST.loadFavourites();
+      if (version === favouriteVersion) state.favourites = Array.isArray(list) ? list.filter((x) => typeof x === "string") : [];
+    } catch (error) {
+      if (version === favouriteVersion) state.favouritesError = error?.message || "Favourites could not be read just now.";
+    }
+    state.favouritesReady = true;
+    render();
+  }
+  const STAR_WORDS = { simple: ["Simple", "Project lens", "The project at a glance: one part and its neighbours."] };
+  function starMeta(id) {
+    if (id === "simple") return { group: "Simple", title: "Project lens", says: `${plural7(P().parts.length, "part")} \xB7 ${plural7((P().lens?.edges || []).length, "link")}` };
+    if (id in VIEWS) return { group: groupOf(id)?.[0] || "Drawing", title: VIEWS[id].name, says: VIEWS[id].title };
+    return { group: "Drawing", title: id, says: "" };
+  }
+  function paintStar(button2, id, remove = false) {
+    const on = state.favourites.includes(id), busy = pendingStars.has(id);
+    button2.disabled = busy;
+    button2.setAttribute("aria-busy", String(busy));
+    if (!remove) {
+      button2.classList.toggle("gold", on);
+      button2.setAttribute("aria-pressed", String(on));
+    }
+    if (busy) button2.textContent = pendingStars.get(id) ? "\u2605 Saving\u2026" : "\u2606 Saving\u2026";
+    else button2.textContent = remove ? "\u2605 Remove" : on ? "\u2605 Starred" : "\u2606 Add to favourites";
+    return button2;
+  }
+  function starButton(id, remove = false) {
+    const button2 = el4("button", { type: "button", class: remove ? "r8-btn gold" : "r8-btn border", onclick: () => toggleStar(id) });
+    if (!remove) button2.dataset.star = id;
+    return paintStar(button2, id, remove);
+  }
+  async function toggleStar(id) {
+    if (pendingStars.has(id)) return;
+    if (!HOST.setFavourite) {
+      state.starError = "Stars cannot be saved in this window right now.";
+      toast("Stars cannot be saved in this window right now.");
+      redraw();
+      return;
+    }
+    const on = !state.favourites.includes(id), version = favouriteVersion;
+    pendingStars.set(id, on);
+    state.starError = null;
+    redraw();
+    try {
+      const saved2 = await HOST.setFavourite(id, on);
+      const list = Array.isArray(saved2) ? saved2 : saved2?.favourites;
+      if (!Array.isArray(list) || list.includes(id) !== on) throw new Error("That star could not be saved just now.");
+      if (version === favouriteVersion || state.favourites.includes(id) !== on) {
+        state.favourites = list.filter((x) => typeof x === "string");
+      }
+      favouriteVersion++;
+      state.favouritesReady = true;
+      state.favouritesError = null;
+    } catch (error) {
+      state.starError = error?.message || "That star could not be saved just now.";
+      toast("That star could not be saved just now.");
+    } finally {
+      pendingStars.delete(id);
+      redraw();
+    }
+  }
+  function openDrawing(id) {
+    if (id === "simple") go({ tech: false, zoom: state.zoom, focus: state.focus, extra: state.extra });
+    else if (id in VIEWS) go({ tech: true, layer: id });
+  }
+  function galleryView() {
+    if (state.favouritesError) {
+      return el4("div", { class: "r8-board" }, el4("div", { class: "r8-empty" }, el4("h3", {}, "Favourites could not be read"), el4("p", { class: "r8-warn" }, state.favouritesError), r8Btn("Try again", loadFavourites, "border")));
+    }
+    if (!state.favouritesReady) return el4("div", { class: "r8-board" }, el4("div", { class: "r8-empty" }, el4("p", {}, "Reading your favourites\u2026")));
+    const ids = state.favourites.slice();
+    if (!ids.length) {
+      return el4("div", { class: "r8-board" }, el4("div", { class: "r8-empty" }, el4("h3", {}, "Keep a drawing close"), el4("p", {}, "Open any drawing and choose \u2606 Add to favourites."), r8Btn("Browse Simple \u2192", () => go({ tech: false, zoom: state.zoom, focus: state.focus, extra: state.extra }), "on")));
+    }
+    const tiles = ids.map((id) => {
+      const meta = starMeta(id), available = id === "simple" ? Boolean(P().lens) : id in VIEWS && Boolean(has(id));
+      return el4(
+        "div",
+        { class: `r8-tile${available ? "" : " unavailable"}`, "data-fav": id },
+        el4(
+          "button",
+          { type: "button", class: "r8-tile-open", title: available ? `Open ${meta.title}` : "Not drawn for this project", onclick: () => openDrawing(id) },
+          el4("span", { class: "r8-tile-pic" }, previewOf(id)),
+          el4("small", {}, meta.group),
+          el4("strong", {}, meta.title),
+          el4("span", { class: "r8-tile-says" }, available ? meta.says : "Not drawn for this project: its code shows nothing to draw.")
+        ),
+        el4("div", { class: "r8-acts" }, starButton(id, true))
+      );
+    });
+    return el4("div", { class: "r8-board" }, state.starError ? el4("div", { class: "r8-empty" }, el4("p", { class: "r8-warn" }, state.starError)) : null, el4("div", { class: "r8-shelf" }, ...tiles));
+  }
+  function lensMapView() {
+    const d = P().lens;
+    if (!d || !d.nodes || !d.nodes.length) return mapView();
+    const wanted = state.walk !== null ? P().path[state.walk] : state.part || d.centre;
+    const node2 = d.nodes.find((n) => n.name === wanted) || d.nodes.find((n) => n.name === d.centre) || d.nodes[0];
+    const selectedId = node2.id;
+    const focus = state.focus !== false;
+    const showOptional = Boolean(state.extra);
+    const relationships = d.edges.filter((e) => !focus || e.a === selectedId || e.b === selectedId);
+    const edges = relationships.length;
+    const legend = state.part ? `Focused on ${nameOf(node2.name)} \xB7 ${plural7(edges, "link")}` : `Arrows point to the part used \xB7 Drag to move or use arrow keys`;
+    const tools = r8Tools(legend, [
+      r8Btn(focus ? "Show all" : "Focus links", () => {
+        amend({ focus: !focus });
+        redraw();
+      }, focus ? "on" : ""),
+      r8Btn(state.extra ? "Hide behind the scenes" : "Show behind the scenes", () => {
+        amend({ extra: !state.extra });
+        redraw();
+      }, state.extra ? "on" : ""),
+      ...r8ZoomButtons()
+    ]);
+    const detail = el4(
+      "div",
+      { class: "r8-detail" },
+      el4(
+        "div",
+        { class: "r8-about" },
+        el4("small", { class: "r8-kind" }, `Part \xB7 ${plural7(node2.files ?? partOf(node2.name)?.files ?? 0, "file")}`),
+        el4("h3", {}, nameOf(node2.name)),
+        el4("p", {}, node2.what || whatOf(node2.name) || ""),
+        el4(
+          "div",
+          { class: "r8-acts" },
+          partOf(node2.name) ? el4("button", { type: "button", class: "r8-btn border", onclick: () => rename(node2.name) }, "Rename") : null,
+          el4("button", { type: "button", class: "r8-btn border", onclick: () => go({ tech: true, layer: "parts" }) }, "See components \u2192"),
+          el4("button", { type: "button", class: "r8-btn on", onclick: () => {
+            const at3 = Math.max(0, d.main.indexOf(node2.name));
+            pick2(d.main[(at3 + 1) % d.main.length]);
+          } }, "Next part \u2192")
+        )
+      ),
+      el4("div", {}, el4("p", { class: "r8-note" }, `${plural7(node2.files ?? 0, "file")} \xB7 ${plural7(d.edges.length, "link")} between the main parts. Every line is read from the project's own files.`))
+    );
+    detail.lastElementChild.append(el4(
+      "details",
+      {},
+      el4("summary", {}, focus ? "Connections for this part" : "All connections"),
+      relationships.map((e) => {
+        const label = (id) => nameOf(d.nodes.find((n) => n.id === id)?.name || id);
+        return el4("div", { class: "r8-note" }, `${label(e.a)} uses ${label(e.b)}`, r8Proof(e.proof, e.id));
+      })
+    ));
+    const extra = state.extra && d.optional?.length ? el4("div", { class: "r8-extra" }, el4("small", { class: "r8-legend" }, "Optional branches \xB7 behind the scenes"), el4("div", { class: "r8-chips" }, d.optional.map((name) => el4("button", { type: "button", class: "r8-chip", onclick: () => pick2(name) }, nameOf(name))))) : null;
+    return el4("div", { class: "r8-board r8-simple-board" }, tools, el4("div", { class: "r8-stage lens" }, lensSvg(d, { selected: selectedId, focus, showOptional, kind: "simple" })), detail, extra);
+  }
+  function selectComponent(id) {
+    amend({ pick: `n:${id}`, focus: state.focus });
+    redraw();
+  }
+  function componentsView() {
+    const def = drawing("parts");
+    if (!def) return el4("div", { class: "r8-board" }, el4("div", { class: "r8-empty" }, el4("p", {}, "No components were drawn for this project.")));
+    if (def.how !== "lens") return canvas(def, { legend: ["import"], source: "Read from the import lines. The grouping into parts is chosen for you." });
+    if (!def.nodes || !def.nodes.length) return el4("div", { class: "r8-board" }, el4("div", { class: "r8-empty" }, el4("p", {}, "No components were drawn for this project.")));
+    const showAll = state.focus === false;
+    const d = showAll && drawing("parts:all") ? drawing("parts:all") : def;
+    let selected = d.nodes.find((n) => n.id === (state.pick ? state.pick.slice(2) : d.hub)) || d.nodes.find((n) => n.id === d.hub) || d.nodes[0];
+    const hub = d.nodes.find((n) => n.id === d.hub) || d.nodes[0];
+    const importer = d.nodes.find((n) => n.role === "importer");
+    const extra = d.extra_count || d.hidden_count || 0;
+    const bits = [`Inside ${d.boundary || "this boundary"}`];
+    if (importer && hub) bits.push(`${importer.name} imports ${hub.name}`);
+    if (hub && hub.bases_count) bits.push(`${plural7(hub.bases_count, "capability")}`);
+    if (d.observed) bits.push("calls from a recorded run");
+    const tools = r8Tools(bits.join(" \xB7 "), [
+      r8Btn(showAll ? "Focus links" : "Show all", () => {
+        amend({ focus: showAll });
+        redraw();
+      }, showAll ? "" : "on"),
+      ...extra && !showAll ? [el4("small", {}, `${extra} more behind Show all`)] : [],
+      ...r8ZoomButtons()
+    ]);
+    const visible = d.nodes;
+    const testPart = (P().parts || []).find((one) => String(one.name).toLowerCase() === "tests") || (P().parts || []).find((one) => /^tests?(-js)?$/.test(String(one.name).toLowerCase()));
+    const atIndex = Math.max(0, visible.findIndex((n) => n.id === selected.id));
+    const kindWord = selected.role === "importer" ? `Module \xB7 imports ${hub.name}` : selected.role === "hub" ? "Component \xB7 coordinator" : selected.tech === "mixin" ? "Component \xB7 mixin" : "Component";
+    const detail = el4(
+      "div",
+      { class: "r8-detail" },
+      el4(
+        "div",
+        { class: "r8-about" },
+        el4("small", { class: "r8-kind" }, kindWord),
+        el4("h3", {}, selected.title || selected.name),
+        el4("p", {}, selected.what || ""),
+        selected.path ? el4("p", { class: "r8-note" }, mono(`${selected.path}:${selected.line ?? 1}`)) : null,
+        r8Proof(selected.proof, `r8-proof-${selected.id}`),
+        el4(
+          "div",
+          { class: "r8-acts" },
+          selected.part ? el4("button", { type: "button", class: "r8-btn border", onclick: () => go({ part: selected.part }) }, "Open this part") : null,
+          selected.path ? el4("button", { type: "button", class: "r8-btn border", onclick: () => openFile(selected.path, selected.line ?? null, "code") }, "Open file") : null,
+          testPart ? el4("button", { type: "button", class: "r8-btn border", onclick: () => go({ tech: true, layer: "parts", part: testPart.name }) }, "See tests \u2192") : null,
+          el4("button", { type: "button", class: "r8-btn on", onclick: () => {
+            const next = visible[(atIndex + 1) % visible.length];
+            if (next) selectComponent(next.id);
+          } }, "Next component \u2192")
+        )
+      ),
+      el4(
+        "div",
+        {},
+        el4("p", { class: "r8-note" }, `${plural7(d.nodes.length, "component")}, ${plural7(d.edges.length, "link")}. Containment is the boundary frame; imports, includes and calls are labelled. ${d.observed ? "Calls were observed in a recorded run." : "No run recorded: calls made while running are not drawn."}`),
+        d.importer_count > 1 ? el4("p", { class: "r8-note" }, `${d.importer_count} outside parts import this core; the nearest is drawn.`) : null,
+        el4("p", { class: "r8-note" }, `Tests are not components. ${plural7(d.nodes.length, "component")} drawn; the boundary is ${d.boundary || "the core"}.`)
+      )
+    );
+    return el4("div", { class: "r8-board" }, tools, el4("div", { class: "r8-stage lens" }, lensSvg(d, { selected: selected.id, focus: !showAll, showOptional: showAll, kind: "components" })), detail);
+  }
+  function layersSvg(d, { selected, focus }) {
+    const out = svg("svg", { class: "r8-svg r8-layers", viewBox: `0 0 ${d.w || 1080} ${d.h || 480}`, "aria-label": "Deployment diagram" });
+    out.setAttribute("style", r8Style(d));
+    const defs = svg("defs", {});
+    r8Marker(defs, "r8-arr-l");
+    out.append(defs);
+    for (const f of d.frames ?? []) {
+      out.append(svg("rect", { x: f.x, y: f.y, width: f.w, height: f.h, rx: 23, fill: "var(--dy-accent-soft)", "fill-opacity": ".25", stroke: "#758298", "stroke-dasharray": "5 5" }));
+      const label = svg("text", { x: f.x + 15, y: f.y + 20, class: "note" });
+      label.textContent = String(f.label || "Docker host").toUpperCase();
+      out.append(label);
+    }
+    const near2 = /* @__PURE__ */ new Set();
+    for (const e of d.edges) if (e.a === selected || e.b === selected) {
+      near2.add(e.a);
+      near2.add(e.b);
+    }
+    for (const e of d.edges) {
+      if (!e.pts) continue;
+      const lit = e.a === selected || e.b === selected;
+      out.append(svg("path", { d: r8Curve(e.pts), class: `r8-road${lit ? " lit" : ""}`, "marker-end": "url(#r8-arr-l)", opacity: String(focus && selected && !lit ? 0.15 : 1), "data-e": e.id }));
+      const [[x1, y1], [x2, y2]] = e.pts;
+      if (e.says && Math.abs(y1 - y2) < 12 && Math.abs(x2 - x1) > 70) {
+        const text2 = svg("text", { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 10, "text-anchor": "middle", class: "note r8-edge-label" });
+        text2.textContent = e.says;
+        out.append(text2);
+      }
+    }
+    for (const n of d.nodes) {
+      const cx = n.x + n.w / 2, cy = n.y + 36, colour = r8Colour(n.name), chosen = n.id === selected;
+      const op = focus && selected && n.id !== selected && !near2.has(n.id) ? 0.3 : 1;
+      const g = svg("g", { class: `r8-node layer-node${chosen ? " chosen" : ""}`, transform: `translate(${Math.round(cx)} ${Math.round(cy)})`, opacity: String(op), "data-node": n.id, "aria-label": n.title || n.name, role: "button", tabindex: "0" });
+      g.append(svg("path", { d: "M-96 -2L0 32 96 -2V15L0 50 -96 15Z", fill: colour }));
+      g.append(svg("path", { d: "M0 32L96 -2V15L0 50Z", fill: "#161235", opacity: ".23" }));
+      g.append(svg("path", { d: "M-96 -2L0 -36 96 -2 0 32Z", fill: "var(--dy-surface)", stroke: chosen ? "var(--dy-accent-text)" : "var(--dy-border)", "stroke-width": chosen ? 3 : 1.5, class: "face" }));
+      g.append(svg("path", { d: "M-96 -2L0 -36 96 -2 0 32Z", fill: colour, opacity: ".12" }));
+      const art = svg("g", { class: "art" });
+      art.append(r8Icon(r8NodeIcon(n, "layers"), 50, colour, -27, -53));
+      g.append(art);
+      g.append(svg("rect", { x: -87, y: 19, width: 174, height: 39, rx: 9, fill: "var(--dy-surface)", stroke: "var(--dy-border)" }));
+      const title = svg("text", { x: 0, y: 34, "text-anchor": "middle", style: `font-size:${String(n.title || n.name).length > 19 ? 11 : 14}px` });
+      title.textContent = n.title || n.name;
+      r8TextFit(title, 19);
+      g.append(title);
+      const sub = svg("text", { x: 0, y: 49, "text-anchor": "middle", class: "note tiny" });
+      sub.textContent = cut(String(n.tech || ""), 26);
+      g.append(sub);
+      const selectThis = () => {
+        amend({ pick: state.pick === `n:${n.id}` ? null : `n:${n.id}`, focus: state.focus });
+        redraw();
+      };
+      g.addEventListener("click", (event) => {
+        event.stopPropagation();
+        selectThis();
+      });
+      g.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          selectThis();
+        }
+      });
+      out.append(g);
+    }
+    return out;
+  }
+  function layersView() {
+    const d = drawing("runs");
+    if (!d) return el4("div", { class: "r8-board" }, el4("div", { class: "r8-empty" }, el4("h3", {}, "Nothing declared to run"), el4("p", {}, "This project has no Dockerfile, Compose file or systemd unit to draw.")));
+    if (d.how !== "layers") return canvas(d, { legend: [...users(), "piece", ...stores("runs"), ...outer(), "call"], source: `${SPEC} Live servers are not contacted.` });
+    const focus = state.focus === true;
+    const selectedId = state.pick ? state.pick.slice(2) : d.nodes[0] && d.nodes[0].id;
+    const selected = d.nodes.find((n) => n.id === selectedId) || d.nodes[0];
+    const deps = d.edges.filter((e) => e.how === "needs"), shared = d.nodes.filter((n) => n.kind === "store" && n.shared);
+    let legend = d.host || "Docker host";
+    if (deps.length) legend = `${deps.map((e) => d.nodes.find((n) => n.id === e.a)?.name || "").filter(Boolean).join(", ")} starts first`;
+    if (shared.length) legend += ` \xB7 ${shared[0].name} is shared`;
+    const tools = r8Tools(legend, [
+      r8Btn(focus ? "Show all" : "Focus links", () => {
+        amend({ focus: !focus });
+        redraw();
+      }, focus ? "on" : ""),
+      ...r8ZoomButtons()
+    ]);
+    const bindings = selected.binding && selected.binding.length ? el4("ul", { class: "r8-list" }, selected.binding.map((b) => el4("li", {}, b))) : null;
+    const detail = el4(
+      "div",
+      { class: "r8-detail" },
+      el4(
+        "div",
+        { class: "r8-about" },
+        el4("small", { class: "r8-kind" }, `${selected.kind === "store" ? "Storage" : "Service"} \xB7 declared in Compose`),
+        el4("h3", {}, selected.title || selected.name),
+        selected.tech ? el4("p", {}, mono(selected.tech)) : null,
+        selected.what ? el4("p", {}, selected.what) : null,
+        bindings,
+        selected.observed && selected.observed_state ? el4("p", { class: "r8-note" }, `Recorded observation: ${[selected.observed_state.state, selected.observed_state.health].filter(Boolean).join(", ")}. This is a recorded fact, not a live status.`) : null,
+        r8Proof(selected.proof, `r8-proof-${selected.id}`),
+        el4(
+          "div",
+          { class: "r8-acts" },
+          d.compose ? el4("button", { type: "button", class: "r8-btn border", onclick: () => openFile(d.compose, 1) }, "Open Compose file") : null,
+          el4("button", { type: "button", class: "r8-btn on", onclick: () => {
+            const at3 = Math.max(0, d.nodes.findIndex((n) => n.id === selected.id));
+            const next = d.nodes[(at3 + 1) % d.nodes.length];
+            amend({ pick: `n:${next.id}`, focus: state.focus });
+            redraw();
+          } }, "Next node \u2192")
+        )
+      ),
+      el4(
+        "div",
+        {},
+        el4("p", { class: "r8-note" }, `Declared in ${d.compose || "Dockerfile or systemd units"}. ${d.observed ? "A recorded observation is shown beside it, never live status." : "No recorded run, so live status is unknown."}`),
+        el4("p", { class: "r8-note" }, "Startup dependencies (depends_on) are not network traffic. No server is contacted.")
+      )
+    );
+    return el4("div", { class: "r8-board" }, tools, el4("div", { class: "r8-stage layers" }, layersSvg(d, { selected: selectedId, focus })), detail);
+  }
+  function trailSvg(d, { selected, focus }) {
+    const out = svg("svg", { class: "r8-svg r8-trail", viewBox: `0 0 ${d.w || 1080} ${d.h || 480}`, "aria-label": "Pipeline diagram" });
+    out.setAttribute("style", r8Style(d));
+    const defs = svg("defs", {});
+    r8Marker(defs, "r8-arr-t");
+    out.append(defs);
+    const near2 = /* @__PURE__ */ new Set();
+    for (const e of d.edges) if (e.a === selected || e.b === selected) {
+      near2.add(e.a);
+      near2.add(e.b);
+    }
+    for (const e of d.edges) {
+      if (!e.pts) continue;
+      const lit = e.a === selected || e.b === selected;
+      out.append(svg("path", { d: r8Curve(e.pts), class: `r8-road${lit ? " lit" : ""}`, "marker-end": "url(#r8-arr-t)", opacity: String(focus && selected && !lit ? 0.15 : 1), "data-e": e.id }));
+      if (e.says) {
+        const mid = e.pts[Math.floor(e.pts.length / 2)];
+        const text2 = svg("text", { x: mid[0], y: mid[1] - 10, "text-anchor": "middle", class: "note r8-edge-label" });
+        text2.textContent = e.says;
+        out.append(text2);
+      }
+    }
+    for (const n of d.nodes) {
+      const cx = n.x + n.w / 2, cy = n.y + n.h / 2, colour = r8Colour(n.name), chosen = n.id === selected;
+      const op = focus && selected && n.id !== selected && !near2.has(n.id) ? 0.28 : 1;
+      const g = svg("g", { class: `r8-node trail-node${chosen ? " chosen" : ""}`, transform: `translate(${Math.round(cx)} ${Math.round(cy)})`, opacity: String(op), "data-node": n.id, "aria-label": n.title || n.name, role: "button", tabindex: "0" });
+      g.append(svg("rect", { x: -96, y: -40, width: 192, height: 88, rx: 18, fill: colour, opacity: ".12" }));
+      g.append(svg("rect", { x: -96, y: -44, width: 192, height: 88, rx: 18, fill: "var(--dy-surface)", stroke: chosen ? "var(--dy-accent-text)" : "var(--dy-border)", "stroke-width": chosen ? 3 : 1.5, class: "face" }));
+      g.append(svg("circle", { cx: -64, cy: 0, r: 25, fill: colour, opacity: ".1" }));
+      const art = svg("g", { class: "art" });
+      art.append(r8Icon(r8NodeIcon(n, "trail"), 40, colour, -83, -19));
+      g.append(art);
+      const title = svg("text", { x: -32, y: -2, style: `font-size:${String(n.title || n.name).length > 12 ? 12 : 15}px` });
+      title.textContent = n.title || n.name;
+      r8TextFit(title, 13);
+      g.append(title);
+      const sub = svg("text", { x: -32, y: 17, class: "note tiny" });
+      sub.textContent = cut(String(n.tech || (n.kind === "job" ? "job" : "")), 22);
+      g.append(sub);
+      const selectThis = () => {
+        amend({ pick: state.pick === `n:${n.id}` ? null : `n:${n.id}`, focus: state.focus });
+        redraw();
+      };
+      g.addEventListener("click", (event) => {
+        event.stopPropagation();
+        selectThis();
+      });
+      g.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          selectThis();
+        }
+      });
+      out.append(g);
+    }
+    return out;
+  }
+  function pipelineView() {
+    const all = D().graphs.filter((g) => g.id.startsWith("build:"));
+    if (!all.length) return el4("div", { class: "r8-board" }, el4("div", { class: "r8-empty" }, el4("h3", {}, "No workflow files found"), el4("p", {}, "This project has no GitHub Actions workflow under .github/workflows, so there is no pipeline to draw.")));
+    const mains = all.filter((g) => !g.all_jobs);
+    const current = all.find((g) => g.id === state.sheet) || mains.find((g) => g.primary) || mains[0] || all[0];
+    const choose2 = el4("select", { class: "r8-select", "aria-label": "Workflow", onchange: (event) => {
+      amend({ sheet: event.target.value, pick: null });
+      redraw();
+    } }, mains.map((g) => el4("option", { value: g.id, selected: g.id === (current.all_jobs ? current.id.replace(/:all$/, "") : current.id) }, `${g.name}`)));
+    const focus = state.focus === true;
+    const selectedId = state.pick ? state.pick.slice(2) : current.nodes[0] && current.nodes[0].id;
+    const selected = current.nodes.find((n) => n.id === selectedId) || current.nodes[0];
+    const buttons = [choose2];
+    if (current.release_count || current.all_jobs) {
+      const base2 = current.id.replace(/:all$/, ""), allId = `${base2}:all`;
+      const showingAll = Boolean(current.all_jobs);
+      if (all.find((g) => g.id === allId)) buttons.push(r8Btn(showingAll ? "Hide release jobs" : "Show release jobs", () => {
+        amend({ sheet: showingAll ? base2 : allId, pick: null });
+        redraw();
+      }, showingAll ? "on" : ""));
+    }
+    buttons.push(r8Btn(focus ? "Show all" : "Focus links", () => {
+      amend({ focus: !focus });
+      redraw();
+    }, focus ? "on" : ""), ...r8ZoomButtons());
+    const legend = current.starts && current.starts.length ? `Starts: ${current.starts.join("; ")}` : current.name || "Workflow";
+    const steps = selected.steps || [], needs = selected.needs || [];
+    const matrixAxes = Object.entries(selected.matrix || {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => `${k}: ${v.join(", ")}`);
+    const branch = selected.branch || {}, branchWords = Object.entries(branch).map(([k, v]) => `${k}: ${v}`).join(" \xB7 ");
+    const legsKnown = typeof selected.legs === "number" && selected.legs > 1, legsUnknown = selected.legs === null || selected.legs === void 0;
+    const legsWords = legsKnown ? ` \xB7 ${plural7(selected.legs, "combination")}` : legsUnknown ? " \xB7 combinations not counted here" : "";
+    const matrixNote = matrixAxes.length ? el4("p", { class: "r8-note" }, `Matrix: ${matrixAxes.join(" \xB7 ")}${legsWords}`) : (legsKnown || legsUnknown) && !String(selected.id).includes("::") ? el4("p", { class: "r8-note" }, legsKnown ? `Matrix: ${plural7(selected.legs, "combination")} from its include list` : "Matrix: combinations not counted here") : null;
+    const detail = el4(
+      "div",
+      { class: "r8-detail" },
+      el4(
+        "div",
+        { class: "r8-about" },
+        el4("small", { class: "r8-kind" }, selected.job && selected.id.includes("::") ? `Matrix branch \xB7 ${selected.title || selected.name}` : "Job"),
+        el4("h3", {}, selected.title || selected.name),
+        branchWords ? el4("p", { class: "r8-note" }, `This branch: ${branchWords}`) : null,
+        el4("p", {}, `${selected.path_words || ""}${selected.only ? ` \xB7 condition: ${selected.only}` : ""}`),
+        steps.length ? el4("div", {}, el4("h4", {}, plural7(steps.length, "step")), el4("ol", { class: "r8-list" }, steps.map((s) => el4("li", {}, s)))) : null,
+        needs.length ? el4("p", { class: "r8-note" }, `Needs: ${needs.join(", ")}`) : el4("p", { class: "r8-note" }, "Needs: nothing; this job starts on its own."),
+        matrixNote,
+        current.starts && current.starts.length ? el4("p", { class: "r8-note" }, `Starts: ${current.starts.join("; ")}`) : null,
+        current.note ? el4("p", { class: "r8-note" }, current.note) : null,
+        r8Proof(selected.proof, `r8-proof-${selected.id}`),
+        el4(
+          "div",
+          { class: "r8-acts" },
+          el4("button", { type: "button", class: "r8-btn border", onclick: () => openFile(current.workflow, selected.line ?? 1) }, "Open workflow file"),
+          el4("button", { type: "button", class: "r8-btn on", onclick: () => {
+            const at3 = Math.max(0, current.nodes.findIndex((n) => n.id === selected.id));
+            const next = current.nodes[(at3 + 1) % current.nodes.length];
+            amend({ pick: `n:${next.id}`, focus: state.focus });
+            redraw();
+          } }, "Next job \u2192")
+        )
+      ),
+      el4(
+        "div",
+        {},
+        el4("p", { class: "r8-note" }, `${plural7(current.job_count ?? current.nodes.length, "job")}${current.expanded ? ` \xB7 ${current.expanded} drawn as its matrix branches` : ""}. ${current.all_jobs ? "All jobs, release-only included." : "Main path; release-only jobs are hidden."}`),
+        el4("p", { class: "r8-note" }, "Publishing an image is not deploying it. Steps live inside each job.")
+      )
+    );
+    return el4("div", { class: "r8-board" }, r8Tools(legend, buttons), el4("div", { class: "r8-stage trail" }, trailSvg(current, { selected: selectedId, focus })), detail);
+  }
+  function hood(left, mid, right, edges) {
+    const W = 236, gap = 118, most = 8, rows = (list) => list.slice(0, most), tall2 = (list) => rows(list).reduce((h2, n) => h2 + n.h + 12, -12), h = Math.max(mid.h, tall2(left), tall2(right)), nodes = [], put = (list, x) => {
+      let y = (h - tall2(list)) / 2;
+      for (const n of rows(list)) {
+        nodes.push({ ...n, x, y: Math.round(y), w: W });
+        y += n.h + 12;
+      }
+    };
+    const x0 = left.length ? W + gap : 0;
+    put(left, 0);
+    nodes.push({ ...mid, x: x0, y: Math.round((h - mid.h) / 2), w: W, mid: true });
+    put(right, x0 + W + gap);
+    const at3 = new Map(nodes.map((n) => [n.id, n])), m = at3.get(mid.id), fan = (list, i) => m.y + m.h / 2 + (i - (rows(list).length - 1) / 2) * Math.min(11, (m.h - 16) / Math.max(1, rows(list).length - 1));
+    const out = edges.filter((e) => at3.has(e.a) && at3.has(e.b)).map((e) => {
+      const l = rows(left).findIndex((n) => n.id === e.a), r = rows(right).findIndex((n) => n.id === e.b), o = at3.get(l >= 0 ? e.a : e.b), y = o.y + o.h / 2;
+      return { ...e, curve: true, pts: l >= 0 ? [[W, y], [m.x, fan(left, l)]] : [[m.x + W, fan(right, r)], [o.x, y]] };
+    });
+    return { id: "hood", w: x0 + W + (right.length ? gap + W : 0), h: Math.ceil(h) + 4, nodes, edges: out, frames: [], more: [left.length - most, right.length - most].map((n) => Math.max(0, n)) };
+  }
+  function tableHood(name) {
+    const d = drawing("logical");
+    if (!d) return null;
+    const get = (id) => {
+      const { in: _, ...n } = d.nodes.find((x) => x.id === id);
+      return { ...n, zone: d.frames.find((f) => f.id === d.nodes.find((x) => x.id === id).in)?.zone ?? 0 };
+    }, pairs = /* @__PURE__ */ new Map();
+    for (const e of d.edges) for (const k of e.keys) {
+      const child = tableOf(k), parent = e.a;
+      if (child !== name && parent !== name || child === parent) continue;
+      const id = `${parent}|${child}`;
+      if (!pairs.has(id)) pairs.set(id, { ...e, id, a: parent, b: child, keys: [], trunk: void 0 });
+      pairs.get(id).keys.push(k);
+    }
+    const edges = [...pairs.values()], left = [...new Set(edges.filter((e) => e.b === name).map((e) => e.a))].map(get), right = [...new Set(edges.filter((e) => e.a === name).map((e) => e.b))].filter((x) => !left.some((l) => l.id === x)).map(get);
+    return left.length + right.length ? hood(left, get(name), right, edges) : null;
+  }
+  function partHood(name) {
+    const all = P().parts.map((p) => p.name).filter((x) => x !== name && filesOf(x).length), n = (a, b) => places(a, b).length, box = (x) => ({ id: x, kind: "part", name: x, plain: true, zone: zoneOf(x), h: x.length > 21 ? 61 : 42 }), max = Math.max(1, ...all.flatMap((x) => [n(x, name), n(name, x)])), edge = (a, b) => ({ id: `${a}|${b}`, a, b, n: n(a, b), weight: 1.5 + 4 * Math.sqrt(n(a, b) / max), how: "uses", proof: places(a, b).map((p) => [p.file, p.line, p.text]) });
+    const users2 = all.filter((x) => n(x, name)).sort((a, b) => n(b, name) - n(a, name)), used = all.filter((x) => n(name, x) && !users2.includes(x)).sort((a, b) => n(name, b) - n(name, a)), two = users2.filter((x) => n(name, x) > n(x, name)), left = users2.filter((x) => !two.includes(x)), right = [...two, ...used];
+    if (!left.length && !right.length) return null;
+    return { ...hood(left.map(box), box(name), right.map(box), [...left.map((x) => edge(x, name)), ...right.map((x) => edge(name, x))]), two: [...left.filter((x) => n(name, x)), ...two] };
+  }
+  function tabs() {
+    const now = state.layer === "code" ? null : groupOf(state.layer)[0], tab = (name, on, act) => el4("button", { type: "button", "aria-pressed": String(on), onclick: act }, name);
+    return el4("div", { class: "layers", role: "group", "aria-label": "Kinds of drawings" }, tab(`\u2605 Favourites${state.favourites.length ? ` \xB7 ${state.favourites.length}` : ""}`, !now, () => {
+      if (now) go({});
+    }), GROUPS.map(([name, keys]) => {
+      const first = keys.find(has);
+      return first ? tab(name, now === name, () => {
+        if (now !== name) go({ layer: first });
+      }) : null;
+    }));
+  }
+  function viewHead() {
+    if (state.layer === "code") return el4("header", { class: "d-head" }, el4("div", {}, el4("h2", { tabindex: "-1" }, "Your starred maps"), el4("p", {}, `Saved for ${P().label} in this app. Select a drawing to return to it.`)));
+    const v = VIEWS[state.layer], keys = groupOf(state.layer)[1].filter(has);
+    return el4(
+      "header",
+      { class: "d-head" },
+      el4("div", {}, el4("h2", { tabindex: "-1" }, v.title), el4("p", {}, typeof v.says === "function" ? v.says() : v.says)),
+      el4("div", { class: "r8-acts" }, starButton(state.layer), keys.length > 1 ? el4("div", { class: "seg d-views", role: "group", "aria-label": `Drawings of ${groupOf(state.layer)[0].toLowerCase()}` }, keys.map((k) => el4("button", { type: "button", "aria-pressed": String(k === state.layer), onclick: () => {
+        if (k !== state.layer) go({ layer: k });
+      } }, VIEWS[k].tab))) : null)
+    );
+  }
+  const view = () => state.layer === "code" ? galleryView() : VIEWS[state.layer].draw();
+  function settleView() {
+    if (!$("world")) {
+      shown = null;
+      return;
+    }
+    fit();
+    if (state.pick && !wordsFor(shown, state.pick)) state.pick = null;
+    glow(state.pick);
+    tell();
+    if (state.layer === "logical" && state.find) seek();
+  }
+  function showPicked() {
+    const n = state.pick && $("world")?.querySelector(`[data-n="${CSS.escape(state.pick.slice(2))}"], [data-f="${CSS.escape(state.pick.slice(2))}"]`);
+    if (n) {
+      const r = n.getBoundingClientRect();
+      if (r.top < 120 || r.bottom > innerHeight - 40) scrollBy(0, r.top - Math.min(200, innerHeight / 3));
+    }
+  }
+  ;
+  const NS = "http://www.w3.org/2000/svg", DATA = HOST.data, NOW = DATA.made * 1e3, DAY = 864e5;
+  const root = HOST.root, $ = HOST.byId, calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const el4 = (tag, props = {}, ...kids) => {
+    const node2 = document.createElement(tag);
+    for (const [key2, value] of Object.entries(props)) {
+      if (key2 === "class") node2.className = value;
+      else if (key2.startsWith("on")) node2.addEventListener(key2.slice(2), value);
+      else if (value !== void 0 && value !== null && value !== false) node2.setAttribute(key2, value === true ? "" : value);
+    }
+    node2.append(...kids.flat(3).filter((kid) => kid !== null && kid !== void 0 && kid !== false));
+    return node2;
+  };
+  const svg = (tag, props) => {
+    const node2 = document.createElementNS(NS, tag);
+    for (const [key2, value] of Object.entries(props)) node2.setAttribute(key2, value);
+    return node2;
+  };
+  const icon2 = (name) => {
+    const node2 = svg("svg", { class: "i", "aria-hidden": "true" });
+    node2.append(svg("use", { href: `#i-${name}` }));
+    return node2;
+  };
+  const button = (text2, onclick, cls = "") => el4("button", { type: "button", class: `dockyard-button ${cls}`, onclick }, text2);
+  const link = (text2, onclick, more = {}) => el4("button", { type: "button", class: "textlink", onclick, ...more }, text2);
+  const state = { project: 0, days: 7, tech: false, layer: "code", part: null, file: null, tab: null, line: null, change: null, spot: null, table: null, cell: null, find: "", walk: null, shown: [], split: null, work: null, hoverWork: null, open: null, minor: false, form: null, replay: null, extra: false, pick: null, sheet: null, zoom: 1, focus: void 0, favourites: [], favouritesReady: false, favouritesError: null, starError: null, names: {}, tasks: { ...HOST.tasks ?? {} } };
+  const P = () => DATA.projects[state.project];
+  const dayStart = (ms) => {
+    const d = new Date(ms);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
+  const daysAgo = (ms) => Math.round((dayStart(NOW) - dayStart(ms)) / DAY);
+  const clock2 = (ms) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const date = (ms) => new Date(ms).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+  const day3 = (ms) => daysAgo(ms) === 0 ? "Today" : daysAgo(ms) === 1 ? "Yesterday" : date(ms);
+  const plural7 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const cap = (text2) => text2.charAt(0).toUpperCase() + text2.slice(1);
+  const span = () => state.days === 1 ? "today" : `in the last ${state.days} days`;
+  const nameOf = (part) => P().names?.[part] ?? part.replace(/^~/, "");
+  const partOf = (name) => P().parts.find((part) => part.name === name);
+  const isMain = (name) => Boolean(partOf(name)?.main);
+  const whatOf = (name) => partOf(name)?.what ?? { "~Tests": "Checks that the project still works.", "~Documents": "Guides, notes and pictures.", "~Other files": "Settings and other files that belong to no part." }[name];
+  const iconOf = (name) => P().icons[name] ?? { "~Tests": "flask", "~Documents": "file-text", "~Other files": "folder" }[name] ?? "box";
+  const zoneOf = (name) => P().zones.findIndex((zone) => zone.parts.includes(name)) + 1;
+  const inRange = (change3) => daysAgo(change3.ts * 1e3) < state.days;
+  const changesIn = (part) => P().changes.filter((change3) => inRange(change3) && (!part || change3.parts[part]));
+  const lastOf = (part) => P().changes.find((change3) => change3.parts[part]);
+  const latest = () => {
+    const change3 = changesIn(null).find((item) => Object.keys(item.parts).some(isMain));
+    return change3 ? Object.keys(change3.parts).filter(isMain).sort((a, b) => change3.parts[b] - change3.parts[a])[0] : null;
+  };
+  const unit = () => state.tech ? "commit" : "change";
+  function mark(part) {
+    if (state.tech) return commits(part);
+    const n = changesIn(part).length;
+    return el4("span", { class: "mark" }, latest() === part ? el4("span", { class: "pill" }, "Touched last") : null, el4("span", { class: "count" }, n ? `${plural7(n, unit())} ${state.days === 1 ? "today" : `in ${state.days} days`}` : "No changes"));
+  }
+  function touchedWhen(part) {
+    const list = changesIn(part), last = lastOf(part), at3 = last && last.ts * 1e3, n = last && daysAgo(at3);
+    return list.length ? `Changed ${list.length === 1 ? "once" : list.length === 2 ? "twice" : `${list.length} times`} ${span()}, last ${n > 1 ? date(at3) : `${day3(at3).toLowerCase()} at ${clock2(at3)}`}.` : last ? `Not changed ${span()}. Last touched ${n} days ago.` : "Not changed in the last 30 days.";
+  }
+  function works(part) {
+    const groups = /* @__PURE__ */ new Map();
+    for (const change3 of changesIn(part)) {
+      const key2 = `${P().id}/${change3.from ?? "other"}`;
+      if (!groups.has(key2)) groups.set(key2, { key: key2, known: Boolean(change3.chat), chat: change3.chat, who: change3.who, model: change3.model, list: [] });
+      groups.get(key2).list.push(change3);
+    }
+    return [...groups.values()].map((group) => ({ ...group, parts: [...new Set(group.list.flatMap((change3) => Object.keys(change3.parts)))] }));
+  }
+  const saysOf = (group) => P().says[group.list[0].from ?? "other"] ?? group.chat ?? cap(group.list[0].what);
+  const when = (group) => {
+    const at3 = group.list[0].ts * 1e3;
+    return `${day3(at3)} ${daysAgo(at3) < 2 ? clock2(at3) : ""}`.trim();
+  };
+  const card = (name, cls, ...kids) => el4("button", { type: "button", class: `card ${cls}${latest() === name ? " last" : changesIn(name).length ? "" : " still"}`, "data-part": name, "data-z": zoneOf(name), onclick: () => pick2(name) }, ...kids);
+  const helper = (name, bare) => {
+    const node2 = card(name, "helper", icon2(iconOf(name)), el4("span", { class: "in" }, el4("strong", {}, nameOf(name)), bare === true ? null : mark(name)));
+    if (bare === true) node2.classList.remove("still", "last");
+    return node2;
+  };
+  const tie = (a, b) => P().links.reduce((n, l) => n + (l.a === a && l.b === b || l.a === b && l.b === a ? l.n : 0), 0);
+  const stems = (name) => new Set(`${name} ${whatOf(name)}`.toLowerCase().match(/[a-z]{4,}/g).map((word) => word.slice(0, 4)));
+  const kin = (a, b) => {
+    const other = stems(b);
+    return [...stems(a)].filter((stem) => other.has(stem)).length;
+  };
+  function mapView() {
+    const p = P(), step = (name) => card(name, "step", el4("span", { class: "no" }, String(p.path.indexOf(name) + 1)), icon2(iconOf(name)), el4("strong", {}, nameOf(name)), el4("span", { class: "short" }, p.short[name] ?? whatOf(name)), mark(name));
+    const extra = [...p.parts.filter((part) => !part.main).map((part) => part.name), ...["~Tests", "~Documents", "~Other files"].filter((name) => p.changes.some((change3) => change3.parts[name]))];
+    return el4(
+      "div",
+      { class: "whole", id: "whole" },
+      lines(),
+      el4("div", { class: "groups", style: `--n:${p.path.length}` }, p.zones.map((zone, i) => {
+        const steps = p.path.filter((name) => zone.parts.includes(name)), under2 = steps.map(() => []), others = zone.parts.filter((name) => !steps.includes(name)), most = Math.ceil(others.length / steps.length);
+        for (const name of others) under2[steps.map((other, n) => [tie(name, other) + kin(name, other) * 4, n]).filter(([, n]) => under2[n].length < most).sort((a, b) => b[0] - a[0])[0][1]].push(name);
+        return el4("section", { class: "group", "data-z": i + 1, style: `--k:${steps.length}` }, el4("h3", {}, zone.name), steps.map(step), under2.map((names) => el4("div", { class: "under" }, names.map((name) => helper(name)))));
+      })),
+      el4("section", { class: "base", "data-z": 0 }, el4("h3", {}, "Everything above stands on this", extra.length ? link(state.extra ? "Hide behind the scenes" : "Show behind the scenes", () => {
+        state.extra = !state.extra;
+        render();
+      }, { "aria-expanded": String(Boolean(state.extra)) }) : null), el4("div", { class: "slabs" }, p.base.parts.map((name) => card(name, "slab", icon2(iconOf(name)), el4("span", { class: "in" }, el4("strong", {}, nameOf(name)), el4("span", { class: "short" }, p.short[name] ?? whatOf(name))), mark(name))))),
+      state.extra ? el4("div", { class: "extra" }, extra.map((name) => helper(name))) : null
+    );
+  }
+  function lines() {
+    const node2 = svg("svg", { id: "lines", class: "lines", "aria-hidden": "true" }), defs = svg("defs", {});
+    for (const tip of ["step", "soft", "on"]) {
+      const marker = svg("marker", { id: `tip-${tip}`, viewBox: "0 0 10 10", refX: 8.6, refY: 5, markerWidth: 13, markerHeight: 13, markerUnits: "userSpaceOnUse", orient: "auto" });
+      marker.append(svg("path", { d: "M1.4,0.8 L9,5 L1.4,9.2", class: `tip ${tip}` }));
+      defs.append(marker);
+    }
+    node2.append(defs);
+    return node2;
+  }
+  function place(node2, box) {
+    let x = 0, y = 0;
+    for (let n = node2; n && n !== box; n = n.offsetParent) {
+      x += n.offsetLeft;
+      y += n.offsetTop;
+      if (n !== node2) {
+        x += n.clientLeft;
+        y += n.clientTop;
+      }
+    }
+    return { x, y, w: node2.offsetWidth, h: node2.offsetHeight };
+  }
+  function drawSpine() {
+    const box = $("whole"), out = [];
+    if (!$("lines") || state.tech || getComputedStyle($("lines")).display === "none") return;
+    P().path.slice(1).forEach((name, i) => {
+      const a = place(cards[P().path[i]], box), b = place(cards[name], box), y = Math.round(a.y + a.h / 2), how = state.walk === null ? state.replay || state.hoverWork || state.work ? "soft" : "step" : state.walk === i + 1 ? "on" : "soft";
+      out.push(svg("path", { d: `M${a.x + a.w + 6},${y} H${b.x - 7}`, class: `run ${how}`, "marker-end": `url(#tip-${how})` }));
+    });
+    $("lines").querySelectorAll(".run").forEach((node2) => node2.remove());
+    $("lines").append(...out);
+  }
+  function focusView(name) {
+    const p = P(), strong = (names) => [...names].sort((a, b) => tie(name, b) - tie(name, a)), uses = new Set(p.links.filter((l) => l.a === name).map((l) => l.b)), users2 = new Set(p.links.filter((l) => l.b === name).map((l) => l.a)), both = strong([...uses].filter((other) => users2.has(other))), left = strong([...users2].filter((other) => !uses.has(other))), right = strong([...uses].filter((other) => !users2.has(other)));
+    const side = (cls, title, names) => names.length ? el4("section", { class: `side ${cls}`, style: `--m:${Math.min(4, names.length)}` }, el4("h3", {}, title), el4("div", { class: "nodes" }, names.map((other) => helper(other, true)))) : null;
+    return el4(
+      "div",
+      { class: "around", id: "around", style: `--cols:${left.length ? "minmax(0,370px) 110px " : ""}minmax(340px,460px)${right.length ? " 110px minmax(0,370px)" : ""}` },
+      joins(),
+      side("left", left.length === 1 ? "This part relies on it" : "These parts rely on it", left),
+      left.length ? el4("span") : null,
+      el4("div", { class: "core", "data-z": zoneOf(name), "data-core": name }, el4("div", { class: "top" }, icon2(iconOf(name)), el4("h2", { tabindex: "-1" }, nameOf(name)), partOf(name) ? link("Rename", () => rename(name)) : null), el4("p", {}, whatOf(name)), el4("p", { class: "when" }, touchedWhen(name))),
+      right.length ? el4("span") : null,
+      side("right", `It relies on ${right.length === 1 ? "this part" : "these parts"}`, right),
+      side("both", both.length === 1 ? "This one works both ways" : "These work both ways", both)
+    );
+  }
+  function joins() {
+    const node2 = svg("svg", { id: "joins", class: "lines", "aria-hidden": "true" }), marker = svg("marker", { id: "tip-join", viewBox: "0 0 10 10", refX: 8.6, refY: 5, markerWidth: 13, markerHeight: 13, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }), defs = svg("defs", {});
+    marker.append(svg("path", { d: "M1.4,0.8 L9,5 L1.4,9.2", class: "tip step" }));
+    defs.append(marker);
+    node2.append(defs);
+    return node2;
+  }
+  function drawJoins() {
+    const box = $("around");
+    if (!box || getComputedStyle($("joins")).display === "none") return;
+    const core = place(box.querySelector(".core"), box), low = box.querySelector(".side.both");
+    if (low) {
+      low.style.marginLeft = "0px";
+      const w = low.offsetWidth, x = place(low, box).x;
+      low.style.marginLeft = `${Math.round(Math.max(30, Math.min(core.x + core.w / 2 - w / 2, box.clientWidth - 30 - w)) - x)}px`;
+    }
+    const at3 = (cls) => {
+      const node2 = box.querySelector(`.${cls} .nodes`);
+      return node2 && place(node2, box);
+    }, left = at3("left"), right = at3("right"), both = at3("both"), mid = Math.round(core.y + core.h / 2), out = [];
+    const run = (d, two) => out.push(svg("path", { d, class: "run join", "marker-end": "url(#tip-join)", ...two ? { "marker-start": "url(#tip-join)" } : {} }));
+    const say = (x, word) => {
+      const text2 = svg("text", { x: Math.round(x), y: mid - 11, class: "run word", "text-anchor": "middle" });
+      text2.textContent = word;
+      out.push(text2);
+    };
+    if (left) {
+      run(`M${left.x + left.w},${mid} H${core.x - 3}`);
+      say((left.x + left.w + core.x) / 2 - 3, box.querySelectorAll(".left .card").length === 1 ? "relies on" : "rely on");
+    }
+    if (right) {
+      run(`M${core.x + core.w},${mid} H${right.x - 3}`);
+      say((core.x + core.w + right.x) / 2 - 3, "relies on");
+    }
+    if (both) {
+      const x = Math.round((Math.max(core.x, both.x) + Math.min(core.x + core.w, both.x + both.w)) / 2);
+      low.querySelector("h3").style.left = `${x - both.x + 20}px`;
+      run(`M${x},${core.y + core.h + 3} V${both.y - 3}`, true);
+    }
+    $("joins").querySelectorAll(".run").forEach((node2) => node2.remove());
+    $("joins").append(...out);
+  }
+  const spots = () => new Map([...$("stage").querySelectorAll(".card, .core")].filter((node2) => node2.getClientRects().length && getComputedStyle(node2).visibility !== "hidden").map((node2) => [node2.dataset.part ?? node2.dataset.core, node2.getBoundingClientRect()]));
+  function glide(from) {
+    if (calm.matches || state.tech) return;
+    const box = state.part ? $("around") : $("whole");
+    if (!box) return;
+    for (const node2 of box.querySelectorAll(".card, .core")) {
+      const was = from.get(node2.dataset.part ?? node2.dataset.core), is = node2.getBoundingClientRect();
+      const dx = was ? was.left + was.width / 2 - is.left - is.width / 2 : 0, dy = was ? was.top + was.height / 2 - is.top - is.height / 2 : 0;
+      node2.animate([{ transform: `translate(${dx}px, ${dy}px)`, opacity: was ? 0.55 : 0 }, { transform: "none", opacity: 1 }], { duration: was ? 460 : 300, easing: "cubic-bezier(.22,.9,.25,1)" });
+    }
+  }
+  let cards = {};
+  function showFocus() {
+    const around = focusView(state.part);
+    $("board").append(around);
+    $("board").style.minHeight = `${Math.ceil(around.scrollHeight)}px`;
+    drawJoins();
+  }
+  const PLACE2 = ["project", "tech", "layer", "part", "file", "tab", "line", "change", "spot", "table", "cell", "find", "walk", "shown", "pick", "sheet", "zoom", "focus", "extra", "lensPan"];
+  const blank2 = () => ({ layer: "code", part: null, file: null, tab: null, line: null, change: null, spot: null, table: null, cell: null, find: "", walk: null, shown: [], pick: null, sheet: null, zoom: 1, lensPan: null, focus: void 0, extra: false, work: null, hoverWork: null, open: null, minor: false, form: null });
+  const here = () => Object.fromEntries(PLACE2.map((key2) => [key2, state[key2]])), saved = (() => {
+    try {
+      return JSON.parse(atlasMemory.getItem("map-steps"));
+    } catch {
+      return null;
+    }
+  })();
+  let stepNo = 0, visited = [], tall = [];
+  const deep = () => Boolean(state.part || state.file || state.change || state.table);
+  const nameHere = () => state.change ? `the change "${changeById(state.change).what.slice(0, 40)}"` : state.file ? base(state.file) : state.table ?? (state.part ? nameOf(state.part) : state.walk !== null ? "the walk-through" : !state.tech ? "the map" : state.layer === "code" ? "all drawings" : `${VIEWS[state.layer].name}${state.sheet ? `: ${state.layer === "states" ? sheetNow("states").name : state.sheet}` : ""}`);
+  function address() {
+    const spot = state.change ? ["change", state.change] : state.file ? ["file", `${state.file}${state.tab ? `@${state.tab}` : ""}${state.line ? `:${state.line}` : ""}`] : state.table ? ["table", state.table] : state.part ? ["part", state.part] : state.layer !== "code" ? ["view", `${state.layer}${state.sheet ? `:${state.sheet}` : ""}`] : [];
+    return `#${encodeURI([state.tech ? "technical" : "simple", ...state.project || spot.length ? [P().id] : [], ...spot].join("/"))}`;
+  }
+  function placeFrom(hash) {
+    const [mode, id, kind, ...rest] = decodeURI(hash.slice(1)).split("/"), project = Math.max(0, DATA.projects.findIndex((p) => p.id === id)), out = { ...blank2(), tech: mode === "technical", project }, value = rest.join("/"), tech = DATA.tech[DATA.projects[project].id];
+    if (kind === "part" && DATA.projects[project].parts.some((part) => part.name === value)) out.part = value;
+    if (kind === "view") {
+      const [layer, ...rest2] = value.split(":");
+      if (layer in VIEWS) Object.assign(out, { layer, sheet: rest2.join(":") || null });
+    }
+    if (kind === "table" && tech.tables.some((t) => t.name === value)) out.table = value;
+    if (kind === "change" && DATA.projects[project].changes.some((change3) => change3.id === value)) out.change = value;
+    if (kind === "file") {
+      const [, path, tab, line] = value.match(/^(.*?)(?:@(changes|code|links))?(?::(\d+))?$/);
+      if (tech.files[path]) Object.assign(out, { file: path, part: tech.files[path].part, tab: tab ?? null, line: line ? Number(line) : null });
+    }
+    return out;
+  }
+  function remember() {
+    try {
+      atlasMemory.setItem("map-steps", JSON.stringify({ visited, tall }));
+    } catch {
+    }
+    document.title = `${nameHere().replace(/^the /, "").replace(/^./, (c3) => c3.toUpperCase())} \xB7 ${P().label}`;
+  }
+  function go(next) {
+    stopReplay();
+    tall[stepNo] = scrollY;
+    const from = spots();
+    Object.assign(state, blank2(), next);
+    stepNo += 1;
+    visited.length = stepNo;
+    tall.length = stepNo;
+    visited[stepNo] = nameHere();
+    history.pushState({ stepNo, place: here() }, "", address());
+    remember();
+    render();
+    glide(from);
+    const start = Math.round($("stage").getBoundingClientRect().top + scrollY);
+    scrollTo(0, reading() || state.tech && state.layer !== "code" ? start : Math.min(scrollY, start));
+    aim();
+    showPicked();
+    $("map").querySelector("h2[tabindex]")?.focus({ preventScroll: true });
+  }
+  function amend(next) {
+    Object.assign(state, next);
+    history.replaceState({ stepNo, place: here() }, "", address());
+  }
+  function redraw() {
+    const y = scrollY;
+    render();
+    scrollTo(0, y);
+  }
+  history.scrollRestoration = "manual";
+  addEventListener("popstate", (event) => {
+    stopReplay();
+    if ($("dialog").open) $("dialog").close();
+    tall[stepNo] = scrollY;
+    const from = spots(), before = state.part;
+    if (event.state?.place) {
+      stepNo = event.state.stepNo;
+      Object.assign(state, blank2(), event.state.place);
+    } else {
+      stepNo = 0;
+      visited = [];
+      tall = [];
+      Object.assign(state, placeFrom(location.hash));
+      visited[0] = nameHere();
+      history.replaceState({ stepNo, place: here() }, "");
+    }
+    remember();
+    render();
+    glide(from);
+    scrollTo(0, tall[stepNo] ?? 0);
+    if (deep()) $("map").querySelector("h2[tabindex]")?.focus({ preventScroll: true });
+    else cards[before]?.focus({ preventScroll: true });
+  });
+  const pick2 = (name) => go({ part: name, zoom: state.zoom, focus: state.focus, extra: state.extra });
+  function crumbs() {
+    const way = state.tech ? [link("Favourites", () => go({}))] : [link("Map", () => go({}))];
+    if (state.table) way.push(link("Logical", () => go({ layer: "logical", pick: `n:${state.table}` })));
+    else if (state.tech && state.part) way.push(link("Components", () => go({ layer: "parts", pick: partOf(state.part)?.main ? `n:${state.part}` : null })));
+    if (state.file) way.push(link(nameOf(state.part), () => pick2(state.part)));
+    const now = state.change ? cap(changeById(state.change).what) : state.file ? tail(state.file) : state.table ?? nameOf(state.part);
+    way.push(el4("span", { "aria-current": "page", class: state.file || state.table ? "code" : "" }, now));
+    return el4("ol", { class: "crumbs" }, way.map((one) => el4("li", {}, one)));
+  }
+  function trail() {
+    if (!state.tech && !deep() && visited.length < 2) return null;
+    const arrow = (by, word, name) => {
+      const to = visited[stepNo + by];
+      return el4("button", { type: "button", disabled: to === void 0, title: to === void 0 ? `Nothing to go ${word.toLowerCase()} to` : `${word} to ${to}`, onclick: () => history.go(by) }, icon2(name), word);
+    };
+    return el4("nav", { class: `trail${deep() ? " deep" : ""}`, id: "trail", "aria-label": "Moving around" }, el4("div", { class: "arrows" }, arrow(-1, "Back", "arrow-left"), arrow(1, "Forward", "arrow-right")), deep() ? crumbs() : state.tech ? tabs() : null);
+  }
+  function light() {
+    const key2 = state.hoverWork ?? state.work, group = key2 && works(null).find((item) => item.key === key2), lit = new Set(state.walk !== null ? [P().path[state.walk]] : group ? group.parts : []);
+    root.dataset.lit = state.walk !== null ? "walk" : lit.size ? "work" : "";
+    for (const [name, node2] of Object.entries(cards)) node2.classList.toggle("lit", lit.has(name));
+    drawSpine();
+    const hint = $("hint"), mains = Object.keys(cards), n = mains.filter((name) => lit.has(name)).length;
+    if (hint && mains.length) hint.textContent = group ? `This work touched ${n} of ${mains.length} parts, lit on the map.` : "Point at a piece of work to see where.";
+    for (const node2 of document.querySelectorAll("[data-work]")) node2.classList.toggle("on", Boolean(group) && node2.dataset.work === group.key);
+  }
+  function dialog(title, ...kids) {
+    const box = $("dialog");
+    box.replaceChildren(el4("h2", {}, title), ...kids, button("Close", () => box.close()));
+    box.showModal();
+  }
+  const openChat2 = (target) => {
+    const said = (result) => {
+      if (result && result.opened) return;
+      dialog(target && target.title || "Open chat", el4("p", {}, result && result.why || "That chat could not be opened from here."));
+    };
+    if (!HOST.openChat) return said({ opened: false, why: "This version of Hermes Desktop cannot open a chat from the project map. Update Hermes Desktop." });
+    Promise.resolve().then(() => HOST.openChat(target)).then(said, () => said({ opened: false, why: "That chat could not be opened from here." }));
+  };
+  const showChat = (group) => openChat2({ id: group.list[0] && group.list[0].from, profile: group.list[0] && group.list[0].chat_profile, title: group.chat });
+  const showTask = (group) => {
+    if (!HOST.openTask) {
+      dialog(state.tasks[group.key] ?? "The task", el4("p", {}, "This version of Hermes Desktop cannot open a task from the project map."));
+      return;
+    }
+    HOST.openTask(group);
+  };
+  const form = (name, value, max, done, save2, cancel) => {
+    const input = el4("input", { type: "text", value, maxlength: max });
+    return el4("form", { class: "task-form", onsubmit: (event) => {
+      event.preventDefault();
+      const text2 = input.value.trim();
+      if (text2) save2(text2);
+      else input.focus();
+    } }, el4("label", {}, name, input), el4("div", {}, el4("button", { type: "submit", class: "dockyard-button small primary" }, done), button("Cancel", cancel, "small")));
+  };
+  function rename(part) {
+    const box = $("dialog");
+    box.replaceChildren(el4("h2", {}, "Rename this part"), form("New name", nameOf(part), 40, "Save name", (text2) => {
+      box.close();
+      if (!HOST.renamePart) {
+        toast("This window cannot save a new name for this part.");
+        return;
+      }
+      Promise.resolve().then(() => HOST.renamePart(part, text2)).then((saved2) => {
+        if (saved2 && saved2.names) P().names = saved2.names;
+        render();
+        toast("Renamed. Your name is kept, even when the map updates.");
+      }, (failure) => {
+        dialog("Rename this part", el4("p", {}, failure && failure.message || "The new name could not be saved just now."));
+      });
+    }, () => box.close()));
+    box.showModal();
+    box.querySelector("input").select();
+  }
+  let hide;
+  const toast = (text2) => {
+    const node2 = $("toast");
+    node2.textContent = text2;
+    node2.hidden = false;
+    clearTimeout(hide);
+    hide = setTimeout(() => {
+      node2.hidden = true;
+    }, 4200);
+  };
+  function walk(n) {
+    const on = n !== null && n >= 0 && n < P().path.length;
+    if (state.walk === null) {
+      if (on) go({ walk: n });
+    } else if (on) {
+      amend({ walk: n });
+      drawRail();
+      light();
+    } else history.back();
+  }
+  let beat = 0;
+  const slot = (node2) => node2.classList.contains("helper") || node2.classList.contains("d-node") ? node2.querySelector(".in") : node2;
+  function moments(list) {
+    const out = [];
+    for (const change3 of list) {
+      const parts = Object.keys(change3.parts).filter(isMain), now = out.at(-1), joined = /* @__PURE__ */ new Set([...now?.parts ?? [], ...parts]);
+      if (now && now.list.length < 8 && joined.size <= 4) {
+        now.list.push(change3);
+        now.parts = joined;
+      } else out.push({ list: [change3], parts: new Set(parts) });
+    }
+    return out.filter((moment) => moment.parts.size);
+  }
+  function startReplay() {
+    const steps = moments(changesIn(null).slice().reverse());
+    if (!steps.length) return;
+    Object.assign(state, { walk: null, work: null, open: null, form: null, replay: { n: 0 } });
+    light();
+    drawRail();
+    $("stage").classList.add("replaying");
+    const pace = Math.max(300, Math.min(900, 1e4 / steps.length)), count3 = {};
+    const tick = () => {
+      if (!state.replay) return;
+      const now = steps[state.replay.n];
+      if (!now) {
+        beat = setTimeout(() => {
+          stopReplay();
+          drawRail();
+        }, 900);
+        return;
+      }
+      for (const [name, node2] of Object.entries(cards)) {
+        const n = now.list.filter((change3) => change3.parts[name]).length;
+        node2.classList.toggle("hot", n > 0);
+        if (!n) continue;
+        count3[name] = (count3[name] ?? 0) + n;
+        if (typeof SVGElement !== "undefined" && node2 instanceof SVGElement) {
+          let badge = node2.querySelector(".r8-count");
+          if (!badge) {
+            badge = svg("text", { class: "r8-count note", x: 0, y: -64, "text-anchor": "middle" });
+            node2.append(badge);
+          }
+          badge.textContent = `${count3[name]} so far`;
+        } else {
+          node2.querySelector(".mark")?.remove();
+          slot(node2).append(el4("span", { class: "mark" }, el4("span", { class: "count" }, `${count3[name]} so far`)));
+        }
+      }
+      const at3 = now.list.at(-1).ts * 1e3, names = [...now.parts].map(nameOf);
+      $("caption").replaceChildren(el4("b", {}, `${day3(at3)} ${clock2(at3)}`), ` ${names.join(", ").replace(/, ([^,]*)$/, " and $1")}`);
+      $("head").style.width = `${(state.replay.n + 1) / steps.length * 100}%`;
+      state.replay.n += 1;
+      beat = setTimeout(tick, pace);
+    };
+    for (const node2 of Object.values(cards)) node2.querySelector(".mark")?.remove();
+    beat = setTimeout(tick, 450);
+  }
+  function stopReplay() {
+    if (!state.replay) return;
+    clearTimeout(beat);
+    state.replay = null;
+    $("stage").classList.remove("replaying");
+    for (const [name, node2] of Object.entries(cards)) {
+      node2.classList.remove("hot");
+      node2.querySelector(".mark")?.remove();
+      node2.querySelector(".r8-count")?.remove();
+      if (!(typeof SVGElement !== "undefined" && node2 instanceof SVGElement)) slot(node2).append(mark(name));
+    }
+    drawSpine();
+  }
+  const range = () => el4("div", { class: "seg", role: "group", "aria-label": "Show changes from" }, [[1, "Today"], [7, "7 days"], [30, "30 days"]].map(([days, text2]) => el4("button", { type: "button", "aria-pressed": String(days === state.days), onclick: () => setDays(days) }, text2)));
+  function head(list, minor) {
+    const p = P(), all = changesIn(null), mains = p.parts.filter((part) => part.main), touched = mains.filter((part) => changesIn(part.name).length).length, name = state.part;
+    if (state.walk !== null) {
+      const step = p.path[state.walk], end = state.walk === p.path.length - 1;
+      return el4(
+        "header",
+        { class: "walking" },
+        el4("p", { class: "caption", "aria-live": "polite" }, el4("b", {}, `${state.walk + 1} of ${p.path.length}. ${nameOf(step)}. `), whatOf(step)),
+        el4("div", { class: "acts" }, el4("button", { type: "button", class: "dockyard-button", disabled: state.walk === 0, onclick: () => walk(state.walk - 1) }, "Back"), button(end ? "Finish" : "Next", () => walk(end ? null : state.walk + 1), "primary"), end ? null : button("Stop", () => walk(null)))
+      );
+    }
+    if (state.replay) return el4("header", { class: "replay" }, el4("div", {}, el4("h2", {}, `Replaying ${{ 1: "today", 7: "the last 7 days", 30: "the last 30 days" }[state.days]}`), el4("p", { class: "caption", id: "caption" }, "Starting")), el4("div", { class: "acts" }, button([icon2("square"), "Stop"], () => {
+      stopReplay();
+      drawRail();
+    })), el4("div", { class: "track", "aria-hidden": "true" }, el4("i", { id: "head" })));
+    return el4(
+      "header",
+      {},
+      el4(
+        "div",
+        {},
+        el4("h2", {}, name ? `Work that touched ${nameOf(name)}` : "Latest work"),
+        el4("p", {}, name ? list.length ? "" : `Nothing ${span()}. ` : all.length ? [`${touched} of ${mains.length} parts changed ${span()}. `, minor && !state.minor ? link(`${plural7(minor, "more piece")} of work changed only tests and documents`, () => {
+          state.minor = true;
+          drawRail();
+        }) : el4("span", { id: "hint" }, "Point at a piece of work to see where.")] : `Nothing changed ${span()}. `, !list.length && state.days < 30 ? link("Look at the last 30 days", () => setDays(30)) : null)
+      ),
+      el4("div", { class: "acts" }, name || !all.length ? null : button([icon2("play"), `Replay ${{ 1: "today", 7: "the week", 30: "the month" }[state.days]}`], startReplay), range())
+    );
+  }
+  function setDays(days) {
+    stopReplay();
+    Object.assign(state, { days, open: null, work: null, minor: false, form: null });
+    redraw();
+  }
+  function drawRail() {
+    if (!$("rail")) return;
+    const x = $("rail").querySelector(".works")?.scrollLeft ?? 0;
+    $("rail").replaceWith(rail());
+    const list = $("rail").querySelector(".works");
+    if (list) list.scrollLeft = x;
+  }
+  function rail() {
+    const all = works(state.part), name = state.part, major = name ? all : all.filter((group) => group.parts.some(isMain)), minor = all.length - major.length, list = state.minor ? all : major;
+    const last = latest(), newest = last && lastOf(last), open = (group) => state.open === group.key, isNewest = (group) => Boolean(newest) && group.list.includes(newest);
+    const chips = (group) => {
+      const all2 = group.parts.filter((other) => isMain(other) && other !== name).sort((a, b) => isNewest(group) ? (b === last) - (a === last) : 0), show = open(group) || state.more === group.key ? all2 : all2.slice(0, 3);
+      return all2.length ? el4("div", { class: "chips" }, show.map((other) => el4("button", { type: "button", class: `chip${other === last && isNewest(group) ? " last" : ""}`, "data-z": zoneOf(other), onclick: () => pick2(other) }, icon2(iconOf(other)), nameOf(other), other === last && isNewest(group) ? ", touched last" : "")), all2.length > show.length ? link(`${all2.length - show.length} more`, () => {
+        state.more = group.key;
+        drawRail();
+      }) : null) : null;
+    };
+    const item = (group) => {
+      const n = group.parts.filter(isMain).length, over = (on) => () => {
+        state.hoverWork = on ? group.key : null;
+        if (!state.part && !state.replay && state.walk === null) light();
+      };
+      return el4(
+        "li",
+        { class: `work${open(group) ? " open" : ""}${isNewest(group) && !name ? " newest" : ""}`, "data-work": group.key, onmouseenter: over(true), onmouseleave: over(false) },
+        el4("h3", {}, saysOf(group)),
+        el4("p", { class: "meta" }, el4("span", {}, `${when(group)} \xB7 ${group.known ? group.who : state.tech ? "not linked to a chat" : "no chat"}`), link(open(group) ? "Hide changes" : plural7(group.list.length, unit()), () => {
+          const was = open(group);
+          state.open = was ? null : group.key;
+          state.work = was || state.part ? null : group.key;
+          drawRail();
+          light();
+        }, { "aria-expanded": String(open(group)) })),
+        n ? chips(group) : el4("p", { class: "chips" }, el4("span", {}, "Only tests and documents")),
+        state.tasks[group.key] ? el4("p", { class: "is" }, el4("em", {}, "Task"), state.tasks[group.key]) : null,
+        state.form === group.key ? form("Task name", saysOf(group), 140, "Make task", (text2) => {
+          state.form = null;
+          const made = HOST.makeTask ? HOST.makeTask(group) : null;
+          Promise.resolve(made).then((task2) => {
+            if (task2 && task2.id) {
+              state.tasks[group.key] = task2.title || task2.id;
+              drawRail();
+              toast("A task is waiting on the board, for a person to pick up.");
+            } else {
+              drawRail();
+              toast("The task could not be made just now.");
+            }
+          }, () => {
+            drawRail();
+            toast("The task could not be made just now.");
+          });
+        }, () => {
+          state.form = null;
+          drawRail();
+        }) : [
+          open(group) ? [el4("p", { class: "is" }, group.known ? `From the chat "${group.chat ?? "Untitled"}"` : "Not linked to a chat."), el4("ul", { class: "did", tabindex: "0", "aria-label": "Changes" }, group.list.map((change3) => el4("li", { "data-change": change3.id }, state.tech ? link(cap(change3.what), () => go({ change: change3.id }), { title: "See before and after" }) : cap(change3.what))))] : null,
+          el4("div", { class: "acts" }, group.known ? button("Open chat", () => showChat(group), "small") : null, state.tasks[group.key] ? button("Open task", () => showTask(group), "small") : button("Make a task", () => {
+            state.form = group.key;
+            drawRail();
+            document.querySelector(".rail .task-form input").select();
+          }, "small"))
+        ]
+      );
+    };
+    return el4(
+      "section",
+      { class: `rail${state.replay ? " waiting" : ""}`, id: "rail", "aria-label": "Work" },
+      head(list, minor),
+      list.length ? el4("ul", { class: "works", tabindex: list.length > 4 ? "0" : null, "aria-label": "Pieces of work", style: `--c:${Math.min(4, Math.max(3, list.length))}` }, list.map(item)) : null
+    );
+  }
+  function render({ intro = false } = {}) {
+    stopReplay();
+    if (state.tech && state.layer !== "code" && !has(state.layer)) state.layer = "code";
+    const p = P(), map = $("map"), read = reading(), layer = state.tech && !read, alone = read || layer && state.layer !== "parts";
+    if (state.tech) codeOf();
+    map.replaceChildren(el4("div", { class: `stage${read ? " reading" : ""}${alone ? " alone" : ""}`, id: "stage" }, trail(), read ? el4("div", { class: "reader" }, reader()) : el4("div", { class: "board", id: "board" }, layer ? [viewHead(), el4("div", { class: `whole layer v-${state.layer}`, id: "whole" }, view())] : lensMapView())), ...alone ? [] : [rail()]);
+    cards = Object.fromEntries([...document.querySelectorAll("#whole .card, #whole .d-node[data-part], #whole .lens-node[data-part]")].map((node2) => [node2.dataset.part, node2]));
+    if (state.tech) settleView();
+    $("title").textContent = p.label;
+    $("story").textContent = state.tech ? summary() : p.story;
+    $("project").value = state.project;
+    root.dataset.view = state.tech ? "technical" : "simple";
+    $("walk").hidden = state.tech;
+    for (const node2 of document.querySelectorAll("[data-mode]")) node2.setAttribute("aria-pressed", String(node2.dataset.mode === "technical" === state.tech));
+    const sb = $("star");
+    if (sb) {
+      sb.hidden = state.tech;
+      paintStar(sb, "simple");
+    }
+    document.querySelector(".sibs [aria-current]")?.scrollIntoView({ block: "nearest" });
+    light();
+    if (read) follow();
+    if (intro && !calm.matches) {
+      map.classList.add("enter");
+      [...p.path, ...Object.keys(cards).filter((name) => !p.path.includes(name))].forEach((name, n) => cards[name]?.style.setProperty("--i", n));
+      setTimeout(() => map.classList.remove("enter"), 1500);
+    }
+  }
+  $("project").append(...DATA.projects.map((project, n) => el4("option", { value: n }, project.label)));
+  $("project").addEventListener("change", (event) => {
+    const project = Number(event.target.value), layer = state.tech ? state.layer : "code";
+    state.project = project;
+    go({ project, layer: layer !== "code" && has(layer) ? layer : "code" });
+  });
+  for (const node2 of document.querySelectorAll("[data-mode]")) node2.addEventListener("click", () => {
+    const tech = node2.dataset.mode === "technical", part = partOf(state.part)?.main ? state.part : null;
+    if (tech !== state.tech) go({ tech, part });
+  });
+  $("theme").addEventListener("change", (event) => {
+    const [id, mode, art] = event.target.value.split("|");
+    root.dataset.dyTheme = id;
+    root.dataset.theme = mode;
+    if (art) root.dataset.dyArt = "true";
+    else delete root.dataset.dyArt;
+  });
+  $("font").addEventListener("change", (event) => {
+    if (event.target.value) root.dataset.dyFont = event.target.value;
+    else delete root.dataset.dyFont;
+    redraw();
+  });
+  $("walk").addEventListener("click", () => walk(0));
+  $("big").addEventListener("click", () => {
+    const on = !root.classList.contains("big");
+    root.classList.toggle("big", on);
+    $("big").lastChild.textContent = on ? "Back to the app" : "Full screen";
+    redraw();
+  });
+  $("star").addEventListener("click", () => toggleStar("simple"));
+  const atlasKeys = (event) => {
+    if ($("dialog").open || event.target.matches("input, select")) return;
+    if (state.walk !== null && event.key === "ArrowRight") walk(state.walk + 1);
+    else if (state.walk !== null && event.key === "ArrowLeft") walk(Math.max(0, state.walk - 1));
+    else if (event.key === "Escape") {
+      if (state.pick) choose(null);
+      else if (state.replay) {
+        stopReplay();
+        drawRail();
+      } else if (state.walk !== null) walk(null);
+      else if (deep() || state.tech && state.layer !== "code") stepNo ? history.back() : go({});
+      else if (state.open) {
+        Object.assign(state, { open: null, work: null });
+        drawRail();
+        light();
+      } else if (root.classList.contains("big")) $("big").click();
+    }
+  };
+  document.addEventListener("keydown", atlasKeys);
+  HOST.onUnmount(() => document.removeEventListener("keydown", atlasKeys));
+  let settle;
+  const atlasRo = new ResizeObserver(() => {
+    clearTimeout(settle);
+    settle = setTimeout(() => {
+      drawSpine();
+      fit();
+      if ($("around")) {
+        $("board").style.minHeight = "";
+        $("board").style.minHeight = `${Math.ceil($("around").scrollHeight)}px`;
+        drawJoins();
+      }
+    }, 80);
+  }).observe($("map"));
+  HOST.onUnmount(() => atlasRo.disconnect());
+  document.fonts.ready.then(() => {
+    if (history.state?.place) {
+      stepNo = history.state.stepNo;
+      Object.assign(state, blank2(), history.state.place);
+      visited = saved?.visited ?? [];
+      tall = saved?.tall ?? [];
+    } else Object.assign(state, placeFrom(location.hash));
+    visited[stepNo] = nameHere();
+    history.replaceState({ stepNo, place: here() }, "", address());
+    remember();
+    render({ intro: !deep() });
+    scrollTo(0, tall[stepNo] ?? 0);
+    aim();
+  });
+  const atlasResize = () => {
+    const now = `${canSplit()}${roomy()}`;
+    if (reading() && wide !== now) {
+      wide = now;
+      redraw();
+    }
+  };
+  addEventListener("resize", atlasResize);
+  HOST.onUnmount(() => removeEventListener("resize", atlasResize));
+  loadFavourites();
+}
+
+// hermes_dockyard_plugin/desktop/src/views/project-map/atlas-view.js
+var SHELL = `
+<div class="strip"><div><h1 id="title"></h1><p id="story"></p></div><div class="acts">
+<div class="seg mode" role="group" aria-label="View"><button type="button" data-mode="simple">Simple</button><button type="button" data-mode="technical">Technical</button></div>
+<button type="button" class="dockyard-button" id="star">\u2606 Add to favourites</button>
+<button type="button" class="dockyard-button" id="walk"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Walk me through it</span></button>
+<button type="button" class="dockyard-button" id="big"><svg class="i" aria-hidden="true"><use href="#i-maximize-2"/></svg><span>Full screen</span></button>
+</div></div>
+<div id="map" class="map"></div>
+<select id="project" hidden></select><select id="theme" hidden></select><select id="font" hidden></select>
+<dialog id="dialog"></dialog><p class="toast-map" id="toast" role="status" hidden></p>`;
+async function openChat(target) {
+  const id = String(target?.id ?? "").trim();
+  if (!id) return { opened: false, why: "This change is not linked to a chat." };
+  if (typeof host2?.openSession !== "function") {
+    return { opened: false, why: "This version of Hermes Desktop cannot open a chat from the project map. Update Hermes Desktop." };
+  }
+  try {
+    const options = target?.profile ? { profile: String(target.profile) } : {};
+    await host2.openSession(id, options);
+    return { opened: true };
+  } catch (error) {
+    return { opened: false, why: "That chat could not be opened here. It may belong to another profile, or have been deleted." };
+  }
+}
+var STATE_WORDS = {
+  waiting: "waiting for a person to hand it on",
+  queued: "queued",
+  working: "being worked on",
+  stuck: "stuck",
+  review: "in review",
+  done: "done"
+};
+function TaskPanel({ pid, task: task2, onBack }) {
+  const [state, setState] = useState({ task: null, error: null });
+  const id = task2?.id ?? null;
+  const change3 = task2?.change ?? null;
+  useEffect(() => {
+    let live = true;
+    if (!id) {
+      setState({ task: null, error: null });
+      return void 0;
+    }
+    setState({ task: null, error: null });
+    const query = new URLSearchParams({ task: id });
+    if (change3) query.set("change", change3);
+    api(`/project-map/projects/${encodeURIComponent(pid)}/task?${query.toString()}`).then(
+      (got) => {
+        if (live) setState({ task: got?.task ?? null, error: null });
+      },
+      (error) => {
+        if (live) setState({ task: null, error });
+      }
+    );
+    return () => {
+      live = false;
+    };
+  }, [pid, id, change3]);
+  const back = el3(Back2, { onBack, label: "Back to the map" });
+  const head = el3("div", { className: c2("head") }, el3("h1", { className: c2("title") }, state.task?.title || task2?.title || "Task"));
+  if (!id) {
+    return el3(
+      "div",
+      { className: c2("root"), "data-map-task": "missing" },
+      back,
+      head,
+      el3("p", { className: c2("notice"), role: "alert" }, "This change names no task here, so there is nothing to open.")
+    );
+  }
+  if (state.error) {
+    return el3(
+      "div",
+      { className: c2("root"), "data-map-task": "error" },
+      back,
+      head,
+      el3("p", { className: c2("notice"), role: "alert" }, reason2(state.error)),
+      el3("p", { className: c2("note") }, "The task was not opened.")
+    );
+  }
+  if (!state.task) {
+    return el3(
+      "div",
+      { className: c2("root"), "data-map-task": "loading" },
+      back,
+      head,
+      el3("p", { className: c2("note") }, "Reading the task\u2026")
+    );
+  }
+  const found = state.task;
+  const words2 = STATE_WORDS[found.state] || String(found.state || "on the board");
+  const withBot = found.bot ? `, with ${found.bot}` : "";
+  return el3(
+    "div",
+    { className: c2("root"), "data-map-task": found.id },
+    back,
+    head,
+    el3("p", { className: c2("note") }, `On Hermes\u2019s board \u201CProject map\u201D: ${words2}${withBot}.`),
+    el3("p", { className: c2("note") }, "The map reads this task as it stands; nothing is started from here.")
+  );
+}
+function AtlasView({ pid }) {
+  const [state, setState] = useState({ data: null, error: null });
+  const [task2, setTask] = useState(null);
+  const holder = useRef(null);
+  const taskIds = useRef({});
+  const taskTitles = useRef({});
+  const returnTo = useRef({ scroll: 0, focus: null });
+  useEffect(() => {
+    let live = true;
+    setState({ data: null, error: null });
+    api(`/project-map/projects/${encodeURIComponent(pid)}/atlas`).then(
+      (data) => {
+        if (live) setState({ data, error: null });
+      },
+      (error) => {
+        if (live) setState({ data: null, error });
+      }
+    );
+    return () => {
+      live = false;
+    };
+  }, [pid]);
+  useEffect(() => {
+    const box = holder.current;
+    if (!state.data || !box) return void 0;
+    const cleanups = [];
+    const spriteDoc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">${ATLAS_SPRITE}</svg>`, "image/svg+xml");
+    box.replaceChildren(document.importNode(spriteDoc.documentElement, true));
+    const root = document.createElement("div");
+    root.className = "dockyard-root";
+    const outer = box.closest(".dockyard-root");
+    const light = outer?.getAttribute("data-theme") === "light";
+    root.setAttribute("data-theme", light ? "light" : "dark");
+    root.setAttribute("data-dy-theme", light ? "caffeine" : "ember");
+    root.setAttribute("data-dy-art", "true");
+    root.setAttribute("data-dy-font", outer?.getAttribute("data-dy-font") || "jetbrains-mono");
+    const shellDoc = new DOMParser().parseFromString(SHELL, "text/html");
+    root.replaceChildren(...[...shellDoc.body.childNodes].map((child) => document.importNode(child, true)));
+    box.append(root);
+    const project = state.data.projects?.[0] ?? { id: pid, changes: [] };
+    const tasks = {};
+    const ids = {};
+    for (const one of project.changes ?? []) {
+      if (one.task) {
+        const key = `${project.id}/${one.from ?? "other"}`;
+        tasks[key] = one.task.title || one.task.id;
+        ids[key] = one.task.id;
+      }
+    }
+    taskIds.current = ids;
+    taskTitles.current = tasks;
+    try {
+      mountAtlas({
+        data: state.data,
+        root,
+        byId: (id) => root.querySelector(`#${id}`),
+        loadCode: (id) => api(`/project-map/projects/${encodeURIComponent(id)}/atlas/code`),
+        onUnmount: (fn) => cleanups.push(fn),
+        tasks,
+        openChat,
+        // The Desktop's own clipboard; a window without one is told so instead of a false "copied".
+        copyText: async (text2) => {
+          if (typeof _os?.writeClipboard !== "function") return false;
+          try {
+            await _os.writeClipboard(String(text2));
+            return true;
+          } catch {
+            return false;
+          }
+        },
+        // The task the change names, on the map's own task screen. The map stays mounted behind it, so
+        // Back returns to the very same part, opened change, task and navigation state.
+        openTask: (group) => {
+          returnTo.current = {
+            scroll: typeof window !== "undefined" ? window.scrollY : 0,
+            focus: typeof document !== "undefined" ? document.activeElement : null
+          };
+          const key = group?.key;
+          setTask({
+            id: taskIds.current[key] ?? null,
+            change: group?.list?.[0]?.id ?? null,
+            title: taskTitles.current[key] ?? null
+          });
+        },
+        // The task made from the map is associated with the group straight away, so Make a task is not
+        // offered again even after Back from its screen.
+        makeTask: async (group) => {
+          const sha = group?.list?.[0]?.id;
+          if (!sha) return null;
+          const made = await api(
+            `/project-map/projects/${encodeURIComponent(pid)}/task`,
+            { method: "POST", body: { sha }, quiet: true }
+          );
+          const key = `${project.id}/${group?.list?.[0]?.from ?? "other"}`;
+          if (made?.task_id) {
+            taskIds.current[key] = made.task_id;
+            taskTitles.current[key] = `waiting on the project map board (${made.task_id})`;
+          }
+          return { id: made?.task_id, title: `waiting on the project map board (${made?.task_id ?? "new"})` };
+        },
+        // A part's display name is saved in the app's own store, never written into the project.
+        renamePart: async (part, name) => {
+          const saved = await api(
+            `/project-map/projects/${encodeURIComponent(pid)}/name`,
+            { method: "PUT", body: { part, name }, quiet: true }
+          );
+          if (saved?.names && state.data.projects?.[0]) state.data.projects[0].names = saved.names;
+          return saved;
+        },
+        // Starred drawings are the signed-in person's own preference in the app's store, not browser storage.
+        loadFavourites: async () => {
+          const got = await api(`/project-map/projects/${encodeURIComponent(pid)}/favourites`, { quiet: true });
+          return Array.isArray(got?.favourites) ? got.favourites : [];
+        },
+        setFavourite: async (drawing, starred) => {
+          const got = await api(
+            `/project-map/projects/${encodeURIComponent(pid)}/favourites`,
+            { method: "PUT", body: { drawing, starred }, quiet: true }
+          );
+          return Array.isArray(got?.favourites) ? got.favourites : [];
+        }
+      });
+    } catch (failure) {
+      box.replaceChildren();
+      setState({ data: null, error: failure });
+    }
+    return () => {
+      for (const fn of cleanups.reverse()) {
+        try {
+          fn();
+        } catch {
+        }
+      }
+      box.replaceChildren();
+    };
+  }, [state.data]);
+  if (state.error) {
+    return jsx("p", {
+      className: "hps-atlas-error",
+      role: "alert",
+      children: "The project map could not be read just now. Try again in a moment."
+    });
+  }
+  const backToMap = () => {
+    setTask(null);
+    const restore = () => {
+      const here = returnTo.current;
+      if (typeof window !== "undefined") window.scrollTo(0, here.scroll);
+      if (here.focus && here.focus.isConnected && typeof here.focus.focus === "function") {
+        here.focus.focus({ preventScroll: true });
+      }
+    };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(restore);
+    else setTimeout(restore, 0);
+  };
+  return jsxs(Fragment, { children: [
+    jsx("div", {
+      className: "hps-atlas",
+      "data-atlas-project": pid,
+      ref: holder,
+      hidden: task2 ? true : void 0,
+      style: task2 ? { display: "none" } : void 0
+    }),
+    task2 ? jsx(TaskPanel, { pid, task: task2, onBack: backToMap }) : null
+  ] });
+}
+
+// hermes_dockyard_plugin/desktop/src/views/project-map.js
+function mapPath(here) {
+  const pid = here.pid ? encodeURIComponent(here.pid) : "";
+  if (here.screen === "projects") return "/project-map/projects";
+  if (here.screen === "project") {
+    return here.view === "technical" ? `/project-map/projects/${pid}/technical` : `/project-map/projects/${pid}`;
+  }
+  if (here.screen === "part") return `/project-map/projects/${pid}/part?name=${encodeURIComponent(here.name)}`;
+  if (here.screen === "file") return `/project-map/projects/${pid}/file?path=${encodeURIComponent(here.path)}`;
+  if (here.screen === "change") return `/project-map/projects/${pid}/change?sha=${encodeURIComponent(here.sha)}`;
+  if (here.screen === "line") {
+    const sha = here.sha ? `&sha=${encodeURIComponent(here.sha)}` : "";
+    return `/project-map/projects/${pid}/line?path=${encodeURIComponent(here.path)}&line=${here.line}${sha}`;
+  }
+  return null;
+}
+function navKey(here) {
+  return [here.screen, here.pid, here.view, here.name, here.path, here.sha, here.line].join("");
+}
+function ProjectMapView() {
+  const [trail, setTrail] = useState([{ screen: "projects" }]);
+  const here = trail.at(-1);
+  const go = (next) => setTrail((all) => [...all, next]);
+  const back = () => setTrail((all) => all.length > 1 ? all.slice(0, -1) : all);
+  const adjust = (patch) => setTrail((all) => [...all.slice(0, -1), { ...all.at(-1), ...patch }]);
+  const [state, setState] = useState({ page: null, error: null, loading: true });
+  const [version, setVersion] = useState(0);
+  const reload = () => setVersion((n) => n + 1);
+  const key = navKey(here);
+  const lastKey = useRef(key);
+  useEffect(() => {
+    let current = true;
+    const path = mapPath(here);
+    if (!path) {
+      setState({ page: null, error: null, loading: false });
+      return void 0;
+    }
+    setState((s) => ({ ...s, loading: true }));
+    api(path).then(
+      (got) => {
+        if (current) setState({ page: got, error: null, loading: false });
+      },
+      (failure) => {
+        if (current) setState({ page: null, error: failure, loading: false });
+      }
+    );
+    return () => {
+      current = false;
+    };
+  }, [key, version]);
+  const { page, error, loading } = state;
+  const stale = page && error;
+  const canWrite = Boolean(page?.can_write);
+  const makeTask = async (what) => {
+    const body = { sha: what.sha ?? null, path: what.path ?? null, line: what.line ?? null, part: what.part ?? null };
+    const done = await change2(`/projects/${encodeURIComponent(here.pid)}/task`, "POST", body);
+    if (done) {
+      emitToast("success", "A task is waiting on the map board, naming this.");
+      reload();
+    }
+  };
+  let content;
+  if (here.screen === "project") content = el3(AtlasView, { key: here.pid, pid: here.pid });
+  else if (loading && !page) content = el3(LoadingState, {});
+  else if (error && !page) content = el3(ErrorState, { error, onRetry: reload });
+  else if (!page) content = el3(LoadingState, {});
+  else if (here.screen === "projects") content = el3(Projects2, { page, go });
+  else if (here.screen === "part") content = el3(Part, {
+    page,
+    here,
+    back,
+    onPart: (name) => go({ screen: "part", pid: here.pid, name }),
+    onFile: (path) => go({ screen: "file", pid: here.pid, path })
+  });
+  else if (here.screen === "file") content = el3(FileView, { page, here, back, onLine: (path, line) => go({ screen: "line", pid: here.pid, path, line, sha: here.sha }) });
+  else if (here.screen === "change") content = el3(Change, {
+    page,
+    here,
+    canWrite,
+    back,
+    onFile: (path) => go({ screen: "file", pid: here.pid, path, sha: here.sha }),
+    onTask: makeTask
+  });
+  else if (here.screen === "line") content = el3(LineView, {
+    page,
+    here,
+    canWrite,
+    back,
+    onTask: makeTask
+  });
+  else content = el3(LoadingState, {});
+  return el3(Fragment, null, el3(
+    "div",
+    { className: c2("root"), "data-project-map": here.screen, ref: void 0 },
+    stale ? el3(
+      "p",
+      { className: c2("notice"), role: "alert" },
+      el3("span", null, `This couldn't be read just now, so it may be out of date. ${reason2(error)}`),
+      el3(TextLink2, { action: "map-reload", onClick: reload }, "Try again")
+    ) : null,
+    content
+  ));
+}
+function Projects2({ page, go }) {
+  const projects = Array.isArray(page?.projects) ? page.projects : [];
+  return el3(
+    "section",
+    { className: c2("chooser") },
+    el3("h1", { className: c2("title") }, "See your project"),
+    el3("p", { className: c2("lede") }, "Pick a project to see its map. Only projects Hermes already knows on this computer are listed, and each view reads only its own folder."),
+    projects.length === 0 ? el3("p", { className: c2("empty") }, "Hermes doesn\u2019t know a project on this computer yet.") : el3("ul", { className: c2("project-list") }, projects.map((project) => el3(
+      "li",
+      { key: project.id },
+      el3(
+        "button",
+        {
+          type: "button",
+          className: c2("project"),
+          "data-state": project.state,
+          onClick: () => go({ screen: "project", pid: project.id, view: "simple" })
+        },
+        el3("strong", { className: c2("project-name") }, project.name),
+        project.state === "ready" ? el3("span", { className: c2("badge", "ok") }, "ready") : el3("span", { className: c2("badge", "off") }, project.why || "unavailable")
+      )
+    )))
+  );
+}
+function Source({ source, canWrite, onFile, onTask }) {
+  if (source?.kind === "task") {
+    return el3(
+      "span",
+      { className: c2("source", "task"), title: "A task on the map board names this change" },
+      el3(TextLink2, { action: "map-source-task", onClick: onFile }, source.title || `task ${short(source.id)}`)
+    );
+  }
+  if (source?.kind === "chat") {
+    return el3("span", { className: c2("source", "chat"), title: "A chat is recorded for this change" }, source.title || "chat");
+  }
+  return canWrite ? el3(
+    "span",
+    { className: c2("source", "unknown") },
+    el3("span", { className: c2("source-unknown") }, "no task names this"),
+    el3(TextLink2, { action: "map-make-task", onClick: onTask }, "Make a task")
+  ) : el3("span", { className: c2("source", "unknown") }, "unknown");
+}
+function Part({ page, here, back, onPart, onFile }) {
+  const part = page?.part ?? {};
+  const edges = (list) => Array.isArray(list) ? list : [];
+  const edgeList = (title, list, tone) => el3(
+    Fragment,
+    null,
+    el3("h3", { className: c2("sub") }, title),
+    edges(list).length === 0 ? el3("p", { className: c2("empty") }, "None.") : el3("ul", { className: c2("edge-list") }, edges(list).map((edge) => el3(
+      "li",
+      { key: edge.name },
+      el3(
+        "button",
+        { type: "button", className: c2("edge-item", tone), onClick: () => onPart(edge.name) },
+        el3("span", null, edge.name),
+        el3("span", { className: c2("edge-count") }, `\xD7${edge.count}`)
+      )
+    )))
+  );
+  return el3(
+    Fragment,
+    null,
+    el3(Back2, { onBack: back }),
+    el3("div", { className: c2("head") }, el3("h1", { className: c2("title") }, part.name || "Part")),
+    el3("p", { className: c2("note") }, part.source ? `Named in the project (${part.source}).` : "Worked out from the folder."),
+    (part.paths || []).length ? el3("p", { className: c2("note") }, `Paths: ${part.paths.join(", ")}`) : null,
+    edgeList("Inbound \u2014 what leans on this part", page?.inbound, "in"),
+    edgeList("Outbound \u2014 what this part leans on", page?.outbound, "out"),
+    edgeList("Mutual \u2014 they lean on each other", page?.mutual, "mutual"),
+    el3("h3", { className: c2("sub") }, "Files"),
+    (part.files || []).length === 0 ? el3("p", { className: c2("empty") }, "No files.") : el3("ul", { className: c2("file-list") }, part.files.map((path) => el3(
+      "li",
+      { key: path },
+      el3("button", { type: "button", className: c2("file"), onClick: () => onFile(path) }, path)
+    )))
+  );
+}
+function FileView({ page, here, back, onLine }) {
+  const file = page?.file ?? {};
+  const imports = Array.isArray(page?.imports) ? page.imports : [];
+  const routes = Array.isArray(page?.routes) ? page.routes : [];
+  const tables = Array.isArray(page?.tables) ? page.tables : [];
+  const steps = Array.isArray(page?.steps) ? page.steps : [];
+  const libraries = Array.isArray(page?.libraries) ? page.libraries : [];
+  return el3(
+    Fragment,
+    null,
+    el3(Back2, { onBack: back }),
+    el3("div", { className: c2("head") }, el3("h1", { className: c2("title", "path") }, file.path || "File")),
+    el3(
+      "p",
+      { className: c2("note") },
+      [file.language, file.kind, file.part && `part ${file.part}`, file.lines != null && `${file.lines} lines`].filter(Boolean).join(" \xB7 ") || "A file in this project."
+    ),
+    el3("h3", { className: c2("sub") }, "Imports"),
+    imports.length === 0 ? el3("p", { className: c2("empty") }, "None seen.") : el3("ul", { className: c2("import-list") }, imports.map((found) => el3(
+      "li",
+      { key: `${found.line}:${found.to}` },
+      el3(
+        "span",
+        { className: c2("import") },
+        el3("span", { className: c2("where") }, `line ${found.line}`),
+        el3("code", null, found.to),
+        found.resolved ? el3("span", { className: c2("import-resolved") }, `\u2192 ${found.resolved}`) : el3("span", { className: c2("import-external") }, "outside the project")
+      )
+    ))),
+    el3("h3", { className: c2("sub") }, "Routes"),
+    routes.length === 0 ? el3("p", { className: c2("empty") }, "None seen.") : el3("ul", { className: c2("route-list") }, routes.map((route) => el3(
+      "li",
+      { key: `${route.line}:${route.method}:${route.path}` },
+      el3(
+        "button",
+        { type: "button", className: c2("route"), onClick: () => onLine(file.path, route.line) },
+        el3("span", { className: c2("api-method") }, route.method),
+        el3("span", null, route.path),
+        el3("span", { className: c2("where") }, `line ${route.line}`)
+      )
+    ))),
+    el3("h3", { className: c2("sub") }, "Tables"),
+    tables.length === 0 ? el3("p", { className: c2("empty") }, "None seen.") : el3("ul", { className: c2("table-list") }, tables.map((table) => el3(
+      "li",
+      { key: `${table.line}:${table.name}` },
+      el3(
+        "button",
+        { type: "button", className: c2("table"), onClick: () => onLine(file.path, table.line) },
+        el3("strong", null, table.name),
+        (table.columns || []).length ? el3("span", { className: c2("table-columns") }, `columns: ${table.columns.join(", ")}`) : null,
+        (table.keys || []).length ? el3("span", { className: c2("table-keys") }, `keys: ${table.keys.join(", ")}`) : null,
+        el3("span", { className: c2("where") }, `line ${table.line}`)
+      )
+    ))),
+    el3("h3", { className: c2("sub") }, "Build steps"),
+    steps.length === 0 ? el3("p", { className: c2("empty") }, "None seen.") : el3("ul", { className: c2("build-list") }, steps.map((step) => el3(
+      "li",
+      { key: `${step.line}:${step.name}` },
+      el3(
+        "button",
+        { type: "button", className: c2("build"), onClick: () => onLine(file.path, step.line || 1) },
+        el3("strong", null, step.name),
+        step.command ? el3("code", null, step.command) : null,
+        el3("span", { className: c2("where") }, step.line ? `line ${step.line}` : "")
+      )
+    ))),
+    el3("h3", { className: c2("sub") }, "Libraries"),
+    libraries.length === 0 ? el3("p", { className: c2("empty") }, "None seen.") : el3("ul", { className: c2("library-list") }, libraries.map((library) => el3(
+      "li",
+      { key: `${library.line}:${library.name}` },
+      el3(
+        "button",
+        { type: "button", className: c2("library"), onClick: () => onLine(file.path, library.line || 1) },
+        el3("strong", null, library.name),
+        library.version ? el3("span", null, library.version) : null,
+        el3("span", { className: c2("where") }, library.line ? `line ${library.line}` : "")
+      )
+    )))
+  );
+}
+function Change({ page, here, canWrite, back, onFile, onTask }) {
+  const commit = page?.change ?? {};
+  const files = Array.isArray(commit.files) ? commit.files : [];
+  return el3(
+    Fragment,
+    null,
+    el3(Back2, { onBack: back }),
+    el3("div", { className: c2("head") }, el3("h1", { className: c2("title") }, commit.subject || `change ${short(commit.sha)}`)),
+    el3("p", { className: c2("note") }, [commit.author, day2(commit.when), short(commit.sha)].filter(Boolean).join(" \xB7 ")),
+    el3(Source, {
+      source: page?.source ?? { kind: "unknown" },
+      canWrite,
+      onFile: () => {
+        if (files[0]?.path) onFile(files[0].path);
+      },
+      onTask: () => onTask({ sha: commit.sha })
+    }),
+    el3("h3", { className: c2("sub") }, "Files this change touched"),
+    files.length === 0 ? el3("p", { className: c2("empty") }, "None recorded.") : el3("ul", { className: c2("file-list") }, files.map((file) => el3(
+      "li",
+      { key: file.path },
+      el3(
+        "button",
+        { type: "button", className: c2("file"), onClick: () => onFile(file.path) },
+        file.status ? el3("span", { className: c2("file-status", String(file.status).toLowerCase()) }, file.status) : null,
+        el3("span", null, file.path)
+      )
+    )))
+  );
+}
+function LineView({ page, here, canWrite, back, onTask }) {
+  const line = page?.line ?? {};
+  const facts = Array.isArray(line.facts) ? line.facts : [];
+  const hasCompare = line.before != null || line.after != null;
+  return el3(
+    Fragment,
+    null,
+    el3(Back2, { onBack: back }),
+    el3("div", { className: c2("head") }, el3("h1", { className: c2("title", "path") }, `${line.path}:${line.line}`)),
+    el3("p", { className: c2("linetext") }, el3("code", null, line.text || "")),
+    line.part ? el3("p", { className: c2("note") }, `Part: ${line.part}`) : null,
+    el3("h3", { className: c2("sub") }, "Facts on this line"),
+    facts.length === 0 ? el3("p", { className: c2("empty") }, "The reader saw no import, route or table on this line.") : el3("ul", { className: c2("fact-list") }, facts.map((fact) => el3(
+      "li",
+      { key: `${fact.kind}:${fact.detail}` },
+      el3(
+        "span",
+        { className: c2("fact") },
+        el3("span", { className: c2("fact-kind", fact.kind) }, fact.kind),
+        el3("code", null, fact.detail),
+        el3("span", { className: c2("where") }, `${fact.file}:${fact.line}`)
+      )
+    ))),
+    el3("h3", { className: c2("sub") }, "Before and after"),
+    el3("p", { className: c2("note") }, line.selected ? "Compared against the change you picked." : "The comparison is made only here, at the deepest drill."),
+    !hasCompare ? el3("p", { className: c2("empty") }, line.first_version ? "This is the first version the project has, so there is no before." : "This file has no change history, so there is nothing to compare.") : el3(
+      "div",
+      { className: c2("compare") },
+      el3(
+        "div",
+        { className: c2("compare-side", "before") },
+        el3("span", { className: c2("compare-label") }, "before"),
+        el3("code", null, line.before == null ? "(none)" : line.before)
+      ),
+      el3(
+        "div",
+        { className: c2("compare-side", "after") },
+        el3("span", { className: c2("compare-label") }, "after"),
+        el3("code", null, line.after == null ? "(none)" : line.after)
+      ),
+      line.sha ? el3("span", { className: c2("compare-when") }, `${short(line.sha)} \xB7 ${day2(line.when)}`) : null
+    ),
+    canWrite ? el3(
+      "div",
+      { className: c2("actions") },
+      el3(
+        TextLink2,
+        { action: "map-make-task", onClick: () => onTask({ path: line.path, line: line.line, part: line.part }) },
+        "Make a task for this line"
+      )
+    ) : null
   );
 }
 
@@ -27426,7 +33659,7 @@ function DashboardPage({ inboxCss = "" } = {}) {
       setLoadScope(nextLoadScope);
     }
     setError(null);
-    const loader = isAll && (ONE_PROJECT_TABS[tab] || tab === "workflows") ? async () => ({}) : tab === "workflows-library" ? async () => ({ workflows: (await api("/workflow-library")).workflows ?? [] }) : tab === "dashboard" ? loadDashboardData : tab === "roadmap" || tab === "daily" ? async () => ({}) : tab === "settings" ? loadAppSettingsData : tab === "project" || tab === "workflows" ? () => loadProjectData(selectedProject) : tab === "backlog" ? () => loadBacklogData(selectedProject) : tab === "teams" ? () => loadTeamsData(selectedProject) : tab === "inbox" ? loadInboxData : async () => api("/notifications?limit=200");
+    const loader = isAll && (ONE_PROJECT_TABS[tab] || tab === "workflows") ? async () => ({}) : tab === "workflows-library" ? async () => ({ workflows: (await api("/workflow-library")).workflows ?? [] }) : tab === "dashboard" ? loadDashboardData : tab === "roadmap" || tab === "daily" || tab === "project-map" ? async () => ({}) : tab === "settings" ? loadAppSettingsData : tab === "project" || tab === "workflows" ? () => loadProjectData(selectedProject) : tab === "backlog" ? () => loadBacklogData(selectedProject) : tab === "teams" ? () => loadTeamsData(selectedProject) : tab === "inbox" ? loadInboxData : async () => api("/notifications?limit=200");
     const loading = loader();
     if (!selectedProject) rememberedProject();
     askAppearance();
@@ -27636,6 +33869,8 @@ function DashboardPage({ inboxCss = "" } = {}) {
     ] });
   } else if (tab === "daily") {
     content = jsx(DailyCheckView, { problem: daily.problem, onOpenSettings: () => requestTab("settings"), onLeave: () => requestTab("dashboard") }, `daily:${daily.version}`);
+  } else if (tab === "project-map") {
+    content = jsx(ProjectMapView, {}, "project-map");
   } else if (tab === "backlog") {
     content = jsx(BacklogView, { view: payload, onRefresh: refresh, preset: backlogPreset?.projectId === selectedProject ? backlogPreset : null });
   } else if (tab === "teams") {
@@ -27717,11 +33952,11 @@ function DashboardPage({ inboxCss = "" } = {}) {
 var POPUP_INTERVAL_MS = 6e4;
 var POPUP_CAP = 3;
 function openDockyard() {
-  host2?.navigate?.("/dockyard");
+  host3?.navigate?.("/dockyard");
 }
 function surfacePopup(item) {
   const text2 = String(item?.body ?? "").trim();
-  host2.notify({
+  host3.notify({
     id: `dockyard-notification-${item?.id}`,
     kind: "info",
     title: item?.title ?? "Fleet notification",
@@ -27730,7 +33965,7 @@ function surfacePopup(item) {
   });
 }
 function surfaceMore(count2) {
-  host2.notify({
+  host3.notify({
     id: "dockyard-notification-more",
     kind: "info",
     title: `and ${count2} more notification${count2 === 1 ? "" : "s"}`,
@@ -27739,7 +33974,7 @@ function surfaceMore(count2) {
   });
 }
 function startPopupPoller(ctxRest) {
-  if (typeof host2?.notify !== "function") return;
+  if (typeof host3?.notify !== "function") return;
   if (typeof window === "undefined" || window.__dockyardPopupPoller) return;
   const surfaced = /* @__PURE__ */ new Set();
   const tick = async () => {
@@ -27800,7 +34035,7 @@ var __plugin = {
           id: "hermes-project-stewardship.open",
           label: "Project Stewardship: Open fleet overview",
           keywords: ["dockyard", "fleet", "projects", "approvals", "notifications"],
-          run: () => host2.navigate("/dockyard")
+          run: () => host3.navigate("/dockyard")
         }
       }
     ]);

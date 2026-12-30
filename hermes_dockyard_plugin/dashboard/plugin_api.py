@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 
 from hermes_project_stewardship.api.middleware import desktop_proxy_headers  # noqa: E402
 from hermes_project_stewardship.daily import routes as daily_routes  # noqa: E402
+from hermes_project_stewardship.projectmap import routes as map_routes  # noqa: E402
 from hermes_project_stewardship.persistence.dockyard_store import DockyardStore  # noqa: E402
 from hermes_project_stewardship.persistence.schema_guard import SchemaDriftError  # noqa: E402
 from hermes_project_stewardship.persistence.store import NewerSchemaError  # noqa: E402
@@ -2529,3 +2530,86 @@ async def daily_close_task(problem_id: int) -> dict:
 async def daily_drop_task(problem_id: int) -> dict:
     return await _proxy("DELETE", _daily(f"/problems/{problem_id}/task"))
 # --- end the daily check
+
+
+# --- the project map (see hermes_project_stewardship/projectmap/routes.py)
+def _map(tail: str = "") -> str:
+    return f"/stewardship/v1/project-map{tail}"
+
+
+def _map_project(pid: str, tail: str = "") -> str:
+    return _map(f"/projects/{quote(pid, safe='')}{tail}")
+
+
+@plugin_api.get("/project-map/projects")
+async def map_projects() -> dict:
+    return await _proxy("GET", _map("/projects"))
+
+
+@plugin_api.get("/project-map/projects/{pid}")
+async def map_project(pid: str) -> dict:
+    return await _proxy("GET", _map_project(pid))
+
+
+@plugin_api.get("/project-map/projects/{pid}/atlas")
+async def map_atlas(pid: str) -> dict:
+    return await _proxy("GET", _map_project(pid, "/atlas"))
+
+
+@plugin_api.get("/project-map/projects/{pid}/atlas/code")
+async def map_atlas_code(pid: str) -> dict:
+    return await _proxy("GET", _map_project(pid, "/atlas/code"))
+
+
+@plugin_api.get("/project-map/projects/{pid}/technical")
+async def map_project_technical(pid: str) -> dict:
+    return await _proxy("GET", _map_project(pid, "/technical"))
+
+
+@plugin_api.get("/project-map/projects/{pid}/part")
+async def map_part(pid: str, name: str) -> dict:
+    return await _proxy("GET", _map_project(pid, "/part"), params={"name": name})
+
+
+@plugin_api.get("/project-map/projects/{pid}/file")
+async def map_file(pid: str, path: str) -> dict:
+    return await _proxy("GET", _map_project(pid, "/file"), params={"path": path})
+
+
+@plugin_api.get("/project-map/projects/{pid}/change")
+async def map_change(pid: str, sha: str) -> dict:
+    return await _proxy("GET", _map_project(pid, "/change"), params={"sha": sha})
+
+
+@plugin_api.get("/project-map/projects/{pid}/line")
+async def map_line(pid: str, path: str, line: int) -> dict:
+    return await _proxy("GET", _map_project(pid, "/line"), params={"path": path, "line": line})
+
+
+@plugin_api.get("/project-map/projects/{pid}/task")
+async def map_task(pid: str, task: str, change: str | None = None) -> dict:
+    params = {"task": task}
+    if change is not None:
+        params["change"] = change
+    return await _proxy("GET", _map_project(pid, "/task"), params=params)
+
+
+@plugin_api.post("/project-map/projects/{pid}/task")
+async def map_make_task(pid: str, body: map_routes.MakeTaskRequest) -> dict:
+    return await _proxy("POST", _map_project(pid, "/task"), body.model_dump())
+
+
+@plugin_api.put("/project-map/projects/{pid}/name")
+async def map_rename_part(pid: str, body: map_routes.RenamePartRequest) -> dict:
+    return await _proxy("PUT", _map_project(pid, "/name"), body.model_dump())
+
+
+@plugin_api.get("/project-map/projects/{pid}/favourites")
+async def map_favourites(pid: str) -> dict:
+    return await _proxy("GET", _map_project(pid, "/favourites"))
+
+
+@plugin_api.put("/project-map/projects/{pid}/favourites")
+async def map_set_favourite(pid: str, body: map_routes.FavouriteRequest) -> dict:
+    return await _proxy("PUT", _map_project(pid, "/favourites"), body.model_dump())
+# --- end the project map

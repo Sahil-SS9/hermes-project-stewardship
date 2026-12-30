@@ -20,6 +20,9 @@ import { ACTIVITY_CSS } from '../styles/activity-css.js'
 import { REPORTS_CSS } from '../styles/reports-css.js'
 import { MEMORY_CSS } from '../styles/memory-css.js'
 import { DAILY_CHECK_CSS } from '../styles/daily-check-css.js'
+import { PROJECT_MAP_CSS } from '../styles/project-map-css.js'
+import { ATLAS_CSS } from '../styles/atlas-css.js'
+import { ATLAS_R8_CSS } from '../styles/atlas-r8-css.js'
 import workflowCanvasCss from '../../workflow-canvas-css.js'
 export let _rest = null
 export let _os = null
@@ -150,6 +153,12 @@ export function useDockyardStyles() {
   useStylesheet('dy-memory-stylesheet', 'dyMemoryStylesheet', MEMORY_CSS)
   // Daily check (27/12): its tab (same rule as above).
   useStylesheet('dy-daily-stylesheet', 'dyDailyStylesheet', DAILY_CHECK_CSS)
+  // Project map (28/12, ROADMAP item 4): its tab (same rule as above).
+  useStylesheet('dy-project-map-stylesheet', 'dyProjectMapStylesheet', PROJECT_MAP_CSS)
+  // The approved Map screens (Option A): their own look, scoped to .hps-atlas.
+  useStylesheet('dy-atlas-stylesheet', 'dyAtlasStylesheet', ATLAS_CSS)
+  // R8 Project map screens (lens, layers, trail, favourites), scoped with the same wrapper.
+  useStylesheet('dy-atlas-r8-stylesheet', 'dyAtlasR8Stylesheet', ATLAS_R8_CSS)
   // Sahil 05/10 (design round d + h): colour themes, backgrounds and fonts.
   // Last, so a chosen theme's colours win over every block above.
   useStylesheet('dy-theme-stylesheet', 'dyThemeStylesheet', THEME_CSS)
