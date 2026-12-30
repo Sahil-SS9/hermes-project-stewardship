@@ -906,7 +906,7 @@ function galleryView() {
     const meta = starMeta(id), available = id === 'simple' ? Boolean(P().lens) : (id in VIEWS && Boolean(has(id)))
     return el('div', { class: `r8-tile${available ? '' : ' unavailable'}`, 'data-fav': id },
       el('button', { type: 'button', class: 'r8-tile-open', title: available ? `Open ${meta.title}` : 'Not drawn for this project', onclick: () => openDrawing(id) },
-        el('span', { class: 'r8-tile-pic' }, previewOf(id)), el('small', {}, meta.group), el('strong', {}, meta.title), el('span', { class: 'r8-tile-says' }, available ? meta.says : 'Not drawn for this project: its code shows nothing to draw.')),
+        el('span', { class: 'r8-tile-pic d-pic' }, previewOf(id)), el('small', {}, meta.group), el('strong', {}, meta.title), el('span', { class: 'r8-tile-says' }, available ? meta.says : 'Not drawn for this project: its code shows nothing to draw.')),
       el('div', { class: 'r8-acts' }, starButton(id, true)))
   })
   return el('div', { class: 'r8-board' }, (state.starError ? el('div', { class: 'r8-empty' }, el('p', { class: 'r8-warn' }, state.starError)) : null), el('div', { class: 'r8-shelf' }, ...tiles))

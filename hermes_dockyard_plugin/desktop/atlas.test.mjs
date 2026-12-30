@@ -516,6 +516,45 @@ test('atlas favourites: star, remove, persist across reload, save failure and un
   }
 });
 
+test('atlas favourites: a single Components preview stays compact with visible labels and links', async () => {
+  const fixture = buildFixture();
+  const built = buildDesktopBundle();
+  const host = await startAtlasHost(built.code, fixture, { favourites: ['parts'] });
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true, args: ['--disable-gpu'] });
+    const { page, errors, atlas } = await openMap(browser, host, fixture);
+    await atlas.locator('[data-mode="technical"]').click();
+    await atlas.locator('.layers button', { hasText: 'Favourites' }).click();
+    const tile = atlas.locator('.r8-tile[data-fav="parts"]');
+    await tile.locator('.r8-tile-pic .nb').first().waitFor();
+    for (const width of [1440, 414]) {
+      await page.setViewportSize({ width, height: 900 });
+      const pic = await tile.evaluate((card) => {
+        const svg = card.querySelector('.r8-tile-pic > svg');
+        const paint = (selector) => getComputedStyle(svg.querySelector(selector));
+        const rect = svg.getBoundingClientRect();
+        return { height: rect.height, width: rect.width, card: card.clientWidth,
+          label: paint('.tn').fill, box: paint('.nb').fill, line: paint('.ln').stroke,
+          lineFill: paint('.ln').fill };
+      });
+      const detail = `at ${width}px: ${JSON.stringify(pic)}`;
+      assert.notEqual(pic.box, pic.label, detail);
+      assert.notEqual(pic.line, 'none', detail);
+      assert.equal(pic.lineFill, 'none', detail);
+      assert.ok(pic.height > 0 && pic.height <= 220, detail);
+      assert.ok(pic.width > 0 && pic.width <= pic.card, detail);
+    }
+    await tile.locator('.r8-tile-open').click();
+    await atlas.locator('.lens-node').first().waitFor();
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser?.close();
+    await host.close();
+    rmBuilt(built);
+  }
+});
+
 test('atlas favourites: an unavailable favourite and an unreadable store both say so honestly', { timeout: 180000 }, async () => {
   const fixture = buildFixture();
   fixture.atlas.drawn[fixture.pid].graphs = fixture.atlas.drawn[fixture.pid].graphs.filter((g) => g.id !== 'runs');

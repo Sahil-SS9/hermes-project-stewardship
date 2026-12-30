@@ -54,7 +54,6 @@ export const ATLAS_R8_CSS = `@scope (.hps-atlas) {
 .dockyard-root .r8-tile-open { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 0; color: var(--dy-text); font: inherit; cursor: pointer; }
 .dockyard-root .r8-tile-open:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .dockyard-root .r8-tile-pic { display: block; width: 100%; background: var(--dy-bg); border-radius: 9px; padding: 6px; }
-.dockyard-root .r8-tile-pic svg { display: block; width: 100%; height: auto; }
 .dockyard-root .r8-tile small { display: block; margin-top: 8px; font: 600 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .8px; text-transform: uppercase; color: var(--dy-text-2); }
 .dockyard-root .r8-tile strong { display: block; font-size: 15px; line-height: 1.3; }
 .dockyard-root .r8-tile span.r8-tile-says { display: block; font-size: 13px; color: var(--dy-text-2); }
