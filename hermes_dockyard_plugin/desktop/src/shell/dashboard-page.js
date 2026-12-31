@@ -451,6 +451,7 @@ export function DashboardPage({ inboxCss = '' } = {}) {
       notice: deepLinkNotice,
       onArchived: projectArchived,
       onCanvasSaved: canvasSaved,
+      appTheme: themeMode(appearance.theme, hostDark),
     }, `project:${payload.project?.id ?? payload.missingProject ?? 'none'}:${visit}`)
   } else if (tab === 'settings') {
     // Sahil 04/10 (demo feedback e): App settings. Project settings stay in the project.

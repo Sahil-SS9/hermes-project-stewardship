@@ -39,7 +39,7 @@ import { RecentActivityCard } from './activity.js'
 // it, and "plan:<kind>:<id>" opens it on one item (the Roadmap's Open).
 const planView = (entry) => (parsePlanFocus(entry) || ['objectives', 'initiative', 'vision'].includes(entry) ? 'plan' : entry)
 
-export function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pendingWorkRef, onPendingWorkConsumed, notice, initialView, onOpenLibrary, onOpenRoadmap, onOpenLink, openWorkflow, onOpenWorkflowDone, onArchived, onCanvasSaved }) {
+export function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pendingWorkRef, onPendingWorkConsumed, notice, initialView, onOpenLibrary, onOpenRoadmap, onOpenLink, openWorkflow, onOpenWorkflowDone, onArchived, onCanvasSaved, appTheme }) {
   const [projectView, setProjectView] = useState(planView(initialView) || 'overview')
   const [planFocus, setPlanFocus] = useState(() => parsePlanFocus(initialView))
   // QA M-7: leaving a view with unsaved edits asks first: the planning board,
@@ -138,7 +138,7 @@ export function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDi
     // its own data.
     panel = jsx(PlanScreen, { project, focus: planFocus, onFocusConsumed: () => setPlanFocus(null), onOpenRoadmap }, project.id)
   } else if (projectView === 'planning') {
-    panel = jsx(PlanningCanvasPanel, { project, canvas: view.canvas, content: view.content ?? [], onRefresh, onDirty: onViewDirty, onSaved: onCanvasSaved }, project.id)
+    panel = jsx(PlanningCanvasPanel, { project, canvas: view.canvas, content: view.content ?? [], appTheme, onRefresh, onDirty: onViewDirty, onSaved: onCanvasSaved }, project.id)
   } else if (projectView === 'workflows') {
     panel = jsx(ExecutableWorkflowsPanel, { project, workflows: view.workflows ?? [], onRefresh, onOpenLibrary, openWorkflow, onOpenWorkflowDone }, project.id)
   } else if (projectView === 'content') {

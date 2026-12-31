@@ -5,6 +5,7 @@ import { Button } from '../lib/ui.js'
 import { Icon } from '../lib/ui.js'
 import { number } from '../lib/ui.js'
 import { readableLabel } from '../data/loaders.js'
+import { downloadTextFile } from '../../download.js'
 
 export function BacklogImportWizard(props) {
   const {
@@ -74,22 +75,8 @@ export function BacklogImportWizard(props) {
                 // validator exactly; prefer the backend template and fall
                 // back to the same columns locally if the host is offline.
                 const fallback = ['row_key,type,title,parent_key,labels,estimate_days,due','epic-1,epic,Partner API v3,,,,','feature-1,feature,Usage dashboard,,,','task-1,task,Rotation cron,feature-1,,3,2026-10-01','bug-1,bug,Login 500 on expired token,,,,'].join(String.fromCharCode(10))
-                api(`/projects/${encodeURIComponent(project.id)}/backlog/import-template`).then((template) => {
-                  const csv = String(template?.csv ?? fallback)
-                  const blob = new Blob([csv], { type: 'text/csv' })
-                  const a = document.createElement('a')
-                  a.href = URL.createObjectURL(blob)
-                  a.download = 'backlog-import-template.csv'
-                  document.body.appendChild(a); a.click(); a.remove()
-                  setTimeout(() => URL.revokeObjectURL(a.href), 4000)
-                }).catch(() => {
-                  const blob = new Blob([fallback], { type: 'text/csv' })
-                  const a = document.createElement('a')
-                  a.href = URL.createObjectURL(blob)
-                  a.download = 'backlog-import-template.csv'
-                  document.body.appendChild(a); a.click(); a.remove()
-                  setTimeout(() => URL.revokeObjectURL(a.href), 4000)
-                })
+                api(`/projects/${encodeURIComponent(project.id)}/backlog/import-template`).catch(() => null)
+                  .then((template) => downloadTextFile(template?.csv ?? fallback, 'backlog-import-template.csv', 'text/csv'))
               }, children: jsxs(Fragment, { children: [jsx(Icon, { name: 'download' }), 'Download CSV template'] }) }),
             ] }),
             importColumnMetadata.length ? jsxs('details', { className: 'import-column-reference', children: [

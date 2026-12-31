@@ -147,7 +147,7 @@ export const canvasDeOverlap = (objects, movedId) => {
   return objects.map((item) => item.id === movedId ? { ...item, x } : item)
 }
 
-export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onRefresh, onDirty, onSaved }) {
+export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], appTheme = 'light', onRefresh, onDirty, onSaved }) {
   const [canvas, setCanvas] = useState(initialCanvas ?? null)
   const [objects, setObjects] = useState(initialCanvas?.objects ?? [])
   const [connectors, setConnectors] = useState(initialCanvas?.connectors ?? [])
@@ -195,9 +195,8 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
   const [boards, setBoards] = useState([])
   const [boardListOpen, setBoardListOpen] = useState(true)
   const [boardBusy, setBoardBusy] = useState(false)
-  // null = follow the Desktop host theme; 'light'/'dark' = this board's choice.
+  // null = follow the app's look (appTheme); 'light'/'dark' = this board's choice.
   const [theme, setTheme] = useState(initialCanvas?.theme ?? null)
-  const [hostTheme, setHostTheme] = useState('light')
   const [modelOptions, setModelOptions] = useState(null)
   // True once this host answered the multi-board list. Every board action
   // then names the open board explicitly; legacy hosts keep /canvas.
@@ -285,15 +284,6 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
-  useEffect(() => {
-    const root = stageRef.current?.closest?.('.dockyard-root')
-    if (!root) return undefined
-    const read = () => setHostTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light')
-    read()
-    const watcher = new MutationObserver(read)
-    watcher.observe(root, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => watcher.disconnect()
-  }, [])
   useEffect(() => {
     let live = true
     api(`/projects/${encoded}/canvases`).then((result) => {
@@ -1534,7 +1524,7 @@ export function PlanningCanvasPanel({ project, canvas: initialCanvas, content = 
   // silently displaying "default".
   if (modelValue && !modelChoices.some((choice) => choice.value === modelValue)) modelChoices.unshift({ value: modelValue, label: `${canvas.model.provider} · ${canvas.model.model} (not configured)` })
   const defaultModelLabel = modelOptions?.default?.model ? `Hermes main model (${modelOptions.default.model})` : 'Hermes main model'
-  const effectiveTheme = theme ?? hostTheme
+  const effectiveTheme = theme ?? appTheme
   const chatState = chatPill ? 'pill' : (chatOpen ? 'open' : 'closed')
   const chatStyle = chatPos ? { left: `${chatPos.x}px`, top: `${chatPos.y}px`, right: 'auto', bottom: 'auto' } : undefined
   return jsxs('section', {

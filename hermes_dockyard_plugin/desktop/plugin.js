@@ -11423,6 +11423,35 @@ function ObjectiveEvidence({ objective, projectId, onSaved }) {
   ] });
 }
 
+// hermes_dockyard_plugin/desktop/download.js
+var MAX_SEGMENT = 60;
+function safeFilenameSegment(value, fallback = "") {
+  const cleaned = String(value ?? "").normalize("NFKD").replace(/[\u0300-\u036f]+/g, "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/-{2,}/g, "-").replace(/^[-._]+/, "").replace(/[-._]+$/, "");
+  return cleaned.slice(0, MAX_SEGMENT) || fallback;
+}
+function reportDownloadFilename(projectId, report) {
+  const reportId = safeFilenameSegment(report?.report_id, "");
+  const title = safeFilenameSegment(report?.title, "");
+  const project = safeFilenameSegment(projectId, "project");
+  const parts = [project, title, reportId].filter(Boolean);
+  if (parts.length === 0) parts.push("report");
+  return `${parts.join("-")}.md`;
+}
+function downloadTextFile(content, filename, mediaType = "text/markdown;charset=utf-8") {
+  const doc = typeof globalThis !== "undefined" ? globalThis.document : null;
+  if (!doc) return false;
+  const blob = new Blob([String(content ?? "")], { type: mediaType });
+  const url = URL.createObjectURL(blob);
+  const anchor = doc.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  const revoke = () => URL.revokeObjectURL(url);
+  if (typeof setTimeout === "function") setTimeout(revoke, 4e3);
+  else revoke();
+  return true;
+}
+
 // hermes_dockyard_plugin/desktop/src/views/backlog-import-wizard.js
 function BacklogImportWizard(props) {
   const {
@@ -11546,26 +11575,7 @@ function BacklogImportWizard(props) {
             }) : jsx("div", { className: "create-help", children: "JSON is paste-only. Use an array of objects with row_key, type and title; optional parent_key, labels, estimate_days and due." }),
             jsx(Button, { action: "import-download-template", small: true, onClick: () => {
               const fallback = ["row_key,type,title,parent_key,labels,estimate_days,due", "epic-1,epic,Partner API v3,,,,", "feature-1,feature,Usage dashboard,,,", "task-1,task,Rotation cron,feature-1,,3,2026-10-01", "bug-1,bug,Login 500 on expired token,,,,"].join(String.fromCharCode(10));
-              api2(`/projects/${encodeURIComponent(project.id)}/backlog/import-template`).then((template) => {
-                const csv = String(template?.csv ?? fallback);
-                const blob = new Blob([csv], { type: "text/csv" });
-                const a = document.createElement("a");
-                a.href = URL.createObjectURL(blob);
-                a.download = "backlog-import-template.csv";
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                setTimeout(() => URL.revokeObjectURL(a.href), 4e3);
-              }).catch(() => {
-                const blob = new Blob([fallback], { type: "text/csv" });
-                const a = document.createElement("a");
-                a.href = URL.createObjectURL(blob);
-                a.download = "backlog-import-template.csv";
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                setTimeout(() => URL.revokeObjectURL(a.href), 4e3);
-              });
+              api2(`/projects/${encodeURIComponent(project.id)}/backlog/import-template`).catch(() => null).then((template) => downloadTextFile(template?.csv ?? fallback, "backlog-import-template.csv", "text/csv"));
             }, children: jsxs(Fragment, { children: [jsx(Icon, { name: "download" }), "Download CSV template"] }) })
           ] }),
           importColumnMetadata.length ? jsxs("details", { className: "import-column-reference", children: [
@@ -14501,7 +14511,7 @@ var canvasDeOverlap = (objects, movedId) => {
   if (x === rect.x) return objects;
   return objects.map((item) => item.id === movedId ? { ...item, x } : item);
 };
-function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onRefresh, onDirty, onSaved }) {
+function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], appTheme = "light", onRefresh, onDirty, onSaved }) {
   const [canvas, setCanvas] = useState(initialCanvas ?? null);
   const [objects, setObjects] = useState(initialCanvas?.objects ?? []);
   const [connectors, setConnectors] = useState(initialCanvas?.connectors ?? []);
@@ -14544,7 +14554,6 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
   const [boardListOpen, setBoardListOpen] = useState(true);
   const [boardBusy, setBoardBusy] = useState(false);
   const [theme, setTheme] = useState(initialCanvas?.theme ?? null);
-  const [hostTheme, setHostTheme] = useState("light");
   const [modelOptions, setModelOptions] = useState(null);
   const [boardsApi, setBoardsApi] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
@@ -14630,15 +14639,6 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
-  useEffect(() => {
-    const root = stageRef.current?.closest?.(".dockyard-root");
-    if (!root) return void 0;
-    const read = () => setHostTheme(root.getAttribute("data-theme") === "dark" ? "dark" : "light");
-    read();
-    const watcher = new MutationObserver(read);
-    watcher.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => watcher.disconnect();
-  }, []);
   useEffect(() => {
     let live = true;
     api(`/projects/${encoded}/canvases`).then((result) => {
@@ -16003,7 +16003,7 @@ function PlanningCanvasPanel({ project, canvas: initialCanvas, content = [], onR
   const modelChoices = (modelOptions?.providers ?? []).flatMap((provider) => (provider.models ?? []).map((model) => ({ value: `${provider.slug}::${model}`, label: `${provider.name ?? provider.slug} \xB7 ${model}` })));
   if (modelValue && !modelChoices.some((choice) => choice.value === modelValue)) modelChoices.unshift({ value: modelValue, label: `${canvas.model.provider} \xB7 ${canvas.model.model} (not configured)` });
   const defaultModelLabel = modelOptions?.default?.model ? `Hermes main model (${modelOptions.default.model})` : "Hermes main model";
-  const effectiveTheme = theme ?? hostTheme;
+  const effectiveTheme = theme ?? appTheme;
   const chatState = chatPill ? "pill" : chatOpen ? "open" : "closed";
   const chatStyle = chatPos ? { left: `${chatPos.x}px`, top: `${chatPos.y}px`, right: "auto", bottom: "auto" } : void 0;
   return jsxs("section", {
@@ -22692,7 +22692,7 @@ function ProjectContentPanel({ project, content, onRefresh }) {
       return void 0;
     }
     const bytes = Uint8Array.from(atob(selected.data_base64), (char) => char.charCodeAt(0));
-    const url = URL.createObjectURL(new Blob([bytes], { type: selected.media_type }));
+    const url = URL.createObjectURL(new Blob([bytes], { type: selected.preview_kind === "pdf" ? "application/pdf" : selected.media_type }));
     setMediaUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [selected, previewState]);
@@ -22781,7 +22781,7 @@ function ProjectContentPanel({ project, content, onRefresh }) {
       jsx("span", { className: "dockyard-card-label", children: "PREVIEW" }),
       selected ? jsx("h2", { children: selected.filename }) : jsx("h2", { children: "Select a document" }),
       previewState === "loading" ? jsx("p", { children: "Loading preview..." }) : null,
-      previewState === "ready" && selected?.preview_kind === "text" ? jsx("pre", { "data-content-preview": true, className: "dockyard-content-preview", children: selected.text || "This text file is empty." }) : previewState === "ready" && selected?.preview_kind === "image" && selected.data_base64 ? jsx("img", { "data-content-preview": true, "data-preview-kind": "image", className: "dockyard-content-image", alt: selected.filename, src: `data:${selected.media_type};base64,${selected.data_base64}` }) : previewState === "ready" && selected?.preview_kind === "pdf" && mediaUrl ? jsx("iframe", { "data-content-preview": true, "data-preview-kind": "pdf", className: "dockyard-content-pdf", title: `PDF preview: ${selected.filename}`, src: mediaUrl, sandbox: "allow-same-origin" }) : previewState === "ready" && selected?.preview_kind === "video" && mediaUrl ? jsx("video", { "data-content-preview": true, "data-preview-kind": "video", className: "dockyard-content-video", controls: true, preload: "metadata", "aria-label": `Video: ${selected.filename}`, src: mediaUrl }) : previewState === "ready" ? jsx("div", { "data-content-preview": true, className: "dockyard-report-placeholder", children: `Preview is not available for ${mediaTypeLabel(selected?.media_type)}. File metadata remains visible.` }) : previewState === "idle" ? jsx("p", { className: "dockyard-meta", children: "Text, Markdown, images, PDFs and videos show here." }) : null,
+      previewState === "ready" && selected?.preview_kind === "text" ? jsx("pre", { "data-content-preview": true, className: "dockyard-content-preview", children: selected.text || "This text file is empty." }) : previewState === "ready" && selected?.preview_kind === "image" && selected.data_base64 ? jsx("img", { "data-content-preview": true, "data-preview-kind": "image", className: "dockyard-content-image", alt: selected.filename, src: `data:${selected.media_type};base64,${selected.data_base64}` }) : previewState === "ready" && selected?.preview_kind === "pdf" && mediaUrl ? jsx("embed", { "data-content-preview": true, "data-preview-kind": "pdf", className: "dockyard-content-pdf", title: `PDF preview: ${selected.filename}`, type: "application/pdf", src: mediaUrl }) : previewState === "ready" && selected?.preview_kind === "video" && mediaUrl ? jsx("video", { "data-content-preview": true, "data-preview-kind": "video", className: "dockyard-content-video", controls: true, preload: "metadata", "aria-label": `Video: ${selected.filename}`, src: mediaUrl }) : previewState === "ready" ? jsx("div", { "data-content-preview": true, className: "dockyard-report-placeholder", children: `Preview is not available for ${mediaTypeLabel(selected?.media_type)}. File metadata remains visible.` }) : previewState === "idle" ? jsx("p", { className: "dockyard-meta", children: "Text, Markdown, images, PDFs and videos show here." }) : null,
       selected ? jsxs("div", { className: "dockyard-form-actions", children: [
         selected.archived_at ? jsx(Button, { action: "restore-project-content", disabled: actionBusy, onClick: () => setContentAction("restore"), children: "Restore" }) : jsx(Button, { action: "archive-project-content", disabled: actionBusy, onClick: () => setContentAction("archive"), children: "Archive" }),
         jsx(Button, { action: "remove-project-content", variant: "danger", disabled: actionBusy, onClick: () => setContentAction("remove"), children: "Remove file" })
@@ -23305,38 +23305,6 @@ function ProjectSettingsPanel({ project, settings, onRefresh, onDirty, onArchive
       ] })
     ] })
   ] });
-}
-
-// hermes_dockyard_plugin/desktop/download.js
-var MAX_SEGMENT = 60;
-function safeFilenameSegment(value, fallback = "") {
-  const cleaned = String(value ?? "").normalize("NFKD").replace(/[\u0300-\u036f]+/g, "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/-{2,}/g, "-").replace(/^[-._]+/, "").replace(/[-._]+$/, "");
-  return cleaned.slice(0, MAX_SEGMENT) || fallback;
-}
-function reportDownloadFilename(projectId, report) {
-  const reportId = safeFilenameSegment(report?.report_id, "");
-  const title = safeFilenameSegment(report?.title, "");
-  const project = safeFilenameSegment(projectId, "project");
-  const parts = [project, title, reportId].filter(Boolean);
-  if (parts.length === 0) parts.push("report");
-  return `${parts.join("-")}.md`;
-}
-function downloadTextFile(content, filename, mediaType = "text/markdown;charset=utf-8") {
-  const doc = typeof globalThis !== "undefined" ? globalThis.document : null;
-  if (!doc || !doc.body) return false;
-  const blob = new Blob([String(content ?? "")], { type: mediaType });
-  const url = URL.createObjectURL(blob);
-  const anchor = doc.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.style.display = "none";
-  doc.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  const revoke = () => URL.revokeObjectURL(url);
-  if (typeof setTimeout === "function") setTimeout(revoke, 4e3);
-  else revoke();
-  return true;
 }
 
 // hermes_dockyard_plugin/desktop/src/lib/report-vocab.js
@@ -26730,7 +26698,7 @@ function RecentActivityCard({ view, onViewAll }) {
 
 // hermes_dockyard_plugin/desktop/src/project/dashboard.js
 var planView = (entry) => parsePlanFocus(entry) || ["objectives", "initiative", "vision"].includes(entry) ? "plan" : entry;
-function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pendingWorkRef, onPendingWorkConsumed, notice, initialView, onOpenLibrary, onOpenRoadmap, onOpenLink, openWorkflow, onOpenWorkflowDone, onArchived, onCanvasSaved }) {
+function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pendingWorkRef, onPendingWorkConsumed, notice, initialView, onOpenLibrary, onOpenRoadmap, onOpenLink, openWorkflow, onOpenWorkflowDone, onArchived, onCanvasSaved, appTheme }) {
   const [projectView, setProjectView] = useState(planView(initialView) || "overview");
   const [planFocus, setPlanFocus] = useState(() => parsePlanFocus(initialView));
   const [viewDirty, setViewDirty] = useState(false);
@@ -26841,7 +26809,7 @@ function ProjectDashboard({ view, onSelectProject, onRefresh, onProjectDirty, pe
   } else if (projectView === "plan") {
     panel = jsx(PlanScreen, { project, focus: planFocus, onFocusConsumed: () => setPlanFocus(null), onOpenRoadmap }, project.id);
   } else if (projectView === "planning") {
-    panel = jsx(PlanningCanvasPanel, { project, canvas: view.canvas, content: view.content ?? [], onRefresh, onDirty: onViewDirty, onSaved: onCanvasSaved }, project.id);
+    panel = jsx(PlanningCanvasPanel, { project, canvas: view.canvas, content: view.content ?? [], appTheme, onRefresh, onDirty: onViewDirty, onSaved: onCanvasSaved }, project.id);
   } else if (projectView === "workflows") {
     panel = jsx(ExecutableWorkflowsPanel, { project, workflows: view.workflows ?? [], onRefresh, onOpenLibrary, openWorkflow, onOpenWorkflowDone }, project.id);
   } else if (projectView === "content") {
@@ -33849,7 +33817,8 @@ function DashboardPage({ inboxCss = "" } = {}) {
       onPendingWorkConsumed: () => setPendingWorkRef(null),
       notice: deepLinkNotice,
       onArchived: projectArchived,
-      onCanvasSaved: canvasSaved
+      onCanvasSaved: canvasSaved,
+      appTheme: themeMode(appearance.theme, hostDark)
     }, `project:${payload.project?.id ?? payload.missingProject ?? "none"}:${visit}`);
   } else if (tab === "settings") {
     content = jsx(AppSettingsView, {

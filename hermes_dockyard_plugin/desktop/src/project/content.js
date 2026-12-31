@@ -33,13 +33,13 @@ export function ProjectContentPanel({ project, content, onRefresh }) {
   const [contentAction, setContentAction] = useState(null)
   const [actionBusy, setActionBusy] = useState(false)
   const encoded = encodeURIComponent(project.id)
-  // Sahil 04/10 (demo feedback g): a PDF or a video plays from an object URL
-  // (Chromium will not frame a data: PDF). It is released when the selection changes.
+  // Sahil 04/10 (demo feedback g): a PDF or a video plays from an object URL.
+  // It is released when the selection changes.
   const [mediaUrl, setMediaUrl] = useState(null)
   useEffect(() => {
     if (previewState !== 'ready' || !['pdf', 'video'].includes(selected?.preview_kind) || !selected?.data_base64) { setMediaUrl(null); return undefined }
     const bytes = Uint8Array.from(atob(selected.data_base64), (char) => char.charCodeAt(0))
-    const url = URL.createObjectURL(new Blob([bytes], { type: selected.media_type }))
+    const url = URL.createObjectURL(new Blob([bytes], { type: selected.preview_kind === 'pdf' ? 'application/pdf' : selected.media_type }))
     setMediaUrl(url)
     return () => URL.revokeObjectURL(url)
   }, [selected, previewState])
@@ -130,7 +130,9 @@ export function ProjectContentPanel({ project, content, onRefresh }) {
         : previewState === 'ready' && selected?.preview_kind === 'image' && selected.data_base64
           ? jsx('img', { 'data-content-preview': true, 'data-preview-kind': 'image', className: 'dockyard-content-image', alt: selected.filename, src: `data:${selected.media_type};base64,${selected.data_base64}` })
         : previewState === 'ready' && selected?.preview_kind === 'pdf' && mediaUrl
-          ? jsx('iframe', { 'data-content-preview': true, 'data-preview-kind': 'pdf', className: 'dockyard-content-pdf', title: `PDF preview: ${selected.filename}`, src: mediaUrl, sandbox: 'allow-same-origin' })
+          // Chromium shows no PDF in a sandboxed frame, so that stayed blank. An embed of this type can only hold
+          // the browser's own PDF viewer, which keeps the file apart from Hermes's page.
+          ? jsx('embed', { 'data-content-preview': true, 'data-preview-kind': 'pdf', className: 'dockyard-content-pdf', title: `PDF preview: ${selected.filename}`, type: 'application/pdf', src: mediaUrl })
         : previewState === 'ready' && selected?.preview_kind === 'video' && mediaUrl
           ? jsx('video', { 'data-content-preview': true, 'data-preview-kind': 'video', className: 'dockyard-content-video', controls: true, preload: 'metadata', 'aria-label': `Video: ${selected.filename}`, src: mediaUrl })
         : previewState === 'ready'

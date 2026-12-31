@@ -1,9 +1,7 @@
 // Sahil's demo feedback (04/10, point g; videos 05/10): images, PDFs and videos
 // show in the Content tab. End-to-end through the REAL plugin bundle, proxy and backend (disposable
 // data), project payments-relaunch: upload through the screen, open the item,
-// see the image drawn and the PDF framed from its exact stored bytes.
-// Headless Chromium cannot paint a PDF, so the PDF check is that the frame holds
-// the stored bytes; Sahil checks the painted page on the practice server.
+// see the image drawn and the PDF opened from its exact stored bytes.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium } from './browser-harness.mjs'
@@ -80,9 +78,10 @@ test('Content shows images, PDFs and videos from their stored bytes; videos may 
     await browser.close()
   }
 })
-test('the PDF preview is sandboxed (catalog review, PR #136752)', { timeout: 120000 }, async () => {
+test('a PDF really opens in the browser\'s own viewer, apart from the page', { timeout: 120000 }, async () => {
   assert.ok(BASE, 'Run via run-browser-suite.mjs')
-  const browser = await chromium.launch({ headless: true })
+  // The full browser: the headless shell the other tests use has no PDF viewer, which is how a blank preview went unseen.
+  const browser = await chromium.launch({ headless: true, channel: 'chromium', ignoreDefaultArgs: ['--disable-extensions', '--disable-component-extensions-with-background-pages'] })
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
     page.setDefaultTimeout(10000)
@@ -92,17 +91,16 @@ test('the PDF preview is sandboxed (catalog review, PR #136752)', { timeout: 120
     await page.getByRole('listbox', { name: 'Projects' }).getByRole('option', { name: PROJECT, exact: true }).click()
     await page.locator('[data-tab="project"]').click()
     await page.locator('[data-project-view="content"]').click()
-    const name = `sandbox-check-${Date.now().toString(36)}.pdf`
+    const name = `viewer-check-${Date.now().toString(36)}.pdf`
     await page.locator('[data-content-file]').setInputFiles({ name, mimeType: 'application/pdf', buffer: PDF })
     await page.locator('[data-action="upload-project-content"]').click()
     const item = page.locator('[data-project-content-item]').filter({ hasText: name }).first()
     await item.waitFor()
     await item.click()
-    const frame = page.locator('[data-content-preview][data-preview-kind="pdf"]')
-    await frame.waitFor()
-    const sandbox = await frame.getAttribute('sandbox')
-    assert.ok(sandbox && sandbox.includes('allow-same-origin'), `blob PDFs render inside the plugin origin (${sandbox})`)
-    assert.ok(!sandbox.includes('allow-scripts'), 'PDF previews run no scripts')
+    const shown = page.locator('embed[type="application/pdf"][data-preview-kind="pdf"]')
+    await shown.waitFor()
+    const viewer = () => page.frames().some((frame) => frame.url().startsWith('chrome-extension://'))
+    for (let n = 0; !viewer(); n += 1) { assert.ok(n < 100, 'the PDF viewer did not open'); await page.waitForTimeout(100) }
   } finally {
     await browser.close()
   }

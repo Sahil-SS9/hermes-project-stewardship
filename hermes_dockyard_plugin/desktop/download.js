@@ -31,16 +31,13 @@ export function reportDownloadFilename(projectId, report) {
 
 export function downloadTextFile(content, filename, mediaType = 'text/markdown;charset=utf-8') {
   const doc = typeof globalThis !== 'undefined' ? globalThis.document : null
-  if (!doc || !doc.body) return false
+  if (!doc) return false
   const blob = new Blob([String(content ?? '')], { type: mediaType })
   const url = URL.createObjectURL(blob)
   const anchor = doc.createElement('a')
   anchor.href = url
   anchor.download = filename
-  anchor.style.display = 'none'
-  doc.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
+  anchor.click()  // it works without ever being part of Hermes's page
   const revoke = () => URL.revokeObjectURL(url)
   if (typeof setTimeout === 'function') setTimeout(revoke, 4000)
   else revoke()

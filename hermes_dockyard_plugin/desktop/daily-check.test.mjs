@@ -163,7 +163,7 @@ test('settings are saved right away, and the example is the real message', { tim
   await headline('What gets checked')
   // An answer from before the last click arrives after it: the switch must not jump back.
   const discord = page.getByRole('switch', { name: 'Discord', exact: true })
-  await discord.evaluate((one) => { window.jumps = []; new MutationObserver(() => window.jumps.push(one.getAttribute('aria-checked'))).observe(one, { attributes: true, attributeFilter: ['aria-checked'] }) })
+  await discord.evaluate((one) => { window.jumps = []; const set = one.setAttribute; one.setAttribute = (name, value) => { if (name === 'aria-checked') window.jumps.push(String(value)); set.call(one, name, value) } })
   let old = null
   await page.route(/\/daily-check$/, async (route) => { const response = await route.fetch(); if (!old) { old = true; await discord.click(); await page.waitForTimeout(300) } await route.fulfill({ response }) })
   await page.getByRole('switch', { name: 'Pop-up', exact: true }).click()

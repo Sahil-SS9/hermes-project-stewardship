@@ -3,6 +3,7 @@
 // nothing written) -> fix -> valid commit -> canonical tree readback ->
 // template download matches the shared validator.
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
@@ -51,6 +52,15 @@ test('Phase 6 rendered import journey: invalid preview writes nothing, valid com
     await page.waitForTimeout(600)
     const layer = page.locator('[data-bulk-import-layer]')
     await layer.waitFor({ timeout: 5000 })
+
+    // --- 0. The template is the backend's own file, byte for byte.
+    const template = await api(`/projects/${project}/backlog/import-template`)
+    const [saved] = await Promise.all([
+      page.waitForEvent('download', { timeout: 15000 }),
+      layer.locator('[data-action="import-download-template"]').click(),
+    ])
+    assert.equal(saved.suggestedFilename(), 'backlog-import-template.csv')
+    assert.equal(fs.readFileSync(await saved.path(), 'utf8'), template.csv)
 
     // --- 1. INVALID csv: unknown type + unknown parent -> preview errors.
     // CSV columns must match the canonical validator (assignee/due/parent

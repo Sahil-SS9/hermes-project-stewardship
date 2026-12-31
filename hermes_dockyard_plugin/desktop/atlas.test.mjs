@@ -43,13 +43,10 @@ const within = async (promise, ms) => {
   clearTimeout(timer);
   return outcome;
 };
-// render() replaces #map's children on every redraw. Counting those mutations turns
+// render() replaces #map's children on every redraw. Remembering the drawing that stands there now turns
 // "the delayed answer has been applied" into a waited-for event instead of a guess.
-const watchRenders = (page) => page.evaluate(() => {
-  window.__atlasRenders = 0;
-  new MutationObserver(() => { window.__atlasRenders += 1; }).observe(document.querySelector('#map'), { childList: true });
-});
-const renderCount = (page) => page.evaluate(() => window.__atlasRenders);
+const noteDrawing = (page) => page.evaluate(() => { window.__drawnBefore = document.querySelector('#map').firstElementChild; });
+const drawnAgain = (page) => page.waitForFunction(() => document.querySelector('#map').firstElementChild !== window.__drawnBefore, null, { timeout: 10000 });
 
 test('atlas: the real backend powers the Simple C Lens, Components C Lens, Favourites and Context drawing', { timeout: 180000 }, async () => {
   const fixture = buildFixture();
@@ -615,14 +612,13 @@ test('atlas favourites: a late read cannot wipe a star made while the read was i
     };
     const { page, errors, atlas } = await openMap(browser, host, fixture, beforeGoto);
     assert.equal(await within(gotRead.p, 15000), 'hit', 'the favourites read was intercepted');
-    await watchRenders(page);
     await atlas.locator('#star').click();
     await page.waitForFunction(() => document.querySelector('#star')?.textContent === '★ Starred', null, { timeout: 10000 });
     assert.deepEqual(host.favWrites.at(-1), { drawing: 'simple', starred: true });
     assert.deepEqual(host.favourites(), ['runs', 'simple'], 'the save landed while the read was held');
-    const baseline = await renderCount(page);
+    await noteDrawing(page);
     releaseRead.done();
-    await page.waitForFunction((n) => window.__atlasRenders > n, baseline, { timeout: 10000 });
+    await drawnAgain(page);
     assert.equal(await atlas.locator('#star').innerText(), '★ Starred', 'the late read replayed the newer star instead of wiping it');
     assert.deepEqual(host.favourites(), ['runs', 'simple'], 'the late read changed nothing on the server');
     await atlas.locator('[data-mode="technical"]').click();
@@ -673,10 +669,9 @@ test('atlas favourites: a late save cannot roll back a star saved after it', { t
     await page.waitForFunction(() => document.querySelector('.d-head [data-star]')?.textContent === '★ Starred', null, { timeout: 10000 });
     assert.deepEqual(host.favWrites.at(-1), { drawing: 'parts', starred: true });
     assert.deepEqual(host.favourites(), ['simple', 'parts'], 'both saves landed while the first was held');
-    await watchRenders(page);
-    const baseline = await renderCount(page);
+    await noteDrawing(page);
     releaseWrite.done();
-    await page.waitForFunction((n) => window.__atlasRenders > n, baseline, { timeout: 10000 });
+    await drawnAgain(page);
     await atlas.locator('.layers button', { hasText: 'Favourites' }).click();
     await page.waitForFunction(() => document.querySelectorAll('.r8-tile').length === 2, null, { timeout: 10000 });
     const tileIds = await atlas.locator('.r8-tile').evaluateAll((els) => els.map((e) => e.getAttribute('data-fav')));
@@ -764,10 +759,9 @@ test('atlas favourites: a refused star is not resurrected by a late read', { tim
     assert.equal(await atlas.locator('#star').innerText(), '☆ Add to favourites', 'the refused star is taken back');
     assert.deepEqual(host.favWrites.at(-1), { drawing: 'simple', starred: true }, 'the refusal was attempted against the server');
     assert.deepEqual(host.favourites(), ['runs'], 'the server refused the star and kept what it had');
-    await watchRenders(page);
-    const baseline = await renderCount(page);
+    await noteDrawing(page);
     releaseRead.done();
-    await page.waitForFunction((n) => window.__atlasRenders > n, baseline, { timeout: 10000 });
+    await drawnAgain(page);
     assert.equal(await atlas.locator('#star').innerText(), '☆ Add to favourites', 'the late read did not resurrect the refused star');
     await atlas.locator('[data-mode="technical"]').click();
     await atlas.locator('.layers button', { hasText: 'Favourites' }).click();
