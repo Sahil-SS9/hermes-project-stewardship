@@ -15,7 +15,7 @@ not a project, or has no history says so plainly. Projects are isolated: each vi
 from __future__ import annotations
 
 import hashlib
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from . import grouping as grouping_mod
@@ -36,7 +36,7 @@ def _project_id(folder: str) -> str:
 
 
 def _folder_name(folder: str) -> str:
-    name = PurePosixPath(str(folder).rstrip("/")).name
+    name = PureWindowsPath(str(folder).rstrip("/\\")).name
     return name or str(folder)
 
 

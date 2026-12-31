@@ -390,8 +390,8 @@ def test_a_rust_sql_workflow_project_draws_its_own_shapes(tmp_path):
 def _two_small_files(tmp_path: Path) -> Path:
     place = tmp_path / "tiny"
     place.mkdir()
-    (place / "a.py").write_text("a = 1\n#\n")
-    (place / "b.py").write_text("b = 2\n#\n")
+    (place / "a.py").write_bytes(b"a = 1\n#\n")
+    (place / "b.py").write_bytes(b"b = 2\n#\n")
     assert (place / "a.py").stat().st_size == 8 and (place / "b.py").stat().st_size == 8
     return place
 

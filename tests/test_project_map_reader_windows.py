@@ -13,13 +13,15 @@ import os
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from hermes_project_stewardship.projectmap import reader as reader_mod
 
 
 def _place(tmp_path: Path) -> Path:
     place = tmp_path / "shop"
     (place / "src" / "shop").mkdir(parents=True)
-    (place / "src" / "shop" / "service.py").write_text("alpha = 1\nbeta = 2\n")
+    (place / "src" / "shop" / "service.py").write_bytes(b"alpha = 1\nbeta = 2\n")
     return place
 
 
@@ -35,7 +37,11 @@ def test_the_windows_path_refuses_links_specials_and_escapes(tmp_path, monkeypat
     outside.write_text("secret = 1\n")
     os.symlink(place / "src" / "shop" / "service.py", place / "src" / "shop" / "link.py")
     os.symlink(tmp_path, place / "escape")
-    os.mkfifo(place / "src" / "shop" / "pipe")
+    pipe = place / "src" / "shop" / "pipe"
+    if hasattr(os, "mkfifo"):
+        os.mkfifo(pipe)
+    else:
+        pipe.mkdir()
     (place / "big.py").write_text("x" * (reader_mod.MAX_FILE_BYTES + 10))
     monkeypatch.setattr(reader_mod, "_PLATFORM", "nt")
     assert reader_mod.open_within(place, "src/shop/link.py") is None
@@ -91,6 +97,7 @@ def test_a_platform_without_directory_handles_is_still_refused(tmp_path, monkeyp
     assert reader_mod.open_within(place, "src/shop/service.py") is None
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX directory handles are not available on Windows")
 def test_the_posix_path_is_unchanged(tmp_path, monkeypatch):
     place = _place(tmp_path)
     monkeypatch.setattr(reader_mod, "_PLATFORM", "posix")

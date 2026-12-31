@@ -689,6 +689,7 @@ def test_a_file_bigger_than_the_bound_is_not_read_by_the_line_reader(tmp_path):
     assert _line_at(str(place), "src/shop/big.py", 1) == ""
 
 
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs POSIX mkfifo")
 def test_a_special_file_is_refused_without_blocking(tmp_path):
     place = make_project(tmp_path)
     fifo = place / "src" / "shop" / "pipe.py"
@@ -699,6 +700,7 @@ def test_a_special_file_is_refused_without_blocking(tmp_path):
     assert __import__("time").monotonic() - started < 2, "a special file must not block the read"
 
 
+@pytest.mark.skipif(os.name != "posix", reason="needs POSIX directory handles")
 def test_every_step_of_a_read_is_pinned_to_its_directory(tmp_path, monkeypatch):
     """open_within walks with dir_fd handles: every open after the root names a relative path with dir_fd."""
     place = make_project(tmp_path)
