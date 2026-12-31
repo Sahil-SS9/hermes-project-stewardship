@@ -14,19 +14,18 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from ..security.allowlist import CommandResult, run_allowlisted
 from . import reader as reader_mod
 
-GIT_ONLY = frozenset({"git"})
+GIT_ONLY = reader_mod.GIT_ONLY
 TIMEOUT_SECONDS = 30
 MAX_LOG = 60
 _SHA = re.compile(r"^[0-9a-fA-F]{7,64}$")
 # A commit, or its first parent: the only revision shape the map asks for, and the only one git is given.
 _REVISION = re.compile(r"^[0-9a-fA-F]{7,64}\^$")
-# Every reading carries these, so a project's own git config cannot start a monitor, a signer or a diff tool.
-_SAFE = ["-c", "core.fsmonitor=false", "-c", "log.showSignature=false", "-c", "diff.external="]
+_SAFE = list(reader_mod.GIT_SAFE)
 
 
 @dataclass
@@ -82,6 +81,14 @@ class Git:
         argv = ["git", *_SAFE, "log", f"--max-count={limit}", "--no-ext-diff", "--no-show-signature",
                 "--format=%H\x1f%an\x1f%aI\x1f%s", "--name-only"]
         return self._parse_log(self._run(argv))
+
+    def deleted(self, sha: str) -> Set[str]:
+        """The files one entry of :meth:`recent` deleted. None are named when that cannot be read."""
+        result = self._run(["git", *_SAFE, "show", "--format=", "--name-only", "--diff-filter=D", "--no-ext-diff",
+                            "--no-show-signature", sha])
+        if not result or not result.ok or result.truncated:
+            return set()
+        return {line.strip() for line in result.stdout.splitlines() if line.strip()}
 
     def commit(self, sha: str) -> Optional[Commit]:
         """One entry by its sha, with the files it changed and how each changed.

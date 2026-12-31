@@ -135,6 +135,17 @@ def test_output_truncation_flag_and_cap(tmp_path):
     assert result.truncated is True
 
 
+def test_a_caller_can_keep_a_longer_answer_that_is_still_bounded(tmp_path):
+    """The project map reads git's whole file list, which is an answer and not evidence to skim."""
+    def printed(amount):
+        return run_allowlisted(["python3", "-c", f"print('x' * {amount})"], cwd=tmp_path,
+                               allowlist=frozenset({"python3"}), max_output_bytes=MAX_OUTPUT_BYTES * 4)
+
+    whole, cut = printed(MAX_OUTPUT_BYTES * 2), printed(MAX_OUTPUT_BYTES * 8)
+    assert whole.ok and not whole.truncated and len(whole.stdout.strip()) == MAX_OUTPUT_BYTES * 2
+    assert cut.ok and cut.truncated and len(cut.stdout) <= MAX_OUTPUT_BYTES * 4
+
+
 @pytest.mark.parametrize("stream", ["stdout", "stderr"])
 def test_verbose_command_that_succeeds_passes_and_keeps_both_ends(tmp_path, stream):
     """`pytest -v` or `cargo test` on a big repo: well past the kept window

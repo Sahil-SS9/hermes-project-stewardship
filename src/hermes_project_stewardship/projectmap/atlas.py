@@ -1005,38 +1005,25 @@ def atlas_code(project_map: ProjectMap, pid: str) -> Dict[str, Any]:
     for commit in commits or []:
         cid = commit.sha[:12]
         files_changed = []
-        for f in commit.files:
-            path = f.get("path") or ""
-            if not path:
+        paths = [f.get("path") or "" for f in commit.files]
+        # A deleted file is in no reading of today, but the change still shows it. The rules for its name are the same.
+        absent = {path for path in paths if path not in files and reader_mod._path_category(path)[0] is None}
+        gone = absent & git.deleted(commit.sha) if absent else set()
+        for path in paths:
+            if path not in files and path not in gone:
                 continue
-            from_now = path in files
-            if not from_now:
-                # A deleted file is no longer in this reading, but its deletion is still a change.
-                # Keep the same path/secret and size checks as a current file before showing its patch.
-                reason, kind = reader_mod._path_category(path)
-                if reason is not None or kind is None:
-                    continue
             add = 0
             dele = 0
             hunks: List[Any] = []
             item: Dict[str, Any] = {"path": path, "add": 0, "del": 0, "hunks": hunks}
+            if path in gone:
+                item["how"] = "deleted"
             # the change's own patch, read with git; its lines are shown, never executed
             result = git._run(["git", *_git_safe(), "show", "--format=", "--unified=3", "--no-color",
                                "--no-ext-diff", "--no-textconv", commit.sha, "--", path])
             if result and result.ok and not result.truncated:
                 stdout = result.stdout
                 top = stdout.split("@@", 1)[0] if "@@" in stdout else stdout
-                if not from_now:
-                    if "deleted file mode" not in top:
-                        continue
-                    size = git._run(["git", *_git_safe(), "cat-file", "-s", f"{commit.sha}^:{path}"])
-                    if not size or not size.ok or size.truncated:
-                        continue
-                    try:
-                        if int(size.stdout.strip()) > reader_mod.MAX_FILE_BYTES:
-                            continue
-                    except ValueError:
-                        continue
                 if "new file mode" in top:
                     item["how"] = "new"
                 elif "deleted file mode" in top:
@@ -1056,8 +1043,6 @@ def atlas_code(project_map: ProjectMap, pid: str) -> Dict[str, Any]:
                     if hunk["count"] > 0:
                         lately.setdefault(path, []).append(
                             [hunk["new"], hunk["new"] + hunk["count"] - 1, cid])
-            elif not from_now:
-                continue
             item["add"], item["del"] = add, dele
             files_changed.append(item)
         if files_changed:

@@ -18,8 +18,9 @@ Security properties:
   process that replaces its inherited environment and leaves the group, or
   on Windows one whose parent already exited, can still escape;
 - output is read as it is written and only the head and tail of each stream
-  are kept (at most MAX_OUTPUT_BYTES), so however much a command writes its
-  memory stays flat, and its last line (an objective's measure) survives;
+  are kept (at most MAX_OUTPUT_BYTES, or the bound the app's own reading of
+  git's file list asks for), so however much a command writes its memory
+  stays flat, and its last line (an objective's measure) survives;
 - exit code, kept output and the real duration recorded as evidence.
 
 This mirrors Hermes's own local runner, which plugins may not import (its
@@ -111,11 +112,10 @@ class CommandResult:
 class _HeadTail:
     """The first and last bytes of one stream within a fixed budget."""
 
-    _budget = MAX_OUTPUT_BYTES - len(_TRUNCATION_MARKER.encode("utf-8"))
-
-    def __init__(self) -> None:
-        self._head_limit = int(self._budget * _HEAD_SHARE)
-        self._tail_limit = self._budget - self._head_limit
+    def __init__(self, limit: int = MAX_OUTPUT_BYTES) -> None:
+        budget = limit - len(_TRUNCATION_MARKER.encode("utf-8"))
+        self._head_limit = int(budget * _HEAD_SHARE)
+        self._tail_limit = budget - self._head_limit
         self._head = bytearray()
         self._tail = bytearray()
         self._total = 0
@@ -421,6 +421,7 @@ def run_allowlisted(
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
     env_extra: Optional[Dict[str, str]] = None,
     search_path: Optional[str] = None,
+    max_output_bytes: int = MAX_OUTPUT_BYTES,
 ) -> CommandResult:
     """Run one command under the rules above.
 
@@ -502,7 +503,7 @@ def run_allowlisted(
             command=[str(c) for c in command],
             truncated=False,
         )
-    out, err = _HeadTail(), _HeadTail()
+    out, err = _HeadTail(max_output_bytes), _HeadTail()
     readers: List[_Reader] = []
     timed_out = False
     try:

@@ -78,9 +78,10 @@ SECRET_PREFIXES = (".env", "credentials", "secrets", "id_rsa", "id_ed25519", "id
 SECRET_EXTS = frozenset({".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".kdbx", ".pub", ".gpg", ".age"})
 
 # A line that looks like a secret is shown redacted, never as it is.
+# A quoted key counts when its name ends in one of the words, however it is written: "token", "ClientSecret".
+_SECRET_WORD = r"(?:(?:api|access|private)[_-]?key|secret|passwd|password|token|credential|authorization|bearer)"
 _SECRET_LINE = re.compile(
-    r"(?i)(?<![A-Za-z0-9])(api[_-]?key|secret|passwd|password|token|credential|authorization|bearer|private[_-]?key)"
-    r"(?![A-Za-z0-9])[\"']?\s*[:=]\s*\S+")
+    rf"(?i)(?:(?<![A-Za-z0-9]){_SECRET_WORD}|[\"'][\w.-]*{_SECRET_WORD}\\?[\"'])\s*[:=]\s*\S+")
 _PRIVATE_KEY = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
 
 # ---- languages ----------------------------------------------------------------- #
@@ -385,32 +386,29 @@ def _path_category(rel: str) -> Tuple[Optional[str], Optional[Tuple[str, str]]]:
     return None, kind
 
 
-_GIT_ONLY = frozenset({"git"})
-_GIT_SAFE = ("-c", "core.fsmonitor=false", "-c", "log.showSignature=false", "-c", "diff.external=")
+GIT_ONLY = frozenset({"git"})
+# Every git reading of the map carries these, so a project's own git config cannot start a monitor, a signer or a
+# diff tool.
+GIT_SAFE = ("-c", "core.fsmonitor=false", "-c", "log.showSignature=false", "-c", "diff.external=")
+MAX_LIST_BYTES = 16 * 1024 * 1024  # git's list of a project's files: some 300,000 names
 
 
 def _git_tracked(place: Path) -> Optional[List[str]]:
     """The files git tracks in this folder, read-only; None when this folder is not its own git checkout."""
+
+    def ask(*argv: str) -> Optional[str]:
+        done = run_allowlisted(["git", "--no-optional-locks", *GIT_SAFE, *argv], cwd=place, allowlist=GIT_ONLY,
+                               timeout_seconds=30, max_output_bytes=MAX_LIST_BYTES)
+        return done.stdout if done.ok and not done.truncated else None
+
     try:
-        top = run_allowlisted(
-            ["git", "--no-optional-locks", *_GIT_SAFE, "rev-parse", "--show-toplevel"],
-            cwd=place, allowlist=_GIT_ONLY, timeout_seconds=30,
-            env_extra={"GIT_OPTIONAL_LOCKS": "0"},
-        )
-        if not top.ok or top.truncated:
-            return None
-        if Path(top.stdout.strip()).resolve() != place.resolve():
+        top = ask("rev-parse", "--show-toplevel")
+        if top is None or Path(top.strip()).resolve() != place.resolve():
             return None  # a folder inside another repository is not this project's own history
-        done = run_allowlisted(
-            ["git", "--no-optional-locks", *_GIT_SAFE, "ls-files", "-z"],
-            cwd=place, allowlist=_GIT_ONLY, timeout_seconds=30,
-            env_extra={"GIT_OPTIONAL_LOCKS": "0"},
-        )
-    except Exception:  # noqa: BLE001 -- the gate refusing or git missing means no tracked list
+        listed = ask("ls-files", "-z")
+    except Exception:  # noqa: BLE001 -- the gate refusing, or a git that cannot be run, means no tracked list
         return None
-    if not done.ok or done.truncated:
-        return None
-    return [piece for piece in done.stdout.split("\0") if piece]
+    return None if listed is None else [piece for piece in listed.split("\0") if piece]
 
 
 def _walk(place: Path, out: MapRead) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:

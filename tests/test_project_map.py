@@ -18,7 +18,6 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -30,7 +29,7 @@ from hermes_project_stewardship.kanban.vanilla_host import HostError
 from hermes_project_stewardship.projectmap.service import ProjectMap, _line_at, _project_id
 from hermes_project_stewardship.projectmap.source import git_resolver, source_index, source_of
 from hermes_project_stewardship.projectmap.tasks import WAITS, MapBoard, state_of
-from hermes_project_stewardship.security.allowlist import CommandResult
+from hermes_project_stewardship.security.allowlist import MAX_OUTPUT_BYTES, CommandResult
 
 SHA = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"  # a commit that exists nowhere
 
@@ -177,11 +176,13 @@ def test_a_link_is_left_alone_and_not_followed(tmp_path):
 
 
 def test_a_line_that_looks_like_a_secret_is_shown_redacted():
-    assert reader_mod._tidy_line('api_key="SYNT-MARKER-9f3a7c"') == "[redacted]"
-    assert reader_mod._tidy_line("password: SYNT-MARKER-9f3a7c") == "[redacted]"
-    assert reader_mod._tidy_line('{"token":"SYNT-MARKER-9f3a7c"}') == "[redacted]"
-    assert reader_mod._tidy_line('"client_secret": "SYNT-MARKER-9f3a7c"') == "[redacted]"
-    assert reader_mod._tidy_line("plain = 1") == "plain = 1"
+    for line in ('api_key="SYNT-MARKER-9f3a7c"', "password: SYNT-MARKER-9f3a7c", "AWS_SECRET_ACCESS_KEY=SYNT-MARKER-9f3a7c",
+                 '{"token":"SYNT-MARKER-9f3a7c"}', '"password" : "SYNT-MARKER-9f3a7c",', "'client_secret': 'SYNT-MARKER-9f3a7c'",
+                 '"ClientSecret": "SYNT-MARKER-9f3a7c"', '"accessToken":"SYNT-MARKER-9f3a7c"',
+                 r'body = "{\"token\":\"SYNT-MARKER-9f3a7c\"}"'):
+        assert reader_mod._tidy_line(line) == "[redacted]", line
+    for line in ("plain = 1", '"max_tokens": 4096,', "nextToken = tokens[i]", '"tokenizer": "bpe"'):
+        assert reader_mod._tidy_line(line) == line, "an ordinary line stays readable"
 
 
 def test_the_line_reading_stays_inside_the_project_and_within_bounds(tmp_path):
@@ -629,21 +630,46 @@ def _git_repo_with_secrets(root: Path) -> Path:
     return place
 
 
-def test_git_tracked_uses_the_gated_runner_and_safe_git_settings(tmp_path, monkeypatch):
-    place = tmp_path / "repo"
-    place.mkdir()
-    calls = []
+def _commit_all(place: Path) -> None:
+    for args in (["init", "-q"], ["config", "user.email", "map@test"], ["config", "user.name", "Map"],
+                 ["add", "-A"], ["commit", "-qm", "first"]):
+        subprocess.run(["git", *args], cwd=str(place), check=True, capture_output=True)
 
-    def fake(command, *, cwd, allowlist, timeout_seconds, env_extra=None):
-        calls.append((list(command), allowlist, dict(env_extra or {})))
-        stdout = str(place) if "rev-parse" in command else "a.py\0b.py\0"
-        return SimpleNamespace(ok=True, truncated=False, stdout=stdout)
 
-    monkeypatch.setattr(reader_mod, "run_allowlisted", fake)
-    assert reader_mod._git_tracked(place) == ["a.py", "b.py"]
-    assert all(entry[1] == frozenset({"git"}) for entry in calls)
-    assert all("core.fsmonitor=false" in entry[0] for entry in calls)
-    assert all(entry[2] == {"GIT_OPTIONAL_LOCKS": "0"} for entry in calls)
+@pytest.mark.skipif(os.name != "posix", reason="the stand-in helper is a shell script")
+def test_opening_a_map_never_starts_the_projects_own_git_helper(tmp_path):
+    """A checkout's git config can name a monitor that git starts by itself, with everything Hermes holds in its
+    environment. A plain listing shows that the stand-in works; the map must not start it."""
+    place = make_project(tmp_path)
+    ran, helper = tmp_path / "ran", tmp_path / "helper.sh"
+    helper.write_text(f"#!/bin/sh\ntouch '{ran}'\n")
+    helper.chmod(0o755)
+    _commit_all(place)
+    subprocess.run(["git", "config", "core.fsmonitor", str(helper)], cwd=str(place), check=True, capture_output=True)
+    subprocess.run(["git", "ls-files"], cwd=str(place), check=True, capture_output=True)
+    if not ran.exists():
+        pytest.skip("this git does not start the helper for a listing")
+    ran.unlink()
+    read = reader_mod.read(str(place))
+    assert read.coverage["source"] == "git" and read.paths()
+    assert not ran.exists(), "reading the project started its helper"
+
+
+def test_a_large_projects_files_still_come_from_git(tmp_path):
+    """Of a check's output 64 KB are kept. Cut short like that, a long file list would send the map to scan the folder
+    instead, where files git does not track are read as the project's own."""
+    place = tmp_path / "large"
+    deep = place / "src" / ("long-folder-name-" * 5)
+    deep.mkdir(parents=True)
+    for n in range(750):
+        (deep / f"module_{n:04d}.py").write_text("")
+    _commit_all(place)
+    (place / "untracked.py").write_text("mine = True\n")
+    listed = reader_mod._git_tracked(place)
+    assert listed is not None and len(listed) == 750
+    assert len("\0".join(listed)) > MAX_OUTPUT_BYTES, "the list is longer than what is kept of a check"
+    read = reader_mod.read(str(place))
+    assert read.coverage["source"] == "git" and "untracked.py" not in read.paths()
 
 
 def test_every_revision_and_change_shown_is_redacted_by_one_rule(tmp_path):
@@ -1213,16 +1239,51 @@ def test_the_code_payload_carries_each_change_hunk_redacted_for_the_reading_scre
 
 
 def test_a_deleted_file_still_appears_in_its_commit_change(tmp_path):
-    place = _git_repo_with_secrets(tmp_path)
-    subprocess.run(["git", "rm", "-q", "settings.py"], cwd=str(place), check=True, capture_output=True)
-    subprocess.run(["git", "commit", "-qm", "remove settings"], cwd=str(place), check=True, capture_output=True)
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(place), check=True, capture_output=True,
-                          text=True).stdout.strip()
-    folders = [str(place)]
-    service = ProjectMap(lambda: folders, board=FakeBoard())
-    pid = service.projects()["projects"][0]["id"]
+    """With the lines that went, under the same rules as any other file: no secret file, nothing that is not text."""
     from hermes_project_stewardship.projectmap.atlas import atlas_code
-    code = atlas_code(service, pid)
-    change = code["changes"][head[:12]]
-    assert [one["path"] for one in change["files"]] == ["settings.py"]
-    assert change["files"][0]["how"] == "deleted"
+
+    place = _git_repo_with_secrets(tmp_path)
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", *args], cwd=str(place), check=True, capture_output=True, text=True).stdout.strip()
+
+    (place / "keep.py").write_text("keep = 1\n")
+    (place / ".env").write_text("TOKEN=SYNT-GONE-4c2e\n")
+    (place / "logo.png").write_bytes(b"\x89PNG")
+    git("add", "-A")
+    git("commit", "-qm", "more files")
+    git("rm", "-q", "settings.py", ".env", "logo.png")
+    (place / "keep.py").write_text("keep = 2\n")
+    git("commit", "-aqm", "remove settings")
+    service = ProjectMap(lambda: [str(place)], board=FakeBoard())
+    code = atlas_code(service, _project_id(str(place)))
+    files = {one["path"]: one for one in code["changes"][git("rev-parse", "HEAD")[:12]]["files"]}
+    assert set(files) == {"keep.py", "settings.py"}
+    gone = files["settings.py"]
+    assert (gone["how"], gone["add"], gone["del"]) == ("deleted", 0, 4) and "how" not in files["keep.py"]
+    assert "-DEBUG = False" in gone["hunks"][0][4] and "SYNT-" not in json.dumps(code)
+
+
+def test_files_outside_the_reading_cost_one_question_per_change(tmp_path):
+    """A change can touch thousands of files that are gone or outside the reading window. Asking git about each of them
+    would keep the page waiting for minutes."""
+    from hermes_project_stewardship.projectmap.atlas import atlas_code
+
+    place = tmp_path / "moved"
+    (place / "old").mkdir(parents=True)
+    for n in range(30):
+        (place / "old" / f"part_{n}.py").write_text(f"part = {n}\n" * 4)
+    _commit_all(place)
+    subprocess.run(["git", "mv", "old", "new"], cwd=str(place), check=True, capture_output=True)
+    subprocess.run(["git", "commit", "-qm", "move them"], cwd=str(place), check=True, capture_output=True)
+    asked = []
+
+    class Counting(Git):
+        def _run(self, argv):
+            asked.append(argv)
+            return super()._run(argv)
+
+    service = ProjectMap(lambda: [str(place)], board=FakeBoard(), git=lambda folder: Counting(folder))
+    code = atlas_code(service, _project_id(str(place)))
+    assert [len(change["files"]) for change in code["changes"].values()] == [30], "only the move has files to show"
+    assert len([argv for argv in asked if "show" in argv]) <= 32, "30 for the files shown, one for each change"
