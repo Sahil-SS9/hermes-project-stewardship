@@ -619,3 +619,31 @@ def test_a_failed_start_does_not_undo_a_new_owner(store, enabled):
     assert response.json()["error"]["code"] == "start_incomplete"
     held = next(item for item in adapter.items.values() if item["title"] == "Someone else has it")
     assert held["assignee"] == "someone-else", "a newer owner must not be overwritten by the rollback"
+
+
+class TakenOverDuringStartAdapter(FakeCanonicalAdapter):
+    """The start fails, and by then somebody else has the item and is working on it."""
+
+    def assignable_profiles(self):
+        return ["coder-bot"]
+
+    def transition_work(self, project_id, kind, item_id, status):
+        for (owner, _kind, ref), item in self.items.items():
+            if owner == project_id and ref == item_id:
+                item.update(assignee="someone-else", status="running")
+        raise RuntimeError("the board is busy")
+
+
+def test_work_somebody_else_started_is_not_reported_as_the_bots_start(store, enabled):
+    adapter = TakenOverDuringStartAdapter()
+    client = TestClient(create_app(store, kanban_adapter=adapter))
+    base = f"/stewardship/v1/projects/{enabled}"
+    made = client.post(f"{base}/backlog/items", json={
+        "type": "task", "title": "Made for the bot", "creator_id": "sahil", "creator_kind": "human",
+        "assignee_id": "coder-bot", "assignee_kind": "bot", "rank": 1, "reason": "release gate"})
+    assert made.status_code == 409 and made.json()["error"]["code"] == "start_incomplete", made.text
+    waiting = adapter.create_work(enabled, kind="task", title="Given later", body=None, assignee=None, created_by="sahil")
+    given = client.post(f"{base}/work-items/{waiting['ref']}/assign",
+                        json={"assignee_id": "coder-bot", "actor_id": "sahil", "actor_kind": "human"})
+    assert given.status_code >= 400, f"the bot has nothing here: {given.text}"
+    assert {item["assignee"] for item in adapter.items.values()} == {"someone-else"}

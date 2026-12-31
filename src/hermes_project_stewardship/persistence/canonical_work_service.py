@@ -708,37 +708,32 @@ class CanonicalWorkService:
     def _start(self, project_id: str, item: dict[str, Any], *, before: str | None) -> dict[str, Any]:
         """Start an item that a bot was just given, or take it back: half given, it would look as if the bot had it.
 
-        A failed transition may still have committed (lost reply). Read it back first: if the
-        start is there, return it; if somebody else now holds it, leave their change alone; only
-        take the bot back while it still holds an unstarted item, with a guarded write.
+        An error does not say what became of the item, so it is read back first. If the bot did start, only the reply was
+        lost and the start stands. So does whatever somebody else made of the item since. Only a bot that still holds it
+        unstarted is taken off again, by a write that the host checks as it makes it, as in persistence/transfer.py.
         """
         try:
             return self.port.transition_work(project_id, item["kind"], item["ref"], "in_progress")
-        except Exception:
+        except Exception as error:
+            bot = item.get("assignee")
             try:
-                fresh = self.get(project_id, item["ref"])
-            except Exception:
-                fresh = None
-            if fresh is not None:
-                holder = str(fresh.get("assignee") or "")
-                assigned = str(item.get("assignee") or "")
-                status = str(fresh.get("canonical_status") or fresh.get("status") or "")
-                if holder and status not in UNSTARTED:
-                    return fresh
-                if holder != assigned:
-                    raise
-                guard = {
-                    "expect_assignee": assigned,
-                    "allow_unassigned": False,
-                    "eligible_statuses": sorted(UNSTARTED),
-                    "claim_lock_absent": True,
-                    "expected_revision": int(fresh.get("revision") or 0),
-                }
-                conditional = getattr(self.port, "assign_task_if_unchanged", None)
-                if conditional is not None:
-                    conditional(item["ref"], assigned, before, guard)
-                else:
+                now = self.port.get_work(project_id, item["kind"], item["ref"])
+            except Exception:  # noqa: BLE001 - nothing is undone on a guess
+                raise error from None
+            if now.get("assignee") != bot:
+                raise
+            if now["status"] not in UNSTARTED:
+                return now
+            guarded = getattr(self.port, "assign_task_if_unchanged", None)
+            try:
+                if guarded is None:  # the built-in board of one process, where nobody can come in between
                     self.port.assign_work(project_id, item["kind"], item["ref"], before)
+                else:
+                    guarded(item["ref"], bot, before, {
+                        "expect_assignee": bot, "allow_unassigned": False, "eligible_statuses": sorted(UNSTARTED),
+                        "claim_lock_absent": True, "expected_revision": int(now.get("revision") or 0)})
+            except Exception as kept:  # noqa: BLE001 - it changed meanwhile, or the host still refuses
+                logger.warning("%s was not taken back from the bot that could not start on it: %s", item["ref"], kept)
             raise
 
     def _after_unconfirmed_start(
@@ -786,7 +781,8 @@ class CanonicalWorkService:
             clean,
         )
         if starts:
-            updated = self._start(project_id, updated, before=current.get("assignee"))
+            updated = self._start(project_id, {**current, "assignee": updated.get("assignee")},
+                                  before=current.get("assignee"))
         view = self._overlay_items(project_id, [updated])[0]
         self._audit(
             project_id=project_id,

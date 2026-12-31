@@ -106,6 +106,7 @@ def test_a_bot_that_was_not_started_and_not_taken_back_is_reported(real_host, mo
 
     monkeypatch.setattr(world.adapter, "transition_work", busy)
     monkeypatch.setattr(world.adapter, "assign_work", busy)
+    monkeypatch.setattr(world.adapter, "assign_task_if_unchanged", busy)  # what takes a bot back off
     with pytest.raises(CanonicalWorkStartPartialError) as caught:
         new_item(world, pid, "Made for a bot", BOT)
     assert caught.value.item_ref
@@ -138,6 +139,40 @@ def test_a_readback_that_cannot_prove_the_bot_is_gone_is_reported(real_host, mon
     stuck = [item for item in world.work.list(pid) if item["ref"] not in before]
     assert len(stuck) == 1 and stuck[0]["title"] == "Made for a bot"
     assert stuck[0]["assignee"] in (BOT, None), "the take-back ran, but the readback could not prove it"
+
+
+def test_a_failed_start_leaves_a_newer_holder_alone(real_host, monkeypatch):
+    world, pid = real_host
+    ref = new_item(world, pid, "Taken over")["ref"]
+
+    def taken_over(*_):
+        world.adapter.assign_work(pid, "task", ref, "another")
+        raise RuntimeError("the board is busy")
+
+    monkeypatch.setattr(world.adapter, "transition_work", taken_over)
+    with pytest.raises(RuntimeError, match="the board is busy"):
+        world.work.assign_item(pid, ref, BOT, actor=HUMAN)
+    assert world.work.get(pid, ref)["assignee"] == "another"
+
+
+def test_a_start_whose_reply_was_lost_reads_as_the_start_it_was(real_host, monkeypatch):
+    """The board moved the card and only its answer went missing: the bot keeps it, and is told apart from a bot that
+    has to wait for another item, as when the answer arrives."""
+    world, pid = real_host
+    free, first, then = (new_item(world, pid, title)["ref"] for title in ("Free", "First", "Then"))
+    world.adapter.link_work(pid, first, then)
+    real = world.adapter.transition_work
+
+    def lost(*args):
+        real(*args)
+        raise RuntimeError("the reply was lost")
+
+    monkeypatch.setattr(world.adapter, "transition_work", lost)
+    started, waits = (world.work.assign_item(pid, ref, BOT, actor=HUMAN) for ref in (free, then))
+    assert (started["assignee"], started["status"], started["canonical_status"]) == (BOT, "in_progress", "ready")
+    assert (waits["assignee"], waits["status"], waits["canonical_status"]) == (BOT, "backlog", "todo")
+    assert started["starts_when_given"] is waits["starts_when_given"] is False, "both are with the bot now"
+    assert a_bot_gets(world, pid) == [free]
 
 
 def test_a_given_item_says_the_host_word_for_started_or_waiting(real_host):

@@ -40,7 +40,7 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 - Unassigned Backlog items wait for a person. Workflow steps wait for their turn. Previously, the default Hermes settings could rewrite and start both. When you give work to an eligible bot, the app reports whether it is ready or waiting. A failed transfer or rollback is reported rather than silently treated as a successful handover. Waiting cards appear under Blocked on hosts without a Backlog column.
-- If a bulk handover fails before work starts, the app tries to restore the previous owner without overwriting a newer change. If Hermes queued the work behind a dependency but the reply was lost, the bot keeps the card and waits its turn.
+- If a handover to a bot fails before work starts, one item or many, the app tries to restore the previous owner without overwriting a newer change. If Hermes did start or queue the work and only the reply was lost, the bot keeps the card.
 - A healthy project without objectives now says "0 checks configured, health not
   verified" next to "Healthy": in the app, the activity feed, chat, the command
   line, notices and what a bot reads. It used to look the same as a project whose
