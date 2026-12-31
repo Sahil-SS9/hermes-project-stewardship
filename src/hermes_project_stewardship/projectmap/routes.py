@@ -29,6 +29,7 @@ class MakeTaskRequest(_Strict):
     path: Optional[str] = Field(default=None, min_length=1, max_length=1000)
     line: Optional[int] = Field(default=None, ge=1, le=1000000)
     part: Optional[str] = Field(default=None, min_length=1, max_length=60)
+    title: Optional[str] = Field(default=None, min_length=1, max_length=140)
 
 
 class RenamePartRequest(_Strict):
@@ -112,7 +113,7 @@ def install(router: APIRouter, project_map: ProjectMap, *, authority: Callable[[
         if sha is not None and not _SHA.match(sha):
             raise HTTPException(422, "that doesn't look like a change to make a task from")
         return answered(lambda: project_map.make_task(pid, sha=sha, path=body.path, line=body.line,
-                                                      part=body.part, by=actor))
+                                                      part=body.part, title=body.title, by=actor))
 
     @router.put("/project-map/projects/{pid}/name")
     def map_rename_part(pid: str, body: RenamePartRequest):

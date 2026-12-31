@@ -316,7 +316,7 @@ class GitHub:
         for start in range(0, len(wanted), _THREADS_AT_ONCE):
             first = " ".join(_connection(kind, open_only=since is None) for kind in _THREADS)
             for repo, answer in self._repositories(wanted[start:start + _THREADS_AT_ONCE], first).items():
-                rows, everything = [], True
+                rows, everything, gone = [], True, False
                 for kind, (key, _) in _THREADS.items():
                     page = answer[key]
                     for number in range(1, _MOST_PAGES + 1):
@@ -326,7 +326,15 @@ class GitHub:
                         if number == _MOST_PAGES:
                             everything = False
                             break
-                        page = self._repositories([repo], _connection(kind, open_only=since is None, after=page["pageInfo"]["endCursor"]))[repo][key]
+                        follow = self._repositories([repo], _connection(kind, open_only=since is None, after=page["pageInfo"]["endCursor"]))
+                        if repo not in follow:
+                            gone = True
+                            break
+                        page = follow[repo][key]
+                    if gone:
+                        break
+                if gone:
+                    continue
                 found[repo] = {"rows": rows, "all": everything}
         return found
 

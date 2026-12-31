@@ -1007,8 +1007,15 @@ def atlas_code(project_map: ProjectMap, pid: str) -> Dict[str, Any]:
         files_changed = []
         for f in commit.files:
             path = f.get("path") or ""
-            if path not in files:
+            if not path:
                 continue
+            from_now = path in files
+            if not from_now:
+                # A deleted file is no longer in this reading, but its deletion is still a change.
+                # Keep the same path/secret and size checks as a current file before showing its patch.
+                reason, kind = reader_mod._path_category(path)
+                if reason is not None or kind is None:
+                    continue
             add = 0
             dele = 0
             hunks: List[Any] = []
@@ -1019,6 +1026,17 @@ def atlas_code(project_map: ProjectMap, pid: str) -> Dict[str, Any]:
             if result and result.ok and not result.truncated:
                 stdout = result.stdout
                 top = stdout.split("@@", 1)[0] if "@@" in stdout else stdout
+                if not from_now:
+                    if "deleted file mode" not in top:
+                        continue
+                    size = git._run(["git", *_git_safe(), "cat-file", "-s", f"{commit.sha}^:{path}"])
+                    if not size or not size.ok or size.truncated:
+                        continue
+                    try:
+                        if int(size.stdout.strip()) > reader_mod.MAX_FILE_BYTES:
+                            continue
+                    except ValueError:
+                        continue
                 if "new file mode" in top:
                     item["how"] = "new"
                 elif "deleted file mode" in top:
@@ -1038,6 +1056,8 @@ def atlas_code(project_map: ProjectMap, pid: str) -> Dict[str, Any]:
                     if hunk["count"] > 0:
                         lately.setdefault(path, []).append(
                             [hunk["new"], hunk["new"] + hunk["count"] - 1, cid])
+            elif not from_now:
+                continue
             item["add"], item["del"] = add, dele
             files_changed.append(item)
         if files_changed:

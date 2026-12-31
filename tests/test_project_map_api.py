@@ -26,7 +26,7 @@ from hermes_project_stewardship.kanban import ReferenceKanbanAdapter  # noqa: E4
 from hermes_project_stewardship.persistence.store import Store  # noqa: E402
 from hermes_project_stewardship.projectmap.routes import WRITE_CAPABILITY, install  # noqa: E402
 from hermes_project_stewardship.projectmap.service import ProjectMap, _project_id  # noqa: E402
-from hermes_project_stewardship.projectmap.tasks import WAITS, state_of  # noqa: E402
+from hermes_project_stewardship.projectmap.tasks import WAITS, MapBoard, state_of  # noqa: E402
 
 V = "/stewardship/v1"
 ROOT = Path(__file__).parents[1]
@@ -387,6 +387,23 @@ def test_the_app_ships_the_map_routes(tmp_path):
         store.close()
 
 
+def test_the_app_resolves_map_chats_by_the_stewardship_project_id(tmp_path, monkeypatch):
+    from hermes_project_stewardship.persistence.chat_links import ChatLinkService
+
+    seen = []
+    monkeypatch.setattr(MapBoard, "project_ids", lambda self: {"/work/shop": "hermes-p1"})
+    monkeypatch.setattr(ChatLinkService, "claimed",
+                        lambda self, project_id: seen.append(project_id) or {"chat": {"project_id": project_id}})
+    store = Store(tmp_path / "map-chat.db")
+    app = create_app(store, kanban_adapter=ReferenceKanbanAdapter(store))
+    try:
+        chats = app.state.project_map._chats_for(_project_id("/work/shop"))
+        assert chats == {"chat": {"project_id": "hermes-p1"}}
+        assert seen == ["hermes-p1"]
+    finally:
+        store.close()
+
+
 def _proxy_client(proxy: Path, name: str, tmp_path, monkeypatch, world):
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     monkeypatch.setenv("HERMES_KANBAN_HOME", str(tmp_path))
@@ -421,9 +438,10 @@ def test_both_proxies_forward_the_map(proxy, tmp_path, monkeypatch, world):
     body = listing.json()
     assert [one["id"] for one in body["projects"]] == [world.pid_first, world.pid_second]
     made = client.post(f"{BASE}/project-map/projects/{world.pid_first}/task",
-                      headers=HEADERS, json={"sha": SHA})
+                      headers=HEADERS, json={"sha": SHA, "title": "Fix the shop"})
     assert made.status_code == 200, made.text
     assert made.json()["state"] == "waiting"
+    assert world.board.tasks_list[-1]["title"] == "Fix the shop"
     view = client.get(f"{BASE}/project-map/projects/{world.pid_second}", headers=HEADERS)
     assert view.status_code == 200, view.text
     assert view.json()["project"]["id"] == world.pid_second, "each project is read on its own"
@@ -761,3 +779,11 @@ def test_the_atlas_redacts_secrets_and_keeps_the_reading_limits(tmp_path):
     # the proof text of a graph edge follows the same rule
     proofs = [p for g in atlas.json()["drawn"][pid]["graphs"] for e in g["edges"] for p in e["proof"]]
     assert all(secret not in p[2] for p in proofs)
+
+
+def test_map_board_project_ids_maps_folders_to_hermes_ids(tmp_path):
+    board = MapBoard(lambda: tmp_path)
+    board._ask = lambda question: question(SimpleNamespace(list_existing_projects=lambda: {
+        "projects": [{"id": "p1", "repo_path": "/work/shop"}, {"id": "p2", "repo_path": "/work/other"}]
+    }))
+    assert board.project_ids() == {"/work/shop": "p1", "/work/other": "p2"}

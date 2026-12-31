@@ -18,6 +18,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -178,6 +179,8 @@ def test_a_link_is_left_alone_and_not_followed(tmp_path):
 def test_a_line_that_looks_like_a_secret_is_shown_redacted():
     assert reader_mod._tidy_line('api_key="SYNT-MARKER-9f3a7c"') == "[redacted]"
     assert reader_mod._tidy_line("password: SYNT-MARKER-9f3a7c") == "[redacted]"
+    assert reader_mod._tidy_line('{"token":"SYNT-MARKER-9f3a7c"}') == "[redacted]"
+    assert reader_mod._tidy_line('"client_secret": "SYNT-MARKER-9f3a7c"') == "[redacted]"
     assert reader_mod._tidy_line("plain = 1") == "plain = 1"
 
 
@@ -483,6 +486,15 @@ def test_the_same_change_gives_the_same_task_until_it_is_dropped(tmp_path):
     assert len(board.tasks_list) == 1
 
 
+def test_a_task_takes_the_name_chosen_on_the_map(tmp_path):
+    place = make_project(tmp_path)
+    board = FakeBoard()
+    world = ProjectMap(lambda: [str(place)], board=board, git=lambda folder: FakeGit(folder))
+    pid = world.projects()["projects"][0]["id"]
+    world.make_task(pid, sha=SHA, title="Fix the login redirect", by="sahil")
+    assert board.tasks_list[0]["title"] == "Fix the login redirect"
+
+
 def test_a_task_needs_a_change_or_a_place(tmp_path):
     place = make_project(tmp_path)
     world = ProjectMap(lambda: [str(place)], board=FakeBoard(), git=lambda folder: FakeGit(folder))
@@ -615,6 +627,23 @@ def _git_repo_with_secrets(root: Path) -> Path:
     git("add", "settings.py")
     git("commit", "-qm", "rotate the key api_key=SYNT-MARKER-9f3a7c")
     return place
+
+
+def test_git_tracked_uses_the_gated_runner_and_safe_git_settings(tmp_path, monkeypatch):
+    place = tmp_path / "repo"
+    place.mkdir()
+    calls = []
+
+    def fake(command, *, cwd, allowlist, timeout_seconds, env_extra=None):
+        calls.append((list(command), allowlist, dict(env_extra or {})))
+        stdout = str(place) if "rev-parse" in command else "a.py\0b.py\0"
+        return SimpleNamespace(ok=True, truncated=False, stdout=stdout)
+
+    monkeypatch.setattr(reader_mod, "run_allowlisted", fake)
+    assert reader_mod._git_tracked(place) == ["a.py", "b.py"]
+    assert all(entry[1] == frozenset({"git"}) for entry in calls)
+    assert all("core.fsmonitor=false" in entry[0] for entry in calls)
+    assert all(entry[2] == {"GIT_OPTIONAL_LOCKS": "0"} for entry in calls)
 
 
 def test_every_revision_and_change_shown_is_redacted_by_one_rule(tmp_path):
@@ -1181,3 +1210,19 @@ def test_the_code_payload_carries_each_change_hunk_redacted_for_the_reading_scre
     assert "SYNT-HUNK-7c1d" not in json.dumps(code), "a secret in a changed line never leaves the backend"
     assert any(row == "+[redacted]" for row in rows), rows
     assert files[0]["add"] >= 2 and files[0]["del"] >= 1
+
+
+def test_a_deleted_file_still_appears_in_its_commit_change(tmp_path):
+    place = _git_repo_with_secrets(tmp_path)
+    subprocess.run(["git", "rm", "-q", "settings.py"], cwd=str(place), check=True, capture_output=True)
+    subprocess.run(["git", "commit", "-qm", "remove settings"], cwd=str(place), check=True, capture_output=True)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(place), check=True, capture_output=True,
+                          text=True).stdout.strip()
+    folders = [str(place)]
+    service = ProjectMap(lambda: folders, board=FakeBoard())
+    pid = service.projects()["projects"][0]["id"]
+    from hermes_project_stewardship.projectmap.atlas import atlas_code
+    code = atlas_code(service, pid)
+    change = code["changes"][head[:12]]
+    assert [one["path"] for one in change["files"]] == ["settings.py"]
+    assert change["files"][0]["how"] == "deleted"

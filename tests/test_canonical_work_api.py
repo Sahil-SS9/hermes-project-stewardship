@@ -549,3 +549,73 @@ def test_backlog_import_api_previews_then_writes_to_canonical_store(store, enabl
     assert invalid.status_code == 200, invalid.text
     assert invalid.json()["imported"] == 0
     assert len(adapter.items) == 1
+
+
+class LostStartReplyAdapter(FakeCanonicalAdapter):
+    """A host whose start commits, then loses the reply while returning it."""
+
+    def assignable_profiles(self):
+        return ["coder-bot"]
+
+    def transition_work(self, project_id, kind, item_id, status):
+        super().transition_work(project_id, kind, item_id, status)
+        raise RuntimeError("reply lost after commit")
+
+
+def test_a_lost_start_reply_is_not_taken_back(store, enabled):
+    adapter = LostStartReplyAdapter()
+    client = TestClient(create_app(store, kanban_adapter=adapter))
+    response = client.post(
+        f"/stewardship/v1/projects/{enabled}/backlog/items",
+        json={
+            "type": "task",
+            "title": "Lost reply",
+            "creator_id": "sahil",
+            "creator_kind": "human",
+            "assignee_id": "coder-bot",
+            "assignee_kind": "bot",
+            "rank": 1,
+            "reason": "release gate",
+        },
+    )
+    assert response.status_code == 200, response.text
+    created = response.json()
+    assert created["assignee"] == "coder-bot" and created["status"] == "in_progress"
+    held = next(item for item in adapter.items.values() if item["title"] == "Lost reply")
+    assert held["assignee"] == "coder-bot" and held["status"] == "in_progress"
+
+
+class NewOwnerDuringStartAdapter(FakeCanonicalAdapter):
+    """A host where somebody else takes the item while the failed start is being read back."""
+
+    def assignable_profiles(self):
+        return ["coder-bot"]
+
+    def transition_work(self, project_id, kind, item_id, status):
+        for key, item in self.items.items():
+            if key[0] == project_id and key[2] == item_id:
+                item["assignee"] = "someone-else"
+                break
+        raise RuntimeError("the board is busy")
+
+
+def test_a_failed_start_does_not_undo_a_new_owner(store, enabled):
+    adapter = NewOwnerDuringStartAdapter()
+    client = TestClient(create_app(store, kanban_adapter=adapter))
+    response = client.post(
+        f"/stewardship/v1/projects/{enabled}/backlog/items",
+        json={
+            "type": "task",
+            "title": "Someone else has it",
+            "creator_id": "sahil",
+            "creator_kind": "human",
+            "assignee_id": "coder-bot",
+            "assignee_kind": "bot",
+            "rank": 1,
+            "reason": "release gate",
+        },
+    )
+    assert response.status_code == 409, response.text
+    assert response.json()["error"]["code"] == "start_incomplete"
+    held = next(item for item in adapter.items.values() if item["title"] == "Someone else has it")
+    assert held["assignee"] == "someone-else", "a newer owner must not be overwritten by the rollback"

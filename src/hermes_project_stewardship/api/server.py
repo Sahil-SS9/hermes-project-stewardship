@@ -3887,12 +3887,19 @@ def create_app(
     from ..projectmap.favourites import StoredFavourites
     from ..projectmap.names import StoredNames
     from ..projectmap.routes import install as _install_map_routes
-    from ..projectmap.service import ProjectMap
+    from ..projectmap.service import ProjectMap, _project_id
     from ..projectmap.tasks import MapBoard
 
     _map_board = MapBoard(lambda: owner_home(store.db_path))
     # A change names a chat only when that chat is one of this project's own recorded chat links.
-    _map_chats = ChatLinkService(store, membership_service).claimed
+    _claimed_chats = ChatLinkService(store, membership_service).claimed
+
+    def _map_chats(folder_id: str):
+        for folder, project_id in _map_board.project_ids().items():
+            if _project_id(folder) == folder_id:
+                return _claimed_chats(project_id)
+        return {}
+
     project_map = ProjectMap(_map_board.folders, board=_map_board, chats=_map_chats,
                              naming=_map_naming_responder(), preferences=StoredNames(store),
                              favourites=StoredFavourites(store))

@@ -380,3 +380,22 @@ def test_days_and_closed_problems_are_kept_for_a_year(tmp_path):
     check.store._clock.pass_time(days=80)
     check.store.prune()
     assert [row["repo"] for row in check.db.problems("1=1")] == ["me/open"] and check.db.day("2026-12-27") is None
+
+
+def test_a_repository_that_vanishes_between_thread_pages_is_left_out():
+    github_client = GitHub(lambda *_, **__: None, lambda _: "")
+    calls = []
+
+    def repositories(repos, part):
+        calls.append((list(repos), part))
+        if len(calls) == 1:
+            return {"me/shop": {
+                "me": "me",
+                "issues": {"pageInfo": {"hasNextPage": True, "endCursor": "next"}, "nodes": []},
+                "pullRequests": {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": []},
+            }}
+        return {}
+
+    github_client._repositories = repositories
+    assert github_client.threads(["me/shop"]) == {}
+    assert len(calls) == 2

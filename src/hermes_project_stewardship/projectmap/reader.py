@@ -27,11 +27,11 @@ import json
 import os
 import re
 import stat
-import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from ..security.allowlist import run_allowlisted
 from ..security.untrusted import clean_text
 
 # ---- bounds ------------------------------------------------------------------ #
@@ -79,8 +79,8 @@ SECRET_EXTS = frozenset({".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".
 
 # A line that looks like a secret is shown redacted, never as it is.
 _SECRET_LINE = re.compile(
-    r"(?i)\b(api[_-]?key|secret|passwd|password|token|credential|authorization|bearer|private[_-]?key)\b"
-    r"\s*[:=]\s*\S+")
+    r"(?i)(?<![A-Za-z0-9])(api[_-]?key|secret|passwd|password|token|credential|authorization|bearer|private[_-]?key)"
+    r"(?![A-Za-z0-9])[\"']?\s*[:=]\s*\S+")
 _PRIVATE_KEY = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
 
 # ---- languages ----------------------------------------------------------------- #
@@ -385,23 +385,32 @@ def _path_category(rel: str) -> Tuple[Optional[str], Optional[Tuple[str, str]]]:
     return None, kind
 
 
+_GIT_ONLY = frozenset({"git"})
+_GIT_SAFE = ("-c", "core.fsmonitor=false", "-c", "log.showSignature=false", "-c", "diff.external=")
+
+
 def _git_tracked(place: Path) -> Optional[List[str]]:
     """The files git tracks in this folder, read-only; None when this folder is not its own git checkout."""
     try:
-        env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0"}
-        top = subprocess.run(["git", "--no-optional-locks", "-C", str(place), "rev-parse", "--show-toplevel"],
-                             capture_output=True, timeout=30, env=env)
-        if top.returncode != 0:
+        top = run_allowlisted(
+            ["git", "--no-optional-locks", *_GIT_SAFE, "rev-parse", "--show-toplevel"],
+            cwd=place, allowlist=_GIT_ONLY, timeout_seconds=30,
+            env_extra={"GIT_OPTIONAL_LOCKS": "0"},
+        )
+        if not top.ok or top.truncated:
             return None
-        if Path(top.stdout.decode("utf-8", "replace").strip()).resolve() != place.resolve():
+        if Path(top.stdout.strip()).resolve() != place.resolve():
             return None  # a folder inside another repository is not this project's own history
-        done = subprocess.run(["git", "--no-optional-locks", "-C", str(place), "ls-files", "-z"],
-                              capture_output=True, timeout=30, env=env)
-    except (OSError, subprocess.SubprocessError):
+        done = run_allowlisted(
+            ["git", "--no-optional-locks", *_GIT_SAFE, "ls-files", "-z"],
+            cwd=place, allowlist=_GIT_ONLY, timeout_seconds=30,
+            env_extra={"GIT_OPTIONAL_LOCKS": "0"},
+        )
+    except Exception:  # noqa: BLE001 -- the gate refusing or git missing means no tracked list
         return None
-    if done.returncode != 0:
+    if not done.ok or done.truncated:
         return None
-    return [piece.decode("utf-8", "replace") for piece in done.stdout.split(b"\0") if piece]
+    return [piece for piece in done.stdout.split("\0") if piece]
 
 
 def _walk(place: Path, out: MapRead) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:

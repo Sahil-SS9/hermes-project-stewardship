@@ -367,21 +367,24 @@ class ProjectMap:
     # ---- making a task ------------------------------------------------------------ #
 
     def make_task(self, pid: str, *, sha: Optional[str] = None, path: Optional[str] = None,
-                  line: Optional[int] = None, part: Optional[str] = None, by: str) -> Dict[str, Any]:
+                  line: Optional[int] = None, part: Optional[str] = None,
+                  title: Optional[str] = None, by: str) -> Dict[str, Any]:
         """A task for a change (or a place in the project), on the map's board, waiting. The same change gives the
         same task until it is dropped."""
         if self._board is None:
             raise MapError("there's no board to make a task on right now")
         folder = self._folder_for(pid)
         name = _folder_name(folder)
+        chosen = title.strip() if isinstance(title, str) else ""
         if sha:
-            title = f"From the project map: change {sha[:12]}"
+            default_title = f"From the project map: change {sha[:12]}"
             where = f"change {sha}"
         elif path:
-            title = f"From the project map: {path}" + (f" line {line}" if line else "")
+            default_title = f"From the project map: {path}" + (f" line {line}" if line else "")
             where = f"{path}" + (f" line {line}" if line else "")
         else:
             raise MapError("a task from the map needs a change or a place in the project")
+        task_title: str = chosen or default_title
         if part:
             where = f"{where}, in the part “{part}”"
         body = (f"Made from the project map of {name}.\nProject: {pid}\n\nIt came from: {where}.\n"
@@ -389,7 +392,7 @@ class ProjectMap:
         if sha:
             body += f"\nCommit: {sha}\n"
         key = hashlib.sha256(f"{pid}:{sha or ''}:{path or ''}:{line or ''}:{part or ''}".encode()).hexdigest()[:24]
-        task_id = self._board.make(title=title, body=body, key=key, by=by)
+        task_id = self._board.make(title=task_title, body=body, key=key, by=by)
         return {"task_id": task_id, "board": BOARD_NAME, "state": "waiting"}
 
     # ---- helpers ----------------------------------------------------------------- #

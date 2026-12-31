@@ -706,11 +706,39 @@ class CanonicalWorkService:
             return False
 
     def _start(self, project_id: str, item: dict[str, Any], *, before: str | None) -> dict[str, Any]:
-        """Start an item that a bot was just given, or take it back: half given, it would look as if the bot had it."""
+        """Start an item that a bot was just given, or take it back: half given, it would look as if the bot had it.
+
+        A failed transition may still have committed (lost reply). Read it back first: if the
+        start is there, return it; if somebody else now holds it, leave their change alone; only
+        take the bot back while it still holds an unstarted item, with a guarded write.
+        """
         try:
             return self.port.transition_work(project_id, item["kind"], item["ref"], "in_progress")
         except Exception:
-            self.port.assign_work(project_id, item["kind"], item["ref"], before)
+            try:
+                fresh = self.get(project_id, item["ref"])
+            except Exception:
+                fresh = None
+            if fresh is not None:
+                holder = str(fresh.get("assignee") or "")
+                assigned = str(item.get("assignee") or "")
+                status = str(fresh.get("canonical_status") or fresh.get("status") or "")
+                if holder and status not in UNSTARTED:
+                    return fresh
+                if holder != assigned:
+                    raise
+                guard = {
+                    "expect_assignee": assigned,
+                    "allow_unassigned": False,
+                    "eligible_statuses": sorted(UNSTARTED),
+                    "claim_lock_absent": True,
+                    "expected_revision": int(fresh.get("revision") or 0),
+                }
+                conditional = getattr(self.port, "assign_task_if_unchanged", None)
+                if conditional is not None:
+                    conditional(item["ref"], assigned, before, guard)
+                else:
+                    self.port.assign_work(project_id, item["kind"], item["ref"], before)
             raise
 
     def _after_unconfirmed_start(
@@ -758,7 +786,7 @@ class CanonicalWorkService:
             clean,
         )
         if starts:
-            updated = self._start(project_id, current, before=current.get("assignee"))
+            updated = self._start(project_id, updated, before=current.get("assignee"))
         view = self._overlay_items(project_id, [updated])[0]
         self._audit(
             project_id=project_id,

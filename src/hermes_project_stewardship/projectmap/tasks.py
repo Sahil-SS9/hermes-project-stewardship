@@ -55,6 +55,18 @@ class MapBoard:
         except MapError:
             return []
 
+    def project_ids(self) -> Dict[str, str]:
+        """The Hermes project id for each known folder; empty when Hermes does not answer."""
+        try:
+            projects = self._ask(lambda host: host.list_existing_projects()["projects"])
+        except MapError:
+            return {}
+        return {
+            str(project["repo_path"]): str(project["id"])
+            for project in projects
+            if project.get("repo_path") and project.get("id")
+        }
+
     def make(self, *, title: str, body: str, key: str, by: str) -> str:
         """A task that waits; the same ``key`` gives the same task until it is dropped."""
 
