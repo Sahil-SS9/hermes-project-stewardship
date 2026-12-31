@@ -8,7 +8,10 @@ return 0 on success. The runner itself is covered by test_migration_runner.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -27,6 +30,33 @@ def _argv(tmp_path: Path, mode: str = "dry-run") -> list[str]:
         "--project", "demo",
         "--board", "demo",
     ]
+
+
+@pytest.fixture(autouse=True)
+def _started_for_the_target(tmp_path, monkeypatch):
+    for name in ("HERMES_HOME", "HERMES_KANBAN_HOME"):
+        monkeypatch.setenv(name, str(tmp_path / "target"))
+
+
+@pytest.mark.parametrize("mode", ["dry-run", "apply"])
+def test_cli_is_started_again_for_the_target_home(tmp_path, monkeypatch, mode):
+    """Hermes finds its boards from the process, so the work runs in one that belongs to the target."""
+    from hermes_project_stewardship import own_process
+
+    monkeypatch.setattr(migrate_legacy, "IsolatedMigrationRunner", lambda **_: None)
+    monkeypatch.setenv("HERMES_KANBAN_HOME", "/somebody/elses/home")
+    before, seen = dict(os.environ), {}
+
+    def child(command, *, env, check):
+        seen.update(command=command, env=env, meanwhile=dict(os.environ))
+        return SimpleNamespace(returncode=5)
+
+    monkeypatch.setattr(own_process.subprocess, "run", child)
+    assert migrate_legacy.main(_argv(tmp_path, mode)) == 5
+    assert seen["command"] == [sys.executable, "-m", "hermes_project_stewardship.cli.migrate_legacy", *_argv(tmp_path, mode)]
+    target = str(tmp_path / "target")
+    assert seen["env"] == {**before, "HERMES_HOME": target, "HERMES_KANBAN_HOME": target}
+    assert seen["meanwhile"] == before == dict(os.environ)
 
 
 def test_cli_refuses_unmarked_roots_with_json_error_and_exit_1(

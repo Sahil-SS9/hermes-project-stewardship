@@ -141,3 +141,16 @@ def test_root_conftest_still_isolates_without_tests_conftest(tmp_path):
     assert result.returncode == 0, result.stdout + result.stderr
     assert sentinel.read_bytes() == b"protected database sentinel"
     assert sorted(p.name for p in protected.iterdir()) == ["db.sqlite"]
+
+
+def test_the_practice_backend_only_runs_in_an_empty_folder_of_its_own(tmp_path):
+    """It deletes its folder when it stops, so somebody's Hermes home must never be that folder."""
+    server = Path(__file__).parents[1] / "hermes_dockyard_plugin" / "desktop" / "disposable-backend.py"
+    for name in ("hermes-home", "hps-browser-backend-used"):
+        home = tmp_path / name
+        home.mkdir()
+        (home / "config.yaml").write_text("kept: true\n", encoding="utf-8")
+        run = subprocess.run([sys.executable, str(server)], env={**os.environ, "HERMES_HOME": str(home)},
+                             capture_output=True, text=True, timeout=60)
+        assert run.returncode == 1 and "an empty folder of its own" in run.stderr, run.stderr
+        assert (home / "config.yaml").read_text(encoding="utf-8") == "kept: true\n"

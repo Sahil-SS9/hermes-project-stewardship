@@ -468,7 +468,7 @@ def test_retry_on_a_stuck_step_gives_it_back_to_its_bot(lane):
     assert lane.goes_to_its_bot(plan)
 
 
-def test_stewardctl_workflows_tick_moves_runs_and_records_a_heartbeat(lane, tmp_path, capsys):
+def test_stewardctl_workflows_tick_moves_runs_and_records_a_heartbeat(lane, tmp_path, capfd):
     from hermes_project_stewardship.cli.app import main
 
     lane.run(step("plan"), step("build", ["plan"]))
@@ -476,11 +476,11 @@ def test_stewardctl_workflows_tick_moves_runs_and_records_a_heartbeat(lane, tmp_
     db = lane.world.store.db_path
     home = tmp_path / "hermes-home"
     assert main(["--db", str(db), "workflows", "tick"]) == 2       # no host: refuses
-    assert "--hermes-home" in capsys.readouterr().err
+    assert "--hermes-home" in capfd.readouterr().err
     assert main(["--db", str(db), "workflows", "tick", "--hermes-home", str(home)]) == 0
-    out = capsys.readouterr().out
+    out = capfd.readouterr().out
     assert "Build" in out
     assert lane.goes_to_its_bot(lane.card("build"))
     assert main(["--db", str(db), "workflows", "tick", "--hermes-home", str(home)]) == 0
-    assert capsys.readouterr().out == ""                            # nothing moved: silent
+    assert capfd.readouterr().out == ""                            # nothing moved: silent
     assert lane.service.tick_status()["by"] == "timer"

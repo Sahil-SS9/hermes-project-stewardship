@@ -6,9 +6,12 @@ reads/writes (and the delegation fence) followed the plugin's value. The host
 now scopes only through the context-local `set_hermes_home_override`, and when
 no Kanban home is pinned it lets core resolve the shared board root.
 """
+import ast
 from pathlib import Path
 import os
+import sys
 import threading
+from types import SimpleNamespace
 
 import pytest
 
@@ -95,21 +98,63 @@ def test_another_thread_never_sees_the_plugins_scope(tmp_path: Path, monkeypatch
     assert seen == [None, tmp_path / "root"]
 
 
-def test_cli_hermes_home_is_scoped_to_the_command_and_restored(tmp_path: Path, monkeypatch):
+def test_a_command_for_another_home_is_started_again_for_it(tmp_path: Path, monkeypatch):
+    """`--hermes-home` never changes this process's environment, not even while the command runs."""
+    from hermes_project_stewardship import own_process, runtime
     from hermes_project_stewardship.cli import app
 
-    monkeypatch.setenv("HERMES_HOME", "/original/home")
-    seen = {}
+    mine, other = tmp_path / "mine", str(tmp_path / "other")
+    monkeypatch.setenv("HERMES_HOME", str(mine))
+    for name in ("STEWARD_DB_PATH", "DOCKYARD_PLUGIN_DB"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(runtime, "default_location_allowed", lambda: True)
+    before, seen = dict(os.environ), {}
 
-    def fake_dispatch(args, svc, engine, store):
-        seen["home"] = os.environ.get("HERMES_HOME")
-        return 0
+    def child(command, *, env, check):
+        seen.update(command=command, env=env, meanwhile=dict(os.environ))
+        return SimpleNamespace(returncode=7)
 
-    monkeypatch.setattr(app, "_dispatch", fake_dispatch)
-    db = tmp_path / "s.db"
-    assert app.main(["--db", str(db), "workflows", "tick", "--hermes-home", str(tmp_path / "h")]) == 0
-    assert seen["home"] == str(tmp_path / "h")
-    assert os.environ["HERMES_HOME"] == "/original/home"
+    monkeypatch.setattr(own_process.subprocess, "run", child)
+    argv = ["workflows", "tick", "--hermes-home", other]
+    assert app.main(argv) == 7, "the exit code is the command's own"
+    assert seen["command"] == [sys.executable, "-m", "hermes_project_stewardship.cli.app", *argv]
+    database = mine / "plugin-data" / "hermes-dockyard" / "dockyard.db"
+    assert seen["env"] == {**before, "HERMES_HOME": other, "STEWARD_DB_PATH": str(database)}, \
+        "the board is the other home's; which database it is for stays this process's answer"
+    assert seen["meanwhile"] == before == dict(os.environ)
+
+
+def test_the_command_started_again_really_runs_as_that_home(tmp_path: Path, monkeypatch, capfd):
+    """A real second process, with a stand-in for Hermes that says which home it was asked for."""
+    from hermes_project_stewardship.cli import app
+
+    stand_in = tmp_path / "stand-in"
+    (stand_in / "hermes_cli").mkdir(parents=True)
+    for name in ("hermes_constants.py", "hermes_cli/__init__.py", "hermes_cli/projects_db.py"):
+        (stand_in / name).write_text("", encoding="utf-8")
+    (stand_in / "hermes_cli" / "kanban_db.py").write_text(
+        "import os\n\ndef kanban_home():\n    print('asked as', os.environ['HERMES_HOME'], flush=True)\n    raise ImportError('a stand-in')\n",
+        encoding="utf-8")
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(stand_in), str(Path(app.__file__).parents[2])]))
+    home = tmp_path / "other"
+    assert app.main(["--db", str(tmp_path / "s.db"), "workflows", "tick", "--hermes-home", str(home)]) == app.EXIT_ERROR
+    assert f"asked as {home}" in capfd.readouterr().out
+
+
+def test_nothing_that_ships_writes_the_process_environment():
+    """Read from the code itself, so a new write is found before it reaches a Hermes that serves several profiles."""
+    root = Path(__file__).resolve().parents[1]
+    shipped = [root / "__init__.py", *root.glob("dashboard/*.py"), *root.glob("src/**/*.py"),
+               *(one for one in root.glob("hermes_dockyard_plugin/**/*.py") if "node_modules" not in one.parts)]
+    writes = {"os.environ.update", "os.environ.setdefault", "os.environ.pop", "os.environ.clear", "os.putenv", "os.unsetenv"}
+    found = []
+    for file in shipped:
+        for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+            changed = node.targets if isinstance(node, (ast.Assign, ast.Delete)) else [node.target] if isinstance(node, (ast.AugAssign, ast.AnnAssign)) else []
+            if (any(isinstance(one, ast.Subscript) and ast.unparse(one.value) == "os.environ" for one in changed)
+                    or isinstance(node, ast.Call) and ast.unparse(node.func) in writes):
+                found.append(f"{file.relative_to(root)}:{node.lineno}")
+    assert len(shipped) > 100 and found == []
 
 
 def test_conftest_pops_the_dispatcher_worker_env_before_any_host_is_built():

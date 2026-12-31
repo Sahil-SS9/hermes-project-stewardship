@@ -9,10 +9,8 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sqlite3
 import sys
-from contextlib import contextmanager
 from pathlib import Path
 from typing import List, Optional
 
@@ -22,7 +20,8 @@ from ..gateway.errors import CommandError
 from ..persistence.backup import BackupError, export_store, restore_store
 from ..persistence.service import ServiceError, StewardshipService
 from ..persistence.store import Store
-from ..runtime import StateSelectionError, open_store
+from ..own_process import run_again, started_with
+from ..runtime import StateSelectionError, open_store, resolve_db_path
 from .ui import (
     INITIATIVE_HEADERS,
     __version__,
@@ -265,7 +264,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(friendly_error(str(exc)), file=sys.stderr)
             return EXIT_ERROR
 
+    home = getattr(args, "hermes_home", None)
     try:
+        if home and not started_with(HERMES_HOME=home):
+            # It names the Hermes whose board this works on. Which database that is for stays this process's own answer.
+            return run_again("hermes_project_stewardship.cli.app", argv,
+                             HERMES_HOME=home, STEWARD_DB_PATH=str(resolve_db_path(args.db)))
         store = open_store(args.db)
     except (StateSelectionError, OSError) as exc:
         print(friendly_error(str(exc)), file=sys.stderr)
@@ -281,8 +285,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     engine.attach_events(bus)
 
     try:
-        with _command_hermes_home(getattr(args, "hermes_home", None)):
-            return _dispatch(args, svc, engine, store)
+        return _dispatch(args, svc, engine, store)
     except CycleRefused as e:
         print(friendly_error(str(e)), file=sys.stderr)
         return EXIT_REFUSED
@@ -291,29 +294,6 @@ def main(argv: Optional[List[str]] = None) -> int:
         return EXIT_ERROR
     finally:
         store.close()
-
-
-@contextmanager
-def _command_hermes_home(hermes_home: Optional[str]):
-    """Run one stewardctl command as the Hermes home it names.
-
-    The CLI is its own process, so `--hermes-home` sets HERMES_HOME for the
-    command (core then resolves the shared Kanban root from it, exactly as the
-    workflow timer does) and restores it after. The in-Hermes plugin never
-    writes process environment; only this command-line entry point does.
-    """
-    if not hermes_home:
-        yield
-        return
-    previous = os.environ.get("HERMES_HOME")
-    os.environ["HERMES_HOME"] = str(hermes_home)
-    try:
-        yield
-    finally:
-        if previous is None:
-            os.environ.pop("HERMES_HOME", None)
-        else:
-            os.environ["HERMES_HOME"] = previous
 
 
 def _vanilla_adapter(hermes_home: str):

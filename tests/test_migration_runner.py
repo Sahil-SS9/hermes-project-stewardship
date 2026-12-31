@@ -74,6 +74,22 @@ def test_runner_refuses_unmarked_roots(tmp_path):
             snapshot=tmp_path / "snapshot", board="demo")
 
 
+def test_runner_refuses_a_process_started_for_another_home(tmp_path, monkeypatch):
+    """Its work would land on that home's board, where the snapshot does not reach."""
+    for name, marker in (("source", IsolatedMigrationRunner.SOURCE_MARKER), ("target", IsolatedMigrationRunner.TARGET_MARKER)):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / marker).write_text("dockyard-isolated-v1\n", encoding="utf-8")
+    Store(tmp_path / "source" / "legacy.db").close()
+    _use_hermes_home(monkeypatch, tmp_path / "target")
+    monkeypatch.setenv("HERMES_KANBAN_HOME", str(tmp_path / "another"))
+    runner = IsolatedMigrationRunner(source_db=tmp_path / "source" / "legacy.db", target_home=tmp_path / "target",
+                                     snapshot=tmp_path / "snapshot", board="demo")
+    for work in (runner.dry_run, runner.apply):
+        with pytest.raises(ValueError, match="not started for the target home"):
+            work("demo")
+    assert not (tmp_path / "snapshot").exists()
+
+
 def test_apply_failure_restores_snapshot_and_preserves_failed_target(
     tmp_path, monkeypatch,
 ):

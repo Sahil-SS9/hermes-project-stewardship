@@ -3,13 +3,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from pathlib import Path
 import shutil
-from contextlib import contextmanager
 from typing import Any
 
 from ..kanban import create_project_kanban_adapter
+from ..own_process import started_with
 from .canonical_work_service import CanonicalWorkPort
 from .store import Store
 
@@ -142,28 +141,12 @@ class IsolatedMigrationRunner:
         if marker_path.read_text(encoding="utf-8").strip() != "dockyard-isolated-v1":
             raise ValueError("migration ownership marker is invalid")
 
-    @contextmanager
-    def _target_environment(self):
-        # Both host trees resolve the board umbrella root from
-        # HERMES_KANBAN_HOME before falling back to the default Hermes root,
-        # so scoping HERMES_HOME alone leaks writes to the caller's shared
-        # kanban root (and makes snapshot/restore assertions meaningless).
-        # Scope both, and restore both.
-        previous_home = os.environ.get("HERMES_HOME")
-        previous_kanban = os.environ.get("HERMES_KANBAN_HOME")
-        os.environ["HERMES_HOME"] = str(self.target_home)
-        os.environ["HERMES_KANBAN_HOME"] = str(self.target_home)
-        try:
-            yield
-        finally:
-            if previous_home is None:
-                os.environ.pop("HERMES_HOME", None)
-            else:
-                os.environ["HERMES_HOME"] = previous_home
-            if previous_kanban is None:
-                os.environ.pop("HERMES_KANBAN_HOME", None)
-            else:
-                os.environ["HERMES_KANBAN_HOME"] = previous_kanban
+    def _require_target_process(self) -> None:
+        """Hermes finds its boards from these two variables. With another home's in them, the work would land on that
+        home's board, and outside the snapshot."""
+        home = str(self.target_home)
+        if not started_with(HERMES_HOME=home, HERMES_KANBAN_HOME=home):
+            raise ValueError("this process was not started for the target home; dockyard-migrate-legacy does that")
 
     def _host_adapter(self):
         return create_project_kanban_adapter(
@@ -171,17 +154,15 @@ class IsolatedMigrationRunner:
         )
 
     def dry_run(self, project_id: str) -> dict[str, Any]:
+        self._require_target_process()
         store = Store(self.source_db)
         try:
-            with self._target_environment():
-                return LegacyWorkMigrator(
-                    store,
-                    self._host_adapter(),
-                ).dry_run(project_id)
+            return LegacyWorkMigrator(store, self._host_adapter()).dry_run(project_id)
         finally:
             store.close()
 
     def apply(self, project_id: str) -> dict[str, Any]:
+        self._require_target_process()
         if self.snapshot.exists() or self.snapshot.is_symlink():
             raise ValueError("snapshot path must not already exist")
         shutil.copytree(self.target_home, self.snapshot, symlinks=True)
@@ -190,11 +171,7 @@ class IsolatedMigrationRunner:
             raise ValueError("failed-target preservation path already exists")
         store = Store(self.source_db)
         try:
-            with self._target_environment():
-                result = LegacyWorkMigrator(
-                    store,
-                    self._host_adapter(),
-                ).apply(project_id)
+            result = LegacyWorkMigrator(store, self._host_adapter()).apply(project_id)
             return {**result, "snapshot": str(self.snapshot), "rolled_back": False}
         except Exception:
             self.target_home.rename(failed)

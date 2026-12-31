@@ -1,19 +1,16 @@
 """Real proxy + backend; disposable SQLite and reference canonical adapter.
 
-Not a vanilla Hermes compatibility test. All state is beneath the caller's
-TMPDIR. Never point this server at a live home or database.
+Not a vanilla Hermes compatibility test. run-browser-suite.mjs starts it in an
+empty folder made for the run, which holds its Hermes home, board and database.
+That folder is deleted at the end, so no other folder is accepted.
 """
 import os
 from pathlib import Path
 import sys
-import tempfile
 
-root = Path(tempfile.mkdtemp(prefix="hps-browser-backend-"))
-os.environ["HERMES_HOME"] = str(root)
-os.environ["HERMES_KANBAN_HOME"] = str(root)
-os.environ["DOCKYARD_PLUGIN_DB"] = str(root / "dockyard.db")
-os.environ["STEWARD_DB_PATH"] = str(root / "dockyard.db")
-os.environ["HERMES_DASHBOARD_SESSION_TOKEN"] = "demo-session-token"
+root = Path(os.environ.get("HERMES_HOME", ""))
+if not root.name.startswith("hps-browser-backend-") or any(root.iterdir()):
+    raise SystemExit("run-browser-suite.mjs starts this server, in an empty folder of its own")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "dashboard"))
 # The practice server stays offline, like the pytest suite: every connection
 # off this machine and every GitHub CLI run is refused and recorded

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Sequence
 
+from ..own_process import run_again, started_with
 from ..persistence.migration_service import IsolatedMigrationRunner
 
 
@@ -35,6 +36,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             snapshot=args.snapshot,
             board=args.board,
         )
+        home = str(args.target_home.expanduser().resolve())
+        if args.mode != "rollback" and not started_with(HERMES_HOME=home, HERMES_KANBAN_HOME=home):
+            return run_again("hermes_project_stewardship.cli.migrate_legacy", argv,
+                             HERMES_HOME=home, HERMES_KANBAN_HOME=home)
         if args.mode == "dry-run":
             result = runner.dry_run(args.project)
         elif args.mode == "apply":
