@@ -11,6 +11,10 @@ provides_tools:
   - steward_propose_initiative
 provides_hooks:
   - pre_llm_call
+optional_env:
+  - name: STEWARD_RPC_TOKEN
+    description: Only for running the HTTP API on its own. Inside Hermes nothing asks for it.
+    secret: true
 python_dependencies:
   - fastapi>=0.104,<1
   - httpx2>=2.7,<3

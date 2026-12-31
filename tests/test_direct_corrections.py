@@ -1,6 +1,9 @@
 """Regression tests for the direct correction lane."""
 from __future__ import annotations
 
+import sys
+from types import ModuleType
+
 from fastapi.testclient import TestClient
 
 from hermes_project_stewardship.api.server import create_app
@@ -96,6 +99,28 @@ def test_env_token_and_default_shared_principal_cannot_mutate(tmp_path, monkeypa
         ).fetchone()["enabled"] == 1
     finally:
         store.close()
+
+
+def test_a_backend_on_its_own_takes_its_token_from_the_active_profile(tmp_path, monkeypatch):
+    """With Hermes in the process, the profile's own value counts and never another's from the shared environment.
+    Without Hermes, that environment is all there is."""
+    monkeypatch.setenv("STEWARD_RPC_TOKEN", "from-the-environment")
+    scope = ModuleType("agent.secret_scope")
+    setattr(scope, "get_secret", {"STEWARD_RPC_TOKEN": "this-profiles-own"}.get)
+
+    def let_in(name, module):
+        monkeypatch.setitem(sys.modules, "agent", ModuleType("agent"))
+        monkeypatch.setitem(sys.modules, "agent.secret_scope", module)
+        store = Store(tmp_path / f"{name}.db")
+        try:
+            client = TestClient(create_app(store))
+            return {token: client.get("/stewardship/v1/projects", headers={"Authorization": f"Bearer {token}"}).status_code
+                    for token in ("this-profiles-own", "from-the-environment")}
+        finally:
+            store.close()
+
+    assert let_in("with-hermes", scope) == {"this-profiles-own": 200, "from-the-environment": 401}
+    assert let_in("without-hermes", None) == {"this-profiles-own": 401, "from-the-environment": 200}
 
 
 def test_plugin_proxy_uses_private_credential_after_host_auth(tmp_path, monkeypatch):

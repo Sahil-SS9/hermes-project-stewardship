@@ -789,6 +789,17 @@ def _kanban_error_status(code: str) -> int:
     return 503
 
 
+def _own_token() -> Optional[str]:
+    """The token of a backend that was started on its own (README, "To run the HTTP API on its own"). The dashboard
+    hands its private one in, and this is not asked."""
+    name = "STEWARD_RPC_TOKEN"
+    try:
+        from agent.secret_scope import get_secret
+    except ImportError:  # no Hermes in this process, so there are no profiles to keep apart
+        return os.environ.get(name)
+    return get_secret(name)
+
+
 def create_app(
     store: Optional[Store] = None,
     db_path: Optional[Path] = None,
@@ -857,7 +868,7 @@ def create_app(
     app.state.notification_engine = notification_engine
     app.state.svc = svc
     app.state.gateway = gateway
-    token = auth_token or os.environ.get("STEWARD_RPC_TOKEN")
+    token = auth_token or _own_token()
     if token:
         app.add_middleware(
             BearerAuthMiddleware,

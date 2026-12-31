@@ -40,6 +40,14 @@ def test_active_release_metadata_is_coherent(tmp_path):
     assert f"[{version}]" in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
 
 
+def test_installing_never_asks_for_the_token_of_a_backend_on_its_own():
+    """Hermes asks for everything under requires_env at install; hardly anybody runs the HTTP API on its own."""
+    manifest = (ROOT / "plugin.yaml").read_text(encoding="utf-8")
+    assert "requires_env" not in manifest
+    declared = manifest[manifest.index("optional_env:"):manifest.index("python_dependencies:")]
+    assert "- name: STEWARD_RPC_TOKEN" in declared and "secret: true" in declared
+
+
 def test_vanilla_plugin_distribution_layout_exists():
     assert (ROOT / "__init__.py").is_file()
     assert (ROOT / "dashboard/manifest.json").is_file()

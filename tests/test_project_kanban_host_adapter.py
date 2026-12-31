@@ -945,7 +945,7 @@ def test_vanilla_host_narrows_profiles_by_the_dispatchers_allowlist(
 
     for name in ("coder", "idle"):
         (tmp_path / "profiles" / name).mkdir(parents=True)
-    allowlist: dict = {"value": frozenset({"coder"})}
+    answer: dict = {"value": "coder"}
     constants = types.ModuleType("hermes_constants")
     setattr(constants, "set_hermes_home_override", lambda home: None)
     setattr(constants, "reset_hermes_home_override", lambda token: None)
@@ -953,19 +953,20 @@ def test_vanilla_host_narrows_profiles_by_the_dispatchers_allowlist(
     setattr(kanban_db, "scoped_current_board", lambda board: contextlib.nullcontext())
     setattr(kanban_db, "kanban_home", lambda: tmp_path / ".hermes")
     dispatch = types.ModuleType("hermes_cli.kanban_db_dispatch")
-    setattr(dispatch, "_dispatch_profile_allowlist", lambda normalize: allowlist["value"])
-    profiles = types.ModuleType("hermes_cli.profiles")
-    setattr(profiles, "normalize_profile_name", str.lower)
+    setattr(dispatch, "dispatch_profile_allowlist_summary", lambda: answer["value"])
     cli = types.ModuleType("hermes_cli")
     for attr, module in (("kanban_db", kanban_db), ("projects_db", types.ModuleType("p"))):
         setattr(cli, attr, module)
     for name, module in (("hermes_constants", constants), ("hermes_cli", cli),
                          ("hermes_cli.kanban_db", kanban_db),
-                         ("hermes_cli.kanban_db_dispatch", dispatch),
-                         ("hermes_cli.profiles", profiles)):
+                         ("hermes_cli.kanban_db_dispatch", dispatch)):
         monkeypatch.setitem(sys.modules, name, module)
     host = ProjectKanbanHost(hermes_home=tmp_path)
 
     assert [p["name"] for p in host.list_dispatchable_profiles()] == ["coder"]
-    allowlist["value"] = None  # no kanban.dispatch_profiles: every profile runs
+    answer["value"] = "coder, idle"
+    assert [p["name"] for p in host.list_dispatchable_profiles()] == ["coder", "idle"]
+    answer["value"] = "none (fail-closed: the config could not be read)"
+    assert host.list_dispatchable_profiles() == []
+    answer["value"] = "any"  # no kanban.dispatch_profiles: every profile runs
     assert [p["name"] for p in host.list_dispatchable_profiles()] == ["default", "coder", "idle"]

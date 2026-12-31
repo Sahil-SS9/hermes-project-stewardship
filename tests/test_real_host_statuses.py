@@ -451,3 +451,18 @@ def test_a_take_back_through_the_real_adapter_leaves_a_newer_holder_alone(real_h
     assert outcome["state"] == "failed", outcome
     assert "left as it is" in outcome["failed_items"][0]["detail"]
     assert world.adapter.get_work(pid, "task", ref)["assignee"] == "another", "the newer holder survived"
+
+
+def test_only_the_bots_hermes_starts_work_for_are_offered(real_host):
+    """The real dispatcher's answer to a real config file."""
+    host = real_host[0].adapter.host
+    for name in ("coder", "idle"):
+        (host.hermes_home / "profiles" / name).mkdir(parents=True, exist_ok=True)
+
+    def offered(settings):
+        (host.hermes_home / "config.yaml").write_text(settings, encoding="utf-8")
+        return [profile["name"] for profile in host.list_dispatchable_profiles()]
+
+    assert {"default", "coder", "idle"} <= set(offered("{}\n"))
+    assert offered("kanban:\n  dispatch_profiles: [coder, default]\n") == ["default", "coder"]
+    assert offered("kanban:\n  dispatch_profiles: []\n") == []
