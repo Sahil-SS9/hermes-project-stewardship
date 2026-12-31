@@ -74,7 +74,9 @@ export function ProjectMapView() {
   }
 
   let content
-  if (here.screen === 'project') content = el(AtlasView, { key: here.pid, pid: here.pid })
+  if (here.screen === 'project') content = el(Fragment, null,
+    el(Back, { onBack: back, label: 'Back to projects' }),
+    el(AtlasView, { key: here.pid, pid: here.pid }))
   else if (loading && !page) content = el(LoadingState, {})
   else if (error && !page) content = el(ErrorState, { error, onRetry: reload })
   else if (!page) content = el(LoadingState, {})

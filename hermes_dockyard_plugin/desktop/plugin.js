@@ -30518,9 +30518,13 @@ function mountAtlas(HOST) {
     if (state.file && state.line && tabNow() === "code") $(`L${state.line}`)?.scrollIntoView({ block: "center" });
   }
   let pinned = null;
-  for (const kind of ["wheel", "touchmove", "keydown", "pointerdown"]) addEventListener(kind, () => {
+  const clearPinned = () => {
     pinned = null;
-  }, { passive: true, capture: true });
+  }, pinnedKinds = ["wheel", "touchmove", "keydown", "pointerdown"];
+  for (const kind of pinnedKinds) addEventListener(kind, clearPinned, { passive: true, capture: true });
+  HOST.onUnmount(() => {
+    for (const kind of pinnedKinds) removeEventListener(kind, clearPinned, { capture: true });
+  });
   function follow() {
     if (!state.change) return;
     const files = [...document.querySelectorAll(".filed")], end = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4, now = files.find((node2) => node2.dataset.file === pinned) ?? files.findLast((node2) => node2.getBoundingClientRect().top < (end ? innerHeight - 40 : 150));
@@ -30535,10 +30539,12 @@ function mountAtlas(HOST) {
     }
   }
   let following = 0;
-  addEventListener("scroll", () => {
+  const followOnScroll = () => {
     cancelAnimationFrame(following);
     following = requestAnimationFrame(follow);
-  }, { passive: true });
+  };
+  addEventListener("scroll", followOnScroll, { passive: true });
+  HOST.onUnmount(() => removeEventListener("scroll", followOnScroll));
   const D = () => DATA.drawn[P().id], drawing = (id) => D().graphs.find((g) => g.id === id), sheets = (kind) => D().graphs.filter((g) => g.id.startsWith(`${kind}:`)), flowsOf = () => DATA.flows[P().id] ?? [], sheetNow = (kind) => {
     const all = sheets(kind);
     return all.find((g) => g.id === `${kind}:${state.sheet}`) ?? (kind === "physical" ? [...all].sort((a, b) => b.edges.length / (1 + Math.abs(b.w / b.h - 1.6)) - a.edges.length / (1 + Math.abs(a.w / a.h - 1.6)))[0] : all[0]);
@@ -30860,12 +30866,14 @@ function mountAtlas(HOST) {
     box.addEventListener("pointerup", done, { once: true });
     box.addEventListener("pointercancel", done, { once: true });
   }
-  addEventListener("wheel", (event) => {
+  const zoomWheel = (event) => {
     if (!event.ctrlKey || !event.target.closest?.("#canvas")) return;
     event.preventDefault();
     const now = state.zoom === "whole" ? 1 : state.zoom;
     zoomTo(now * (event.deltaY < 0 ? 1.12 : 1 / 1.12), [event.clientX - $("canvas").getBoundingClientRect().left]);
-  }, { passive: false });
+  };
+  addEventListener("wheel", zoomWheel, { passive: false });
+  HOST.onUnmount(() => removeEventListener("wheel", zoomWheel));
   const tableOf = (text2) => text2.split(".")[0];
   function near(d, pick3) {
     const nodes = /* @__PURE__ */ new Set(), edges = /* @__PURE__ */ new Set(), frames = /* @__PURE__ */ new Set();
@@ -30920,11 +30928,13 @@ function mountAtlas(HOST) {
     tell();
     if (pick3) $("about").querySelector("button")?.focus({ preventScroll: true });
   }
-  addEventListener("pointerover", (event) => {
+  const lightHover = (event) => {
     if (!state.tech || state.pick || !$("world") || event.pointerType === "touch") return;
     const hit = event.target.closest?.("#world [data-n], #world [data-e]");
     glow(hit ? hit.dataset.n ? `n:${hit.dataset.n}` : `e:${hit.dataset.e}` : null, true);
-  }, { passive: true });
+  };
+  addEventListener("pointerover", lightHover, { passive: true });
+  HOST.onUnmount(() => removeEventListener("pointerover", lightHover));
   const proofLines = (proof, key2 = "proof") => {
     const open = state.shown.includes(key2), list = open ? proof.slice(0, 40) : proof.slice(0, 4);
     return proof.length ? [el4("h4", {}, proof.length === 1 ? "The line that shows it" : `The ${proof.length > 40 ? num(proof.length) : proof.length} lines that show it`), el4("ul", { class: "d-proof" }, list.map(([file, line, text2]) => el4("li", {}, at(file, line), mono(cut(text2, 120), "quote")))), proof.length > list.length ? link(open ? `and ${proof.length - list.length} more` : `Show ${Math.min(40, proof.length)}`, () => {
@@ -32288,7 +32298,7 @@ function mountAtlas(HOST) {
   }
   const PLACE2 = ["project", "tech", "layer", "part", "file", "tab", "line", "change", "spot", "table", "cell", "find", "walk", "shown", "pick", "sheet", "zoom", "focus", "extra", "lensPan"];
   const blank2 = () => ({ layer: "code", part: null, file: null, tab: null, line: null, change: null, spot: null, table: null, cell: null, find: "", walk: null, shown: [], pick: null, sheet: null, zoom: 1, lensPan: null, focus: void 0, extra: false, work: null, hoverWork: null, open: null, minor: false, form: null });
-  const here = () => Object.fromEntries(PLACE2.map((key2) => [key2, state[key2]])), saved = (() => {
+  const here = () => Object.fromEntries(PLACE2.map((key2) => [key2, state[key2]])), historyState = () => ({ stepNo, place: here(), mapId: P().id }), saved = (() => {
     try {
       return JSON.parse(atlasMemory.getItem("map-steps"));
     } catch {
@@ -32333,7 +32343,7 @@ function mountAtlas(HOST) {
     visited.length = stepNo;
     tall.length = stepNo;
     visited[stepNo] = nameHere();
-    history.pushState({ stepNo, place: here() }, "", address());
+    history.pushState(historyState(), "", address());
     remember();
     render();
     glide(from);
@@ -32345,7 +32355,7 @@ function mountAtlas(HOST) {
   }
   function amend(next) {
     Object.assign(state, next);
-    history.replaceState({ stepNo, place: here() }, "", address());
+    history.replaceState(historyState(), "", address());
   }
   function redraw() {
     const y = scrollY;
@@ -32353,12 +32363,12 @@ function mountAtlas(HOST) {
     scrollTo(0, y);
   }
   history.scrollRestoration = "manual";
-  addEventListener("popstate", (event) => {
+  const onPopState = (event) => {
     stopReplay();
     if ($("dialog").open) $("dialog").close();
     tall[stepNo] = scrollY;
     const from = spots(), before = state.part;
-    if (event.state?.place) {
+    if (event.state?.place && event.state.mapId === P().id) {
       stepNo = event.state.stepNo;
       Object.assign(state, blank2(), event.state.place);
     } else {
@@ -32367,7 +32377,7 @@ function mountAtlas(HOST) {
       tall = [];
       Object.assign(state, placeFrom(location.hash));
       visited[0] = nameHere();
-      history.replaceState({ stepNo, place: here() }, "");
+      history.replaceState(historyState(), "");
     }
     remember();
     render();
@@ -32375,7 +32385,9 @@ function mountAtlas(HOST) {
     scrollTo(0, tall[stepNo] ?? 0);
     if (deep()) $("map").querySelector("h2[tabindex]")?.focus({ preventScroll: true });
     else cards[before]?.focus({ preventScroll: true });
-  });
+  };
+  addEventListener("popstate", onPopState);
+  HOST.onUnmount(() => removeEventListener("popstate", onPopState));
   const pick2 = (name) => go({ part: name, zoom: state.zoom, focus: state.focus, extra: state.extra });
   function crumbs() {
     const way = state.tech ? [link("Favourites", () => go({}))] : [link("Map", () => go({}))];
@@ -32615,7 +32627,7 @@ function mountAtlas(HOST) {
         state.tasks[group.key] ? el4("p", { class: "is" }, el4("em", {}, "Task"), state.tasks[group.key]) : null,
         state.form === group.key ? form("Task name", saysOf(group), 140, "Make task", (text2) => {
           state.form = null;
-          const made = HOST.makeTask ? HOST.makeTask(group) : null;
+          const made = HOST.makeTask ? HOST.makeTask(group, text2) : null;
           Promise.resolve(made).then((task2) => {
             if (task2 && task2.id) {
               state.tasks[group.key] = task2.title || task2.id;
@@ -32739,17 +32751,21 @@ function mountAtlas(HOST) {
         drawJoins();
       }
     }, 80);
-  }).observe($("map"));
-  HOST.onUnmount(() => atlasRo.disconnect());
+  });
+  atlasRo.observe($("map"));
+  HOST.onUnmount(() => {
+    atlasRo.disconnect();
+    clearTimeout(settle);
+  });
   document.fonts.ready.then(() => {
-    if (history.state?.place) {
+    if (history.state?.place && history.state.mapId === P().id) {
       stepNo = history.state.stepNo;
       Object.assign(state, blank2(), history.state.place);
       visited = saved?.visited ?? [];
       tall = saved?.tall ?? [];
     } else Object.assign(state, placeFrom(location.hash));
     visited[stepNo] = nameHere();
-    history.replaceState({ stepNo, place: here() }, "", address());
+    history.replaceState(historyState(), "", address());
     remember();
     render({ intro: !deep() });
     scrollTo(0, tall[stepNo] ?? 0);
@@ -32953,12 +32969,13 @@ function AtlasView({ pid }) {
         },
         // The task made from the map is associated with the group straight away, so Make a task is not
         // offered again even after Back from its screen.
-        makeTask: async (group) => {
+        makeTask: async (group, title) => {
           const sha = group?.list?.[0]?.id;
           if (!sha) return null;
+          const body = title ? { sha, title } : { sha };
           const made = await api(
             `/project-map/projects/${encodeURIComponent(pid)}/task`,
-            { method: "POST", body: { sha }, quiet: true }
+            { method: "POST", body, quiet: true }
           );
           const key = `${project.id}/${group?.list?.[0]?.from ?? "other"}`;
           if (made?.task_id) {
@@ -33096,7 +33113,12 @@ function ProjectMapView() {
     }
   };
   let content;
-  if (here.screen === "project") content = el3(AtlasView, { key: here.pid, pid: here.pid });
+  if (here.screen === "project") content = el3(
+    Fragment,
+    null,
+    el3(Back2, { onBack: back, label: "Back to projects" }),
+    el3(AtlasView, { key: here.pid, pid: here.pid })
+  );
   else if (loading && !page) content = el3(LoadingState, {});
   else if (error && !page) content = el3(ErrorState, { error, onRetry: reload });
   else if (!page) content = el3(LoadingState, {});

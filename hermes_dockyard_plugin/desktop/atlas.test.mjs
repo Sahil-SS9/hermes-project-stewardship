@@ -354,6 +354,7 @@ test('atlas back: a task opened from an opened change returns to the same change
     await freshWork.locator('.task-form button', { hasText: /^Make task$/ }).click();
     await freshWork.locator('.is', { hasText: 'waiting on the project map board' }).waitFor({ timeout: 10000 });
     assert.equal(host.posts.filter((one) => one.path.endsWith('/task')).length, 1);
+    assert.equal(host.posts.find((one) => one.path.endsWith('/task')).body.title, 'Look at the shelf');
     await freshWork.getByRole('button', { name: 'Open task' }).click();
     await page.locator('[data-map-task="t_1"]').waitFor({ timeout: 10000 });
     await page.getByRole('button', { name: 'Back to the map' }).click();

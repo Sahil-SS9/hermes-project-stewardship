@@ -278,9 +278,9 @@ const reader = () => [siblings(), el('article', { class: 'page', id: 'page' }, s
 function aim() { if (state.file && state.line && tabNow() === 'code') $(`L${state.line}`)?.scrollIntoView({ block: 'center' }) }
 // The list on the left always marks the file you are reading.
 // A file you chose stays marked until you scroll yourself; at the very end of the page the last file counts as the one being read.
-let pinned = null; for (const kind of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(kind, () => { pinned = null }, { passive: true, capture: true })
+let pinned = null; const clearPinned = () => { pinned = null }, pinnedKinds = ['wheel', 'touchmove', 'keydown', 'pointerdown']; for (const kind of pinnedKinds) addEventListener(kind, clearPinned, { passive: true, capture: true }); HOST.onUnmount(() => { for (const kind of pinnedKinds) removeEventListener(kind, clearPinned, { capture: true }) })
 function follow() { if (!state.change) return; const files = [...document.querySelectorAll('.filed')], end = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4, now = files.find((node) => node.dataset.file === pinned) ?? files.findLast((node) => node.getBoundingClientRect().top < (end ? innerHeight - 40 : 150)); for (const node of document.querySelectorAll('.sibs [data-to]')) { const on = node.dataset.to === (now?.dataset.file ?? ''); if (on !== node.hasAttribute('aria-current')) { if (on) { node.setAttribute('aria-current', 'true'); node.scrollIntoView({ block: 'nearest' }) } else node.removeAttribute('aria-current') } } }
-let following = 0; addEventListener('scroll', () => { cancelAnimationFrame(following); following = requestAnimationFrame(follow) }, { passive: true })
+let following = 0; const followOnScroll = () => { cancelAnimationFrame(following); following = requestAnimationFrame(follow) }; addEventListener('scroll', followOnScroll, { passive: true }); HOST.onUnmount(() => removeEventListener('scroll', followOnScroll))
 
 ;
 // The drawings of the Technical view. Every subject opens on a picture; clicking anything in it says what it is, what it is joined to and which lines of code prove it, and leads to the page for reading.
@@ -462,7 +462,7 @@ function drag(event) {
   if (event.button || event.pointerType === 'touch' || event.target.closest('button, .d-hit') || !$('canvas').classList.contains('roomy')) return; const box = $('canvas'), x = event.clientX, y = event.clientY, left = box.scrollLeft, top = scrollY; box.setPointerCapture(event.pointerId); box.classList.add('held')
   const move = (e) => { box.scrollLeft = left - (e.clientX - x); scrollTo(0, top - (e.clientY - y)) }, done = () => { box.classList.remove('held'); box.removeEventListener('pointermove', move) }; box.addEventListener('pointermove', move); box.addEventListener('pointerup', done, { once: true }); box.addEventListener('pointercancel', done, { once: true })
 }
-addEventListener('wheel', (event) => { if (!event.ctrlKey || !event.target.closest?.('#canvas')) return; event.preventDefault(); const now = state.zoom === 'whole' ? 1 : state.zoom; zoomTo(now * (event.deltaY < 0 ? 1.12 : 1 / 1.12), [event.clientX - $('canvas').getBoundingClientRect().left]) }, { passive: false })
+const zoomWheel = (event) => { if (!event.ctrlKey || !event.target.closest?.('#canvas')) return; event.preventDefault(); const now = state.zoom === 'whole' ? 1 : state.zoom; zoomTo(now * (event.deltaY < 0 ? 1.12 : 1 / 1.12), [event.clientX - $('canvas').getBoundingClientRect().left]) }; addEventListener('wheel', zoomWheel, { passive: false }); HOST.onUnmount(() => removeEventListener('wheel', zoomWheel))
 
 // ---------- choosing something: it and everything joined to it stay lit, and a card says what it is
 const tableOf = (text) => text.split('.')[0]
@@ -479,7 +479,7 @@ function glow(pick, faint) {
   for (const n of world.querySelectorAll('.d-node')) { n.classList.toggle('on', nodes.has(n.dataset.n)); n.classList.toggle('chosen', pick?.[0] === 'n' && n.dataset.n === id && !faint) } for (const e of world.querySelectorAll('[data-e]')) e.classList.toggle('on', edges.has(e.dataset.e)); for (const f of world.querySelectorAll('.d-frame')) f.classList.toggle('on', frames.has(f.dataset.f) || [...nodes].some((x) => shown.nodes.find((n) => n.id === x)?.in === f.dataset.f))
 }
 function choose(pick) { if (pick === state.pick || (!pick && !state.pick)) pick = null; amend({ pick }); glow(pick); tell(); if (pick) $('about').querySelector('button')?.focus({ preventScroll: true }) }
-addEventListener('pointerover', (event) => { if (!state.tech || state.pick || !$('world') || event.pointerType === 'touch') return; const hit = event.target.closest?.('#world [data-n], #world [data-e]'); glow(hit ? hit.dataset.n ? `n:${hit.dataset.n}` : `e:${hit.dataset.e}` : null, true) }, { passive: true })
+const lightHover = (event) => { if (!state.tech || state.pick || !$('world') || event.pointerType === 'touch') return; const hit = event.target.closest?.('#world [data-n], #world [data-e]'); glow(hit ? hit.dataset.n ? `n:${hit.dataset.n}` : `e:${hit.dataset.e}` : null, true) }; addEventListener('pointerover', lightHover, { passive: true }); HOST.onUnmount(() => removeEventListener('pointerover', lightHover))
 const proofLines = (proof, key = 'proof') => { const open = state.shown.includes(key), list = open ? proof.slice(0, 40) : proof.slice(0, 4); return proof.length ? [el('h4', {}, proof.length === 1 ? 'The line that shows it' : `The ${proof.length > 40 ? num(proof.length) : proof.length} lines that show it`), el('ul', { class: 'd-proof' }, list.map(([file, line, text]) => el('li', {}, at(file, line), mono(cut(text, 120), 'quote')))), proof.length > list.length ? link(open ? `and ${proof.length - list.length} more` : `Show ${Math.min(40, proof.length)}`, () => { amend({ shown: [...state.shown, key] }); tell() }) : null] : null }
 const titleOf = (d, id) => { const n = d.nodes.find((x) => x.id === id); return n ? n.kind === 'part' ? nameOf(n.name) : n.name : id === 'project' ? P().label : id.replace(/^frame:/, '') }
 function joinsOf(d, id) {
@@ -1309,7 +1309,7 @@ function showFocus() { const around = focusView(state.part); $('board').append(a
 // ---------- moving around. Every screen is a step, and Back and Forward are the browser's own, so its buttons, Alt with the arrows and the mouse side buttons all agree.
 const PLACE = ['project', 'tech', 'layer', 'part', 'file', 'tab', 'line', 'change', 'spot', 'table', 'cell', 'find', 'walk', 'shown', 'pick', 'sheet', 'zoom', 'focus', 'extra', 'lensPan']
 const blank = () => ({ layer: 'code', part: null, file: null, tab: null, line: null, change: null, spot: null, table: null, cell: null, find: '', walk: null, shown: [], pick: null, sheet: null, zoom: 1, lensPan: null, focus: undefined, extra: false, work: null, hoverWork: null, open: null, minor: false, form: null })
-const here = () => Object.fromEntries(PLACE.map((key) => [key, state[key]])), saved = (() => { try { return JSON.parse(atlasMemory.getItem('map-steps')) } catch { return null } })()
+const here = () => Object.fromEntries(PLACE.map((key) => [key, state[key]])), historyState = () => ({ stepNo, place: here(), mapId: P().id }), saved = (() => { try { return JSON.parse(atlasMemory.getItem('map-steps')) } catch { return null } })()
 let stepNo = 0, visited = [], tall = []
 const deep = () => Boolean(state.part || state.file || state.change || state.table)
 const nameHere = () => state.change ? `the change "${changeById(state.change).what.slice(0, 40)}"` : state.file ? base(state.file) : state.table ?? (state.part ? nameOf(state.part) : state.walk !== null ? 'the walk-through' : !state.tech ? 'the map' : state.layer === 'code' ? 'all drawings' : `${VIEWS[state.layer].name}${state.sheet ? `: ${state.layer === 'states' ? sheetNow('states').name : state.sheet}` : ''}`)
@@ -1330,19 +1330,20 @@ function remember() { try { atlasMemory.setItem('map-steps', JSON.stringify({ vi
 // A new screen.
 function go(next) {
   stopReplay(); tall[stepNo] = scrollY; const from = spots(); Object.assign(state, blank(), next)
-  stepNo += 1; visited.length = stepNo; tall.length = stepNo; visited[stepNo] = nameHere(); history.pushState({ stepNo, place: here() }, '', address()); remember()
+  stepNo += 1; visited.length = stepNo; tall.length = stepNo; visited[stepNo] = nameHere(); history.pushState(historyState(), '', address()); remember()
   render(); glide(from); const start = Math.round($('stage').getBoundingClientRect().top + scrollY); scrollTo(0, reading() || (state.tech && state.layer !== 'code') ? start : Math.min(scrollY, start)); aim(); showPicked(); $('map').querySelector('h2[tabindex]')?.focus({ preventScroll: true })
 }
 // The same screen with something in it changed: no extra step.
-function amend(next) { Object.assign(state, next); history.replaceState({ stepNo, place: here() }, '', address()) }
+function amend(next) { Object.assign(state, next); history.replaceState(historyState(), '', address()) }
 function redraw() { const y = scrollY; render(); scrollTo(0, y) }
 history.scrollRestoration = 'manual'
-addEventListener('popstate', (event) => {
+const onPopState = (event) => {
   stopReplay(); if ($('dialog').open) $('dialog').close()
   tall[stepNo] = scrollY; const from = spots(), before = state.part
-  if (event.state?.place) { stepNo = event.state.stepNo; Object.assign(state, blank(), event.state.place) } else { stepNo = 0; visited = []; tall = []; Object.assign(state, placeFrom(location.hash)); visited[0] = nameHere(); history.replaceState({ stepNo, place: here() }, '') }
+  if (event.state?.place && event.state.mapId === P().id) { stepNo = event.state.stepNo; Object.assign(state, blank(), event.state.place) } else { stepNo = 0; visited = []; tall = []; Object.assign(state, placeFrom(location.hash)); visited[0] = nameHere(); history.replaceState(historyState(), '') }
   remember(); render(); glide(from); scrollTo(0, tall[stepNo] ?? 0); if (deep()) $('map').querySelector('h2[tabindex]')?.focus({ preventScroll: true }); else cards[before]?.focus({ preventScroll: true })
-})
+}
+addEventListener('popstate', onPopState); HOST.onUnmount(() => removeEventListener('popstate', onPopState))
 const pick = (name) => go({ part: name, zoom: state.zoom, focus: state.focus, extra: state.extra })
 function crumbs() {
   const way = state.tech ? [link('Favourites', () => go({}))] : [link('Map', () => go({}))]
@@ -1439,7 +1440,7 @@ function rail() {
   const item = (group) => { const n = group.parts.filter(isMain).length, over = (on) => () => { state.hoverWork = on ? group.key : null; if (!state.part && !state.replay && state.walk === null) light() }
     return el('li', { class: `work${open(group) ? ' open' : ''}${isNewest(group) && !name ? ' newest' : ''}`, 'data-work': group.key, onmouseenter: over(true), onmouseleave: over(false) }, el('h3', {}, saysOf(group)), el('p', { class: 'meta' }, el('span', {}, `${when(group)} · ${group.known ? group.who : state.tech ? 'not linked to a chat' : 'no chat'}`), link(open(group) ? 'Hide changes' : plural(group.list.length, unit()), () => { const was = open(group); state.open = was ? null : group.key; state.work = was || state.part ? null : group.key; drawRail(); light() }, { 'aria-expanded': String(open(group)) })), n ? chips(group) : el('p', { class: 'chips' }, el('span', {}, 'Only tests and documents')),
       state.tasks[group.key] ? el('p', { class: 'is' }, el('em', {}, 'Task'), state.tasks[group.key]) : null,
-      state.form === group.key ? form('Task name', saysOf(group), 140, 'Make task', (text) => { state.form = null; const made = HOST.makeTask ? HOST.makeTask(group) : null; Promise.resolve(made).then((task) => { if (task && task.id) { state.tasks[group.key] = task.title || task.id; drawRail(); toast('A task is waiting on the board, for a person to pick up.') } else { drawRail(); toast('The task could not be made just now.') } }, () => { drawRail(); toast('The task could not be made just now.') }) }, () => { state.form = null; drawRail() })
+      state.form === group.key ? form('Task name', saysOf(group), 140, 'Make task', (text) => { state.form = null; const made = HOST.makeTask ? HOST.makeTask(group, text) : null; Promise.resolve(made).then((task) => { if (task && task.id) { state.tasks[group.key] = task.title || task.id; drawRail(); toast('A task is waiting on the board, for a person to pick up.') } else { drawRail(); toast('The task could not be made just now.') } }, () => { drawRail(); toast('The task could not be made just now.') }) }, () => { state.form = null; drawRail() })
         : [open(group) ? [el('p', { class: 'is' }, group.known ? `From the chat "${group.chat ?? 'Untitled'}"` : 'Not linked to a chat.'), el('ul', { class: 'did', tabindex: '0', 'aria-label': 'Changes' }, group.list.map((change) => el('li', { 'data-change': change.id }, state.tech ? link(cap(change.what), () => go({ change: change.id }), { title: 'See before and after' }) : cap(change.what))))] : null,
           el('div', { class: 'acts' }, group.known ? button('Open chat', () => showChat(group), 'small') : null, state.tasks[group.key] ? button('Open task', () => showTask(group), 'small') : button('Make a task', () => { state.form = group.key; drawRail(); document.querySelector('.rail .task-form input').select() }, 'small'))]) }
   return el('section', { class: `rail${state.replay ? ' waiting' : ''}`, id: 'rail', 'aria-label': 'Work' }, head(list, minor),
@@ -1478,10 +1479,10 @@ const atlasKeys = (event) => {
   else if (event.key === 'Escape') { if (state.pick) choose(null); else if (state.replay) { stopReplay(); drawRail() } else if (state.walk !== null) walk(null); else if (deep() || (state.tech && state.layer !== 'code')) stepNo ? history.back() : go({}); else if (state.open) { Object.assign(state, { open: null, work: null }); drawRail(); light() } else if (root.classList.contains('big')) $('big').click() }
 }
 document.addEventListener('keydown', atlasKeys); HOST.onUnmount(() => document.removeEventListener('keydown', atlasKeys));
-let settle; const atlasRo = new ResizeObserver(() => { clearTimeout(settle); settle = setTimeout(() => { drawSpine(); fit(); if ($('around')) { $('board').style.minHeight = ''; $('board').style.minHeight = `${Math.ceil($('around').scrollHeight)}px`; drawJoins() } }, 80) }).observe($('map')); HOST.onUnmount(() => atlasRo.disconnect())
+let settle; const atlasRo = new ResizeObserver(() => { clearTimeout(settle); settle = setTimeout(() => { drawSpine(); fit(); if ($('around')) { $('board').style.minHeight = ''; $('board').style.minHeight = `${Math.ceil($('around').scrollHeight)}px`; drawJoins() } }, 80) }); atlasRo.observe($('map')); HOST.onUnmount(() => { atlasRo.disconnect(); clearTimeout(settle) })
 document.fonts.ready.then(() => {
-  if (history.state?.place) { stepNo = history.state.stepNo; Object.assign(state, blank(), history.state.place); visited = saved?.visited ?? []; tall = saved?.tall ?? [] } else Object.assign(state, placeFrom(location.hash))
-  visited[stepNo] = nameHere(); history.replaceState({ stepNo, place: here() }, '', address()); remember(); render({ intro: !deep() }); scrollTo(0, tall[stepNo] ?? 0); aim()
+  if (history.state?.place && history.state.mapId === P().id) { stepNo = history.state.stepNo; Object.assign(state, blank(), history.state.place); visited = saved?.visited ?? []; tall = saved?.tall ?? [] } else Object.assign(state, placeFrom(location.hash))
+  visited[stepNo] = nameHere(); history.replaceState(historyState(), '', address()); remember(); render({ intro: !deep() }); scrollTo(0, tall[stepNo] ?? 0); aim()
 })
 const atlasResize = () => { const now = `${canSplit()}${roomy()}`; if (reading() && wide !== now) { wide = now; redraw() } };
 addEventListener('resize', atlasResize); HOST.onUnmount(() => removeEventListener('resize', atlasResize));

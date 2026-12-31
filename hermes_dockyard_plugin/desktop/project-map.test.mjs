@@ -64,6 +64,8 @@ test('the project map: the chooser names the project, and an Atlas read that fai
     await root.getByRole('button', { name: /shop/ }).click();
     await page.locator('[data-project-map="project"] .hps-atlas-error').waitFor({ timeout: 20000 });
     assert.match(await page.locator('[data-project-map="project"]').innerText(), /could not be read just now/);
+    await page.locator('[data-project-map="project"] [data-action="map-back"]').first().click();
+    await page.locator('[data-project-map="projects"]').waitFor({ timeout: 10000 });
     assert.deepEqual(errors, [], errors.join('\n'));
     await page.close();
   } finally {

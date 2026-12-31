@@ -163,11 +163,12 @@ export function AtlasView({ pid }) {
         },
         // The task made from the map is associated with the group straight away, so Make a task is not
         // offered again even after Back from its screen.
-        makeTask: async (group) => {
+        makeTask: async (group, title) => {
           const sha = group?.list?.[0]?.id
           if (!sha) return null
+          const body = title ? { sha, title } : { sha }
           const made = await api(`/project-map/projects/${encodeURIComponent(pid)}/task`,
-            { method: 'POST', body: { sha }, quiet: true })
+            { method: 'POST', body, quiet: true })
           const key = `${project.id}/${group?.list?.[0]?.from ?? 'other'}`
           if (made?.task_id) {
             taskIds.current[key] = made.task_id
