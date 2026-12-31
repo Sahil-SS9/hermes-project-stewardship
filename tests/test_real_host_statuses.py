@@ -192,6 +192,45 @@ def test_a_bulk_transfer_to_a_bot_starts_the_item_like_giving_it_does(real_host)
     assert world.work.get(pid, ref)["status"] == "in_progress"
 
 
+def test_failed_bulk_start_restores_owner_of_a_waiting_card(real_host, monkeypatch):
+    """On Hermes without native backlog, only the stored word is 'blocked'."""
+    world, pid = real_host
+    board = world.adapter.project_board(pid)
+    with world.adapter.host._kanban(board) as (kb, _, _):
+        monkeypatch.setattr(kb, "VALID_INITIAL_STATUSES", set(kb.VALID_INITIAL_STATUSES) - {"backlog"})
+    ref = new_item(world, pid, "Still waiting for a person")["ref"]
+    world.work.assign_item(pid, ref, "a-person", actor=HUMAN)
+    with world.adapter.host._kanban(board) as (kb, conn, _):
+        assert kb.get_task(conn, ref).status == "blocked"
+    assert world.adapter.get_work(pid, "task", ref)["status"] == "backlog"
+
+    def refuse_start(*args, **kwargs):
+        raise RuntimeError("the board is busy")
+
+    monkeypatch.setattr(world.adapter, "transition_work", refuse_start)
+    outcome = _bulk_transfer(world, pid, ref, "a-person", BOT)
+    assert outcome["state"] == "failed", outcome
+    card = world.adapter.get_work(pid, "task", ref)
+    assert (card["assignee"], card["status"]) == ("a-person", "backlog"), outcome
+    assert "taken back to a-person" in outcome["failed_items"][0]["detail"]
+    assert a_bot_gets(world, pid) == []
+
+
+def test_a_genuine_block_does_not_pass_a_waiting_card_guard(real_host):
+    from hermes_project_stewardship.persistence.transfer import TaskStateConflict
+
+    world, pid = real_host
+    ref = new_item(world, pid, "Blocked after starting", BOT)["ref"]
+    world.work.transition(pid, ref, "blocked", actor=HUMAN)
+    card = world.adapter.get_work(pid, "task", ref)
+    assert card["status"] == "blocked" and card["assignee"] == BOT
+    guard = {"expect_assignee": BOT, "eligible_statuses": ["backlog", "triage"],
+             "claim_lock_absent": True, "expected_revision": card["revision"]}
+    with pytest.raises(TaskStateConflict):
+        world.adapter.assign_task_if_unchanged(ref, BOT, "a-person", guard)
+    assert world.adapter.get_work(pid, "task", ref)["assignee"] == BOT
+
+
 def test_a_bulk_transfer_to_a_bot_is_refused_while_the_project_is_paused(real_host):
     world, pid = real_host
     ref = new_item(world, pid, "Kept while paused")["ref"]

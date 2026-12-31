@@ -866,7 +866,10 @@ class ProjectKanbanHost:
                 if record.get("task_kind") == "epic":
                     raise HostError("write_conflict", "epic_assignment_unsupported")
                 holder = str(record.get("assignee") or "")
-                status = str(record.get("status") or "")
+                # Guard the status seen by the caller, but match the stored value in SQL.
+                # Older hosts store waiting cards as blocked until their first start.
+                stored_status = str(record.get("status") or "")
+                status = self._with_backlog(conn, [record])[0]["status"]
                 if holder != str(guard.get("expect_assignee") or from_profile):
                     raise HostError("write_conflict", "assignee_changed")
                 if status not in set(guard.get("eligible_statuses") or ()):
@@ -882,7 +885,7 @@ class ProjectKanbanHost:
                     "UPDATE tasks SET assignee = ?, consecutive_failures = 0, last_failure_error = NULL "
                     "WHERE id = ? AND COALESCE(assignee, '') = ? AND status = ? "
                     "AND COALESCE(claim_lock, '') = '' AND COALESCE(current_run_id, '') = ''",
-                    (profile, task_id, holder, status),
+                    (profile, task_id, holder, stored_status),
                 ).rowcount
                 if changed != 1:
                     # The row is not the one the guard was read for: leave it exactly as it is now.
