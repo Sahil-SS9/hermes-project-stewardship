@@ -22,9 +22,9 @@ notes of 0.6.0 below as well.
 
 ### Changed
 - `stewardctl workflows tick` and `stewardctl transfer retry` with
-  `--hermes-home`, and `dockyard-migrate-legacy`, start a second process for the
-  home they name. Nothing in the plugin writes the environment of its own process
-  any more. Which database they work on is decided as before.
+  `--hermes-home`, and `dockyard-migrate-legacy`, start a second process when they
+  name another home than their own. Nothing in the plugin writes the environment of
+  its own process any more. Which database they work on is decided as before.
 - Which bots can be given work is now Hermes's own public answer, not a private
   function of Hermes.
 - `STEWARD_RPC_TOKEN`, for running the HTTP API on its own, is read from the

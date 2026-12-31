@@ -11,7 +11,7 @@ from pathlib import Path
 import os
 import sys
 import threading
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 
 import pytest
 
@@ -117,15 +117,31 @@ def test_a_command_for_another_home_is_started_again_for_it(tmp_path: Path, monk
     monkeypatch.setattr(own_process.subprocess, "run", child)
     argv = ["workflows", "tick", "--hermes-home", other]
     assert app.main(argv) == 7, "the exit code is the command's own"
-    assert seen["command"] == [sys.executable, "-m", "hermes_project_stewardship.cli.app", *argv]
+    assert seen["command"] == [sys.executable, "-P", "-m", "hermes_project_stewardship.cli.app", *argv]
     database = mine / "plugin-data" / "hermes-dockyard" / "dockyard.db"
-    assert seen["env"] == {**before, "HERMES_HOME": other, "STEWARD_DB_PATH": str(database)}, \
+    assert seen["env"] == {**before, "HERMES_HOME": other, "STEWARD_DB_PATH": str(database),
+                           "PYTHONPATH": os.pathsep.join(folder for folder in sys.path if folder)}, \
         "the board is the other home's; which database it is for stays this process's answer"
     assert seen["meanwhile"] == before == dict(os.environ)
 
 
+@pytest.mark.parametrize("spelled", ["{home}", "{home}/", "{home}/../mine", "mine"])
+def test_naming_the_home_this_process_already_has_starts_nothing(tmp_path: Path, monkeypatch, spelled):
+    from hermes_project_stewardship import own_process
+    from hermes_project_stewardship.cli import app
+
+    (tmp_path / "mine").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "mine"))
+    monkeypatch.setattr(own_process.subprocess, "run", lambda *_, **__: pytest.fail("a second process was started"))
+    monkeypatch.setattr(app, "_dispatch", lambda *_: 0)
+    argv = ["--db", str(tmp_path / "s.db"), "workflows", "tick", "--hermes-home", spelled.format(home=tmp_path / "mine")]
+    assert app.main(argv) == 0
+
+
 def test_the_command_started_again_really_runs_as_that_home(tmp_path: Path, monkeypatch, capfd):
-    """A real second process, with a stand-in for Hermes that says which home it was asked for."""
+    """A real second process, with a stand-in for Hermes that says which home it was asked for. Both are found through
+    sys.path alone, as in `hermes stewardship`: Hermes adds the plugin's folder there when it loads it."""
     from hermes_project_stewardship.cli import app
 
     stand_in = tmp_path / "stand-in"
@@ -135,7 +151,9 @@ def test_the_command_started_again_really_runs_as_that_home(tmp_path: Path, monk
     (stand_in / "hermes_cli" / "kanban_db.py").write_text(
         "import os\n\ndef kanban_home():\n    print('asked as', os.environ['HERMES_HOME'], flush=True)\n    raise ImportError('a stand-in')\n",
         encoding="utf-8")
-    monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(stand_in), str(Path(app.__file__).parents[2])]))
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    monkeypatch.setattr(sys, "path", [str(stand_in), *sys.path])
+    monkeypatch.setitem(sys.modules, "hermes_constants", ModuleType("hermes_constants"))
     home = tmp_path / "other"
     assert app.main(["--db", str(tmp_path / "s.db"), "workflows", "tick", "--hermes-home", str(home)]) == app.EXIT_ERROR
     assert f"asked as {home}" in capfd.readouterr().out

@@ -53,9 +53,10 @@ def test_cli_is_started_again_for_the_target_home(tmp_path, monkeypatch, mode):
 
     monkeypatch.setattr(own_process.subprocess, "run", child)
     assert migrate_legacy.main(_argv(tmp_path, mode)) == 5
-    assert seen["command"] == [sys.executable, "-m", "hermes_project_stewardship.cli.migrate_legacy", *_argv(tmp_path, mode)]
+    assert seen["command"] == [sys.executable, "-P", "-m", "hermes_project_stewardship.cli.migrate_legacy", *_argv(tmp_path, mode)]
     target = str(tmp_path / "target")
-    assert seen["env"] == {**before, "HERMES_HOME": target, "HERMES_KANBAN_HOME": target}
+    assert seen["env"] == {**before, "HERMES_HOME": target, "HERMES_KANBAN_HOME": target,
+                           "PYTHONPATH": os.pathsep.join(folder for folder in sys.path if folder)}
     assert seen["meanwhile"] == before == dict(os.environ)
 
 

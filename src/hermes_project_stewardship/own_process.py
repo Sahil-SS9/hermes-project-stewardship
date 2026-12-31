@@ -17,8 +17,10 @@ def started_with(**wanted: str) -> bool:
 
 
 def run_again(module: str, argv: Optional[Sequence[str]], **wanted: str) -> int:
-    """The exit code of this same command, started with these variables."""
-    command = [sys.executable, "-m", module, *(sys.argv[1:] if argv is None else argv)]
+    """The exit code of this same command, started with these variables. Hermes loads the plugin from a folder it adds
+    to ``sys.path``, which a new process would not know, so the second one is given the whole of it."""
+    command = [sys.executable, "-P", "-m", module, *(sys.argv[1:] if argv is None else argv)]
+    wanted = {"PYTHONPATH": os.pathsep.join(folder for folder in sys.path if folder), **wanted}
     return subprocess.run(command, env=_environment(wanted), check=False).returncode
 
 

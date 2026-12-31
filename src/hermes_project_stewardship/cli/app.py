@@ -21,7 +21,7 @@ from ..persistence.backup import BackupError, export_store, restore_store
 from ..persistence.service import ServiceError, StewardshipService
 from ..persistence.store import Store
 from ..own_process import run_again, started_with
-from ..runtime import StateSelectionError, open_store, resolve_db_path
+from ..runtime import StateSelectionError, active_hermes_home, open_store, resolve_db_path
 from .ui import (
     INITIATIVE_HEADERS,
     __version__,
@@ -266,10 +266,12 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     home = getattr(args, "hermes_home", None)
     try:
-        if home and not started_with(HERMES_HOME=home):
-            # It names the Hermes whose board this works on. Which database that is for stays this process's own answer.
-            return run_again("hermes_project_stewardship.cli.app", argv,
-                             HERMES_HOME=home, STEWARD_DB_PATH=str(resolve_db_path(args.db)))
+        if home:
+            other = Path(home).expanduser().resolve()
+            if not started_with(HERMES_HOME=str(other)) and other != active_hermes_home():
+                # It names the Hermes whose board this works on. Which database that is for stays this process's answer.
+                return run_again("hermes_project_stewardship.cli.app", argv,
+                                 HERMES_HOME=str(other), STEWARD_DB_PATH=str(resolve_db_path(args.db)))
         store = open_store(args.db)
     except (StateSelectionError, OSError) as exc:
         print(friendly_error(str(exc)), file=sys.stderr)
