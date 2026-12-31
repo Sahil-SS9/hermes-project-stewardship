@@ -466,3 +466,4 @@ def test_only_the_bots_hermes_starts_work_for_are_offered(real_host):
     assert {"default", "coder", "idle"} <= set(offered("{}\n"))
     assert offered("kanban:\n  dispatch_profiles: [coder, default]\n") == ["default", "coder"]
     assert offered("kanban:\n  dispatch_profiles: []\n") == []
+    assert offered("kanban:\n  dispatch_profiles: any\n") == [], "Hermes reads it as a name, and nobody has it"

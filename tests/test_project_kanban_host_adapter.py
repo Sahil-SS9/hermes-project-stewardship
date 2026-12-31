@@ -954,11 +954,15 @@ def test_vanilla_host_narrows_profiles_by_the_dispatchers_allowlist(
     setattr(kanban_db, "kanban_home", lambda: tmp_path / ".hermes")
     dispatch = types.ModuleType("hermes_cli.kanban_db_dispatch")
     setattr(dispatch, "dispatch_profile_allowlist_summary", lambda: answer["value"])
+    settings: dict = {}
+    effective = types.ModuleType("hermes_cli.config_effective")
+    setattr(effective, "load_user_config_effective", lambda: settings)
     cli = types.ModuleType("hermes_cli")
     for attr, module in (("kanban_db", kanban_db), ("projects_db", types.ModuleType("p"))):
         setattr(cli, attr, module)
     for name, module in (("hermes_constants", constants), ("hermes_cli", cli),
                          ("hermes_cli.kanban_db", kanban_db),
+                         ("hermes_cli.config_effective", effective),
                          ("hermes_cli.kanban_db_dispatch", dispatch)):
         monkeypatch.setitem(sys.modules, name, module)
     host = ProjectKanbanHost(hermes_home=tmp_path)
@@ -969,4 +973,7 @@ def test_vanilla_host_narrows_profiles_by_the_dispatchers_allowlist(
     answer["value"] = "none (fail-closed: the config could not be read)"
     assert host.list_dispatchable_profiles() == []
     answer["value"] = "any"  # no kanban.dispatch_profiles: every profile runs
-    assert [p["name"] for p in host.list_dispatchable_profiles()] == ["default", "coder", "idle"]
+    for settings["kanban"] in (None, {}, {"auto_decompose": False}, "not a section"):
+        assert [p["name"] for p in host.list_dispatchable_profiles()] == ["default", "coder", "idle"]
+    settings["kanban"] = {"dispatch_profiles": "any"}  # the word itself: Hermes starts nobody, as nobody is called that
+    assert host.list_dispatchable_profiles() == []

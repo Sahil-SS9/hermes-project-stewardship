@@ -149,10 +149,19 @@ class ProjectKanbanHost:
             return profiles
         with self._scope():
             answer = dispatch_profile_allowlist_summary()
-        if answer == "any":
-            return profiles
+            if answer == "any" and not self._names_dispatch_profiles():
+                return profiles
         allowed = set() if answer.startswith("none (") else set(answer.split(", "))
         return [p for p in profiles if p["name"] in allowed]
+
+    @staticmethod
+    def _names_dispatch_profiles() -> bool:
+        """Whether the setting is there at all. Hermes also answers ``any`` when somebody wrote just that word: it then
+        starts work for a profile of that name only, so usually for none."""
+        from hermes_cli.config_effective import load_user_config_effective
+
+        kanban = (load_user_config_effective() or {}).get("kanban")
+        return isinstance(kanban, dict) and "dispatch_profiles" in kanban
 
     def list_existing_projects(self) -> dict[str, Any]:
         """Phase 7 preflight (P7.1): what the host ALREADY owns.
