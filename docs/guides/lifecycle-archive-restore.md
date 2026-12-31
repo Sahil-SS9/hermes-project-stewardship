@@ -1,11 +1,5 @@
 # Lifecycle, archive/restore and managed-content removal
 
-> **Status:** explanatory guide prepared for Phase 8 (PM-0806), read from the
-> frozen integration commit `b462249ac37447bb32c3426d3f2c6d93bb17ee66`.
-> It describes behaviour implemented in Phases 0–5 of the authoritative plan.
-> Phase 6/7 work is not included; anything not built at that commit is marked
-> *pending*.
-
 ## 1. Project lifecycle
 
 `domain/constants.py::ProjectPhase` and `ProjectLifecycle` define exactly one
@@ -43,9 +37,8 @@ disable,re-enable,archive,restore}` (`api/server.py`), and
 - Work transfer eligibility (`TransferEligibility`): eligible statuses are
   `backlog`, `triage`, `todo`, `ready`, `blocked`, `review`. `claimed`,
   `running`, `done`, `archived` and `scheduled` are non-transferable, and
-  `epic` is never assignable (grouping record). The Phase 0 decision kept
-  claimed/running work non-transferable because no safe handoff contract was
-  proven.
+  `epic` is never assignable (grouping record). Claimed and running work stays
+  where it is, because there is no proven safe way to hand it over.
 - Transfer contract: durable, idempotent, resumable saga
   (`persistence/transfer.py`). Per item it journals intent → conditional host
   write (`assign_task_if_unchanged`, which re-verifies assignee, status,
@@ -72,11 +65,11 @@ approved) first.
 |---|---|---|---|
 | Project | `POST /projects/{id}/archive` | `POST /projects/{id}/restore` | Archive hides the project from every list, count and inbox (Dashboard, health table, Approval Inbox, "Needs you now", notifications, search, workflow library, project switcher, remembered last project); its own pages, its own workflows included, still open by name. It is switched off while archived, and schema 41 (`archived_prior_enabled`) remembers whether it was on. Restore puts back that switch with the phase and pause time untouched, so the project returns exactly as archived; one archived before schema 41 is restored switched on. Archived projects are listed by `GET /projects/archived`, `stewardctl project archive --list` and, in the Desktop, the project switcher > Archived projects. Canonical project, board, tasks and repository are untouched — Stewardship governs its own metadata only. |
 | Mission | `POST /projects/{id}/mission/archive` | — (restore is re-setting a mission) | `archived_missions` lists history; missions are single-instance metadata. |
-| Goal | `POST /projects/{id}/goals/{goal_id}/archive` | `.../restore` | Create/edit/reorder plus nullable objective linking (PM-0501). An archived goal can be deleted for good with `DELETE /projects/{id}/goals/{goal_id}` (409 while active): its objective links and contract go, the objectives stay and can join another goal. Same `project_archive` capability as archive; audited as `goal.deleted`. |
+| Goal | `POST /projects/{id}/goals/{goal_id}/archive` | `.../restore` | Create/edit/reorder plus nullable objective linking. An archived goal can be deleted for good with `DELETE /projects/{id}/goals/{goal_id}` (409 while active): its objective links and contract go, the objectives stay and can join another goal. Same `project_archive` capability as archive; audited as `goal.deleted`. |
 | Objective | `POST /projects/{id}/objectives/{objective_id}/archive` | — (archived objectives are listed with `include_archived`) | `DELETE /projects/{id}/objectives/{objective_id}` removes an objective and its links; the Desktop offers it only once archived. |
 | Milestone | `POST /projects/{id}/milestones/{name}/archive` | `.../restore` | An archived milestone can be deleted for good with `DELETE /projects/{id}/milestones/{name}` (409 while active): its work-item and initiative links go, the work items stay, and the name is free again. Same `project_archive` capability as archive; audited as `milestone.deleted` with what it held. |
 | Initiative | — | — | Never deleted: each keeps its approval record. Before approval it can be withdrawn with `POST /initiatives/{ref}/withdraw` (trusted caller only, like the decisions): it becomes `cancelled`, leaves the approval queue, frees its open-initiative slot and its title, and keeps its history. Approved or in-progress initiatives cannot be withdrawn. |
-| Workflow definition | `POST /projects/{id}/workflows/{name}/archive` | `.../restore` | Versions are explicit; runs are journaled. Saved Views stay visibly separate from executable workflow definitions (PM-0506). |
+| Workflow definition | `POST /projects/{id}/workflows/{name}/archive` | `.../restore` | Versions are explicit; runs are journaled. Saved Views stay visibly separate from executable workflow definitions. |
 | Managed content | `POST /projects/{id}/content/{content_id}/archive` | `.../restore` | Archive is metadata-only; the file remains in the managed root. |
 
 ## 4. Managed-content removal — exact semantics and limits
@@ -135,7 +128,7 @@ Guarantees and honest limits:
 
 ## 5. Explicitly deferred or never in this release
 
-Not hidden follow-ups, and not blockers (plan §1.3 and §4):
+Not hidden follow-ups, and not blockers:
 
 - permanent project metadata purge;
 - permanent deletion of an active milestone or goal (archive first), of any
@@ -154,6 +147,5 @@ never deletes records, and re-enabling restores exactly the prior state.
 - No claim that archived canonical Hermes work is preserved by Stewardship —
   canonical project, board, tasks and repository are untouched by Stewardship
   archive operations, and Stewardship does not own them.
-- No claim that the removal path has been exercised against a real installed
-  Desktop or a production database. Phase 7 regression matrices and the real
-  installed-plugin proofs (PM-0703/PM-0709) are still outstanding.
+- No claim that the removal path has been exercised by hand against a real
+  installed Desktop or a production database.

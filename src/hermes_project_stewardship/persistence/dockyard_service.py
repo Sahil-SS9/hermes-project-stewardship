@@ -1436,7 +1436,7 @@ class DockyardService:
         """Cross-project cockpit: attention, per-project standing, status mix.
 
         One read pass per project; no per-item loops against the DB.
-        Status rules (documented in docs/PORTFOLIO-DESIGN.md):
+        Status rules:
           unlinked — Hermes has no project for it, so its work is unreadable
           at_risk  — overdue item, blocked item, or overdue milestone
           stalled  — open items but no activity in 14+ days

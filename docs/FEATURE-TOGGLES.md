@@ -1,4 +1,4 @@
-# Central feature toggles — design (DY-FT-01)
+# Switching parts of the app off
 
 ## Goal
 

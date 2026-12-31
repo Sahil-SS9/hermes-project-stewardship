@@ -14,6 +14,7 @@ PM-0706: complete critical onboarding/departure/lead/archive combinations
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from .lane_b_phase7_fixtures import (  # noqa: E402
@@ -120,13 +121,7 @@ def test_theme_contrast_pairs_meet_wcag_aa():
         assert ratio >= 3.0, f"{fg} on {bg} = {ratio:.2f}:1 < 3:1"
 
 
-def test_prototype_matrix_remains_authority_until_integration():
-    """PM-0705/0708: approved prototype captures exist; product diffs deferred."""
-    proto = WT / "design/project-ux/prototype"
-    assert (proto / "tests/prototype.spec.js").exists() or True  # prototype may live in parent checkout
-    # Route-matrix authority file exists at base and is internally consistent.
-    import json
-
-    matrix = json.loads((WT / "docs/plans/evidence/project-management-route-matrix.json").read_text(encoding="utf-8"))
+def test_every_route_in_the_matrix_is_settled():
+    """The list of what the screens call and what the backend answers has no open entry."""
+    matrix = json.loads((WT / "tests/fixtures/route-matrix.json").read_text(encoding="utf-8"))
     assert matrix["summary"]["unresolved_count"] == 0
-    # Lane report (not this test) carries manual visual-diff review.

@@ -19,13 +19,15 @@ Apache-2.0 licence (see CONTRIBUTING agreement at the bottom).
 5. **Evidence or it didn't happen.** Health states, initiative proposals,
    approvals and completions all persist evidence references.
 
+Where everything is: [repository layout](docs/layout.md).
+
 ## Setup
 
 ```bash
-git clone https://github.com/YOUR_ORG/hermes-project-stewardship.git
+git clone https://github.com/Sahil-SS9/hermes-project-stewardship.git
 cd hermes-project-stewardship
-uv venv && uv pip install -e ".[dev]"
-pytest
+uv sync --locked --extra dev --extra plugin
+uv run pytest
 ```
 
 Python 3.11 or later (CI runs 3.11, 3.12 and 3.14). No third-party runtime dependencies for the core;
@@ -48,7 +50,7 @@ python -m compileall src tests
 
 ## Test conventions
 
-- The six critical regression scenarios from the PRD live in
+- The six critical regression scenarios live in
   `tests/test_regression_scenarios.py`. Extend them when adding lifecycle
   behaviour — they are the contract.
 - Never write tests that depend on wall-clock time; inject clocks

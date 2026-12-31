@@ -1,10 +1,6 @@
-# Supported surfaces — Project Stewardship (Phase 6, PM-0601/0603)
+# What each surface supports
 
-Status: Phase 6 lane A candidate documentation. Authoritative plan:
-`docs/plans/2026-09-10-project-management-stewardship.md` (§ Release shape).
-
-This document states exactly what each surface supports. Unsupported
-capabilities are named explicitly; nothing is implied.
+What is not supported is named too; nothing is implied.
 
 ## Hermes Desktop — the complete management surface
 
@@ -112,7 +108,7 @@ resume/freeze/status`, `objective add/update/list`, `health`, `initiative …`,
 
 ## TUI and messaging — discovery/approval/deep links only
 
-TUI: no project-management controls in this release (deferred backlog).
+TUI: no project-management controls.
 
 Messaging (Discord/Buzz gateway handler): supported operations are status/
 health reads, initiative listing (discovery), initiative approve/reject with
@@ -123,6 +119,6 @@ relink and synonyms) are refused with an explicit statement that the operation
 requires the Desktop management surface or the recovery CLI — they are never
 silently treated as unknown commands, and never executed from messaging.
 
-There is no `hermes://` deep-link scheme: the Phase 0 vanilla spike found no
-supported host deep-link contract, so none is fabricated. Messaging cards
+There is no `hermes://` deep-link scheme, because Hermes offers no supported
+contract for one. Messaging cards
 carry the exact project/initiative identifiers to open in Desktop.

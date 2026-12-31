@@ -8,6 +8,9 @@ Edit the hand-maintained ES modules under `src/`, then regenerate:
 node hermes_dockyard_plugin/desktop/build.mjs
 ```
 
+To look at the Project Map of any folder without Hermes, run
+`node hermes_dockyard_plugin/desktop/preview-atlas.mjs <folder> <port>`.
+
 The build uses the repository's existing esbuild installation and leaves only
 `@hermes/plugin-sdk`, `react`, and `react/jsx-runtime` as external imports.
 The loader contract also permits `react/jsx-dev-runtime`; this source graph does

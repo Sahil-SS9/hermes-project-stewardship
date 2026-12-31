@@ -1,4 +1,4 @@
-# Migration, backup and recovery prerequisites
+# Backup, migration and recovery
 
 ## Content restore and inode rebinding
 
@@ -14,12 +14,6 @@ entries fail closed before the restored content is activated.
 Manifest version 1 archives remain database-only legacy inputs. They restore
 metadata but do not claim complete managed-content lifecycle recovery.
 
-> **Status:** explanatory guide prepared for Phase 8 (PM-0806) plus the backup
-> and rollback prerequisites the deployment decision checklist consumes. Read
-> from the frozen integration commit
-> `b462249ac37447bb32c3426d3f2c6d93bb17ee66`. No backup, restore, migration or
-> deployment was executed while producing it.
-
 ## 1. Three different things, never interchangeable
 
 | Mechanism | What it protects | What it cannot do |
@@ -28,10 +22,7 @@ metadata but do not claim complete managed-content lifecycle recovery.
 | **File truncation** (`remove_project_content`) | — | **Irreversible.** Truncating the verified inode to zero bytes is not recoverable from a database backup; only a backup of the filesystem content can restore it, and only if taken before removal |
 | **Backup restoration** (`stewardctl export` → `stewardctl restore`) | A consistent, versioned copy of the Stewardship database; v2 archives include the active managed content as it was at export time | v1 archives are database-only; content added after the export, and canonical Hermes Projects/Kanban/Profiles state, are never restored by `stewardctl restore` |
 
-Any release note, runbook or checklist that collapses these three into
-"rollback" is wrong and must be corrected.
-
-## 2. Database export and restore (existing, verified in source)
+## 2. Database export and restore
 
 ```bash
 stewardctl --db /abs/path/stewardship.db export --output /abs/new-archive-dir
@@ -87,7 +78,7 @@ Honest limits to state alongside it:
   snapshot must be verified (manifest integrity plus a restore into a separate
   temporary path) before cutover.
 - **0.3.0 → 0.4.0** (schema 17 → 40; rehearsed with 0.3.0's own code against
-  the 0.4.0 candidate, every row kept): export with 0.3.0
+  0.4.0, every row kept): export with 0.3.0
   (`stewardctl --db <db> export --output <folder>`), then open the database with
   0.4.0. To go back, restore that export with 0.3.0
   (`stewardctl restore --archive <folder> --target <new.db>`) and point 0.3.0 at
@@ -100,12 +91,6 @@ Honest limits to state alongside it:
   database must not exist, and neither should `<target parent>/project-content`
   (v2-era restore recreates it). 0.3.0 itself does not check schema versions:
   it opens an upgraded database without a warning, so never point it at one.
-- Migration proof obligations already met in earlier phases (recorded in
-  `docs/plans/evidence/project-management-phase*.md`, historical, not a fresh
-  gate): existing mission/owner/member/objective/milestone/workflow/evidence/
-  audit state survives migration, and interrupted migration recovers. Re-prove
-  them against the exact candidate at Phase 7/8; do not cite the earlier packet
-  as the current gate.
 
 ## 4. Legacy-work migration (`dockyard-migrate-legacy`)
 
@@ -121,10 +106,9 @@ Honest limits to state alongside it:
 - `rollback()` requires a verified snapshot directory, renames the current
   target to `<snapshot>-applied` (preserved, not deleted) and copies the
   snapshot back.
-- Consequence to state plainly: this runner is designed for **isolated
-  fixture/isolated-home** migrations. Nothing in this lane's reading shows it
-  is authorised for a live production home, and the handoff for this work
-  forbids touching live homes at all.
+- `dry-run` and `apply` start a second process that belongs to the target home,
+  so nothing can land on another home's board.
+- It is made for **isolated copies**, never for the home you work in.
 
 ## 5. Runtime recovery paths (in-release)
 
@@ -136,31 +120,20 @@ Honest limits to state alongside it:
 | Removal interruption | Re-run removal: `pending` and `quarantined` states are retry-safe; a missing quarantine marker is refused, not guessed |
 | Feature disabled by mistake | Re-enable restores exactly; disable hides and denies but never deletes records |
 
-## 6. Prerequisites to check before any cutover (evidence required, not assumed)
+## 6. Before you upgrade a database you care about
 
-1. Candidate SHA and branch stated and bound to every log (Phase 4 of the
-   returned packet).
-2. A verified database export of the **current** production Stewardship
-   database, plus a separate filesystem backup of the managed content root.
-3. Written rollback plan naming which database + which code revision are
-   restored together, and confirmation that no in-place downgrade is attempted.
-4. Explicit statement of what rollback cannot recover: managed content removed
-   after the backup, and anything in canonical Hermes stores.
-5. Confirmation that the user's installed Desktop/plugin is not modified by the
-   upgrade rehearsal, and that the rehearsal uses disposable homes and
-   databases.
-6. Soak/pilot evidence collected separately; merge approval does not authorise
-   installation, activation or deployment (plan §1.1 and §5).
+1. Export it, and restore that export once into a separate folder to see that it
+   works.
+2. Back up the managed files next to it (`project-content/`) as well.
+3. Write down which version goes with which database. Rolling back means both
+   together; there is no downgrade in place.
+4. Know what no backup brings back: files removed or added after it was made, and
+   anything Hermes itself keeps.
 
-## 7. Declarations flagged as lacking proof (see lane report §5)
+## 7. What is not claimed
 
-- "Managed-content removal is permanent" is true; "removal is secure erasure" is
-  **not** claimed anywhere in source and must not be written into release notes.
-- No document in the repository currently states a supported
-  minimum/latest vanilla Hermes revision for the compatibility promise; the
-  claim is bounded to host contract v2 (`docs/api.md`). Treat any stronger
-  compatibility claim as unproven until Phase 6 supplies it.
-- `stewardctl export` v2 archives include the snapshot's active managed
-  content, and restore re-derives it; what must never be claimed is that an
-  export covers canonical Hermes state or managed content created after the
-  export (a v1 archive is database-only).
+- Removing a managed file is permanent, but it is not secure erasure.
+- `stewardctl export` never covers Hermes's own projects, boards and profiles, nor
+  files added after the export. A version 1 archive holds the database only.
+- Which Hermes versions are supported is written in
+  [supported Hermes versions](../surfaces/supported-host-revisions.md).

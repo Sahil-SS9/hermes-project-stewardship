@@ -1,27 +1,26 @@
-# Hermes Project Stewardship — repository layout
+# Repository layout
 
 ```
-hermes-project-stewardship/
-├── src/hermes_project_stewardship/
-│   ├── domain/          # constants, models, autonomy policy, health machine
-│   ├── persistence/     # SQLite store, migrations, service layer (single write path)
-│   ├── verification/    # deterministic collectors + advisory tier, fail-closed verdicts
-│   ├── objectives/      # manual/command evaluators (strict target grammar)
-│   ├── cycles/          # cycle engine: mutex, idempotency, budget, fail-closed gates
-│   ├── security/        # untrusted-content scanning + allowlisted command runner
-│   ├── api/             # FastAPI RPC (optional extra) — the shared backend contract
-│   ├── cli/             # stewardctl (--json reads, stable exit codes)
-│   ├── gateway/         # platform-neutral command contract w/ permission binding
-│   └── plugin.py        # defensive Hermes plugin registration surface
-├── tests/               # 78 tests incl. the six PRD regression scenarios
-├── docs/                # PRD v0.2, architecture, threat model, gateway contract, upstream path
-├── skill/project-stewardship/SKILL.md   # steward behaviour layer (never owns state)
-├── desktop/stewardship-panel/           # React panel scaffold (thin RPC client)
-├── examples/example_project.py          # full loop walkthrough
-└── .github/workflows/ci.yml            # 3 OS × 4 Python matrix + API-extra + frontend/Desktop-bundle jobs
-```
+src/hermes_project_stewardship/        the Python backend
+  plugin.py, bot_context.py            what Hermes loads: tools, slash commands, a project's memory for its bots
+  api/, cli/, gateway/                 the ways in: HTTP, stewardctl, chat commands
+  persistence/                         the SQLite store, its migrations, and the only code that writes to it
+  domain/, dockyard/                   the shared words, models and rules
+  kanban/                              the only door to Hermes's projects, boards and tasks
+  cycles/, verification/               the check of a project, and the evidence it rests on
+  objectives/, observation/            goals, and what happened after work was done
+  daily/, projectmap/                  the Daily Check and the Project Map
+  onboarding/, events/                 setting a project up, and notifications
+  security/                            untrusted text, and the allowlisted command runner
+  runtime.py, own_process.py           which database, and which Hermes home
 
-Milestone mapping (PRD v0.1 §23): A→`domain/`+`persistence/`, B→`verification/`,
-C→initiative lifecycle+`bind_board`, D→`cycles/` triggers+budget,
-E→`api/`+`cli/`+`gateway/`, F→desktop scaffold, G→threat-model controls
-(budget, mutex, hysteresis, audit), H→`docs/upstream-path.md`.
+hermes_dockyard_plugin/desktop/        the Hermes Desktop app. Edit src/, then run build.mjs. Its browser tests are here too
+hermes_dockyard_plugin/dashboard/      the Hermes dashboard plugin. Edit src/, then run its build
+desktop/, dashboard/                   the built copies Hermes installs. Never edit these by hand
+
+tests/                                 the Python tests
+scripts/                               the same checks as GitHub runs, and the run against a real Hermes
+examples/example_project.py            the whole loop on a throwaway project
+skill/project-stewardship/SKILL.md     how a bot looks after a project
+docs/                                  everything written down, listed in docs/README.md
+```

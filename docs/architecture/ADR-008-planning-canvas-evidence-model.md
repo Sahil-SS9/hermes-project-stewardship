@@ -1,8 +1,8 @@
 # ADR-008 — Planning canvas evidence model
 
-- Status: Accepted for Phase 8 implementation
+- Status: Accepted
 - Date: 2026-09-20
-- Scope: HPS Phase 8A/8B
+- Scope: the planning canvas
 
 ## Context
 
@@ -86,13 +86,9 @@ Negative:
 - Media ingestion and extraction require storage limits, metadata and failure states.
 - AI synthesis must maintain proposal, question and draft history rather than overwriting text.
 - The UI needs clear distinctions between scratch, evidence, derived claims and approved plan blocks.
-- Phase 8 is larger than a visual-canvas implementation and is therefore split into 8A and 8B.
 
 ## References
 
-- `planning-canvas-research-findings.md` (the maintainer's research notes; not in this repository)
-- `HPS-Implementation-Plan.md` Phase 8 (the maintainer's plan; not in this repository)
-- `/tmp/dockyard-ux-research/canvas/preview/canvas.js`
 - `https://tldraw.dev/docs/assets`
 - `https://help.miro.com/hc/en-us/articles/20970362792210-Miro-AI-reference`
 - `https://help.figma.com/hc/en-us/articles/18711926790423-Sort-and-summarize-stickies-with-FigJam-AI`

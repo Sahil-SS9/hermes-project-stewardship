@@ -1,9 +1,7 @@
 """PM-0606/0607 Phase 6 compatibility: vanilla version targets, lifecycle
 matrix and Hermes import isolation.
 
-Version/lifecycle evidence binds to the Phase 0 spike
-(docs/plans/evidence/project-management-vanilla-host-spike.md); this module
-re-proves what is provable in-lane (import isolation, stale-profile
+It proves what can be proven without Hermes (import isolation, stale-profile
 behaviour, matrix truthfulness) and marks real-host cells with the existing
 native-host skip convention (tests/test_vanilla_host.py::require_native).
 """
@@ -165,21 +163,6 @@ def test_pm0607_adapter_factory_fails_closed_without_host():
 # ------------------------------------------------------------------ #
 # PM-0606: version targets come from recorded evidence, not invention
 # ------------------------------------------------------------------ #
-
-# Both revisions were probed against the real vanilla checkout in the
-# Phase 0 spike; the shipped v1 manifest installs at the pinned minimum.
-MINIMUM_VANILLA_REVISION = "8c098e9e819169879a7b2f74990e83b5d39696c8"
-RECOMMENDED_VANILLA_REVISION = "866332bfb52c46e543143b2620a9aeee8bce9c77"
-
-
-def test_pm0606_recorded_version_targets_exist_in_phase0_evidence():
-    root = Path(__file__).resolve().parents[1]
-    spike = (root / "docs/plans/evidence/project-management-vanilla-host-spike.md").read_text(
-        encoding="utf-8"
-    )
-    assert MINIMUM_VANILLA_REVISION in spike
-    assert RECOMMENDED_VANILLA_REVISION in spike
-
 
 def test_pm0606_shipped_manifest_is_v1_supported_shape():
     """The installer gate at the pinned minimum revision accepts the v1

@@ -1,4 +1,4 @@
-# Objective evidence (Phase 2)
+# Objective evidence
 
 ## Result contract
 

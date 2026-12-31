@@ -58,7 +58,7 @@ The running application is authoritative. Use:
 | Group | Representative routes | Authority |
 |---|---|---|
 | Projects | `GET /projects`, project lifecycle/settings routes | Stewardship metadata plus canonical project identity |
-| Lifecycle | `POST /projects/{id}/{pause,resume,freeze,disable,re-enable,archive,restore}` | Project Stewardship phase state, guarded by the Phase 1 transition matrix |
+| Lifecycle | `POST /projects/{id}/{pause,resume,freeze,disable,re-enable,archive,restore}` | Project Stewardship phase state, guarded by the transition matrix |
 | Onboarding | `POST /onboard` | Canonical Hermes project/board first; Project Stewardship governance second |
 | Membership and team | `GET /projects/{id}/members`, `GET /projects/{id}/team`, `POST /projects/{id}/members`, `DELETE /projects/{id}/members/{slug}`, `POST .../lead`, `POST .../state`, `POST .../relink` | Project Stewardship membership store; requires a verified principal holding `membership_admin` or `lead_transfer` |
 | Transfers and operations | `POST /projects/{id}/transfers/preview`, `POST .../transfers/execute`, `POST .../reassignments`, `GET /operations/{op_id}`, `POST /operations/{op_id}/retry` | Durable Project Stewardship saga journal plus conditional canonical Kanban writes and readback; requires `bulk_reassignment` |
@@ -76,8 +76,7 @@ The running application is authoritative. Use:
 | Health and events | `GET /projects/{id}/health`, `GET /projects/{id}/events`, `GET /projects/{id}/notifications`, `GET /projects/{id}/cycle`, `/workload` | Project Stewardship observation and notification metadata |
 
 This table is a summary, not the contract. `/openapi.json` from the running
-application is authoritative; a route appearing here is not evidence that Phase 6
-route-parity work has been done.
+application is authoritative.
 
 ## Canonical-host contract
 
@@ -108,6 +107,4 @@ snapshot first; failures restore automatically and preserve the failed target.
 - Saved View filters are presentation metadata; the current Work UI applies
   Board/Table layout but not the full role-aware query roadmap.
 - Timeline is unavailable until canonical scheduling fields exist.
-- Workflow starts are manual only. No scheduler is activated by this release.
-- Production migration, deployment, plugin reload and service restart require
-  separate owner approval.
+- Workflow starts are manual only.
