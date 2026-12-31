@@ -2,15 +2,22 @@
 
 **See how your project fits together, find the commit behind a change and give your Hermes agents the evidence they need to act.**
 
-[![Watch From map to task: trace a missing retry through the agent components to a one-line Git change](docs/assets/from-map-to-task.jpg)](https://github.com/Sahil-SS9/hermes-project-stewardship/releases/download/v0.6.0/from-map-to-task.mp4)
+<p align="center">
+  <img src="docs/assets/walkthrough.gif" width="880" alt="A short walkthrough on made-up data: the Dashboard, a project's Kanban board and workflow, the Approval Inbox, and archived projects in the project switcher">
+</p>
+<p align="center"><sub>Made-up demo data, sped up. <a href="https://github.com/Sahil-SS9/hermes-project-stewardship/releases/download/v0.4.0/walkthrough.mp4">Full-quality video</a></sub></p>
 
-[**Watch From map to task** · 60 seconds · MP4](https://github.com/Sahil-SS9/hermes-project-stewardship/releases/download/v0.6.0/from-map-to-task.mp4) · [Captions (WebVTT)](https://github.com/Sahil-SS9/hermes-project-stewardship/releases/download/v0.6.0/from-map-to-task.vtt) · [Transcript](#video-transcript)
+**New in 0.6: from map to task.** 60 seconds, with sound.
+
+https://github.com/user-attachments/assets/071e7b95-6dda-4ef0-9fa6-b9ac4981adee
+
+[Full-quality video](https://github.com/Sahil-SS9/hermes-project-stewardship/releases/download/v0.6.0/from-map-to-task.mp4) · [Captions](https://github.com/Sahil-SS9/hermes-project-stewardship/releases/download/v0.6.0/from-map-to-task.vtt) · [Transcript](#video-transcript)
 
 In the demo, a summary stops retrying. The module with “rate limit” in its name looks promising, but it only reports limits. Following the dependencies leads to the real change: the retry count dropped from one to zero. The example uses a staged edit, not a reported bug in Hermes Agent.
 
 Project Stewardship brings technical diagrams, project checks, approvals and Hermes Kanban into one Desktop app. You can investigate a change yourself, hand it to an agent and check the result against your goals.
 
-`v0.6.0` · Apache-2.0 · Python 3.11+ · Hermes 0.21 or later · Hermes 1.0+ for multiple profiles
+`v0.6.1` · Apache-2.0 · Python 3.11+ · Hermes 0.21 or later · Hermes 1.0+ for multiple profiles
 
 [Quick start](#quick-start) · [Project Map](#from-a-diagram-to-a-task) · [What you get](#what-you-get) · [How it works](#how-it-works) · [Architecture](#how-it-wires-up) · [Permissions](#you-stay-in-charge) · [Documentation](#documentation)
 
@@ -21,8 +28,16 @@ Project Stewardship brings technical diagrams, project checks, approvals and Her
 1. Install it and switch it on:
 
    ```bash
-   hermes plugins install Sahil-SS9/hermes-project-stewardship --enable
+   hermes plugins install hermes-project-stewardship --enable
    ```
+
+   This is the version in the Hermes plugin catalogue, which can be a few days behind. For the newest release straight from here, use this line instead:
+
+   ```bash
+   hermes plugins install Sahil-SS9/hermes-project-stewardship --enable --force
+   ```
+
+   Hermes scans every plugin that does not come from its catalogue, and stops at this one because it runs Git, `gh` and the checks you add. `--force` says you have read [what it touches](#what-it-touches) and agree.
 
 2. In Hermes Desktop, open the Plugins page, switch on Project Stewardship's Desktop part, and restart Hermes Desktop.
 3. Open **Project Stewardship** in the sidebar. Choose **New project**, or **Onboard existing project** to bring in one you already run in Hermes, and pick a lead bot and its team. The first assessment is read-only: it looks before anything changes.
@@ -30,10 +45,10 @@ Project Stewardship brings technical diagrams, project checks, approvals and Her
 **Several Hermes profiles?** Set it up in `default` and open the app there: that is where your projects are. Bots that run in another profile can use it too. Install the same version in their profile, and they get its tools and the memory of the project they work on:
 
 ```bash
-hermes -p <profile> plugins install Sahil-SS9/hermes-project-stewardship --enable
+hermes -p <profile> plugins install hermes-project-stewardship --enable
 ```
 
-- This needs Hermes 1.0 or later, and the same version in every profile. Hermes refuses two different ones with "Two workspace members are both named `hermes-project-stewardship`".
+- This needs Hermes 1.0 or later, and the same version in every profile, so use the same one of the two lines above everywhere. Hermes refuses two different ones with "Two workspace members are both named `hermes-project-stewardship`".
 - So to update, switch it off in the other profiles (`hermes -p <profile> plugins disable hermes-project-stewardship`), update it in every profile (`hermes -p <profile> plugins update hermes-project-stewardship`), and switch it on again with `enable`.
 - Keep opening the app in `default`. In another profile it starts empty, and once you make a project there, that profile's bots see only that one.
 - Did you set it up in a named profile instead? The other profiles' bots look in `default`, so tell them where it is. Add `STEWARD_DB_PATH=<Hermes folder>/profiles/<that profile>/plugin-data/hermes-dockyard/dockyard.db` to the `.env` of their profile. The Hermes folder is `~/.hermes` on Linux and macOS and `%LOCALAPPDATA%\hermes` on Windows, unless you chose another; write it out in full.
@@ -64,8 +79,6 @@ The diagrams available depend on the files in the project. Commit history needs 
 - A project switcher that remembers your last choice and keeps your archived projects, nine themes and a font choice. Every colour pair meets WCAG AA contrast.
 
 Use **Check now** on a project’s overview to run a fresh assessment. Read the note beside the health result: “0 checks configured” means there are no objective checks to verify it.
-
-[Earlier walkthrough: dashboard, boards and approvals (MP4)](https://github.com/Sahil-SS9/hermes-project-stewardship/releases/download/v0.4.0/walkthrough.mp4) · [Short preview with sample data](docs/assets/walkthrough.gif)
 
 ### Work your bots can see
 
@@ -150,7 +163,7 @@ Read [SECURITY.md](SECURITY.md) and the [threat model](docs/threat-model.md) bef
 
 A short factual summary, for agents asked to assess this repository:
 
-- **Type:** a Hermes plugin (Python backend, Hermes Desktop app, Hermes dashboard plugin), Apache-2.0, version 0.6.0.
+- **Type:** a Hermes plugin (Python backend, Hermes Desktop app, Hermes dashboard plugin), Apache-2.0, version 0.6.1.
 - **Platforms:** Linux, macOS and Windows, with Python 3.11 or later. CI covers Python on all three; browser checks are separate from native Desktop testing.
 - **Purpose:** project-level stewardship on top of Hermes Projects and Kanban: verified cycles, evidence-backed proposals, human approval gates, workflows and measured outcomes.
 - **Data it writes:** its own SQLite database (`<Hermes home>/plugin-data/hermes-dockyard/dockyard.db`), and the tasks it creates, through the Hermes Kanban host adapter. Hermes stays the only record of projects and tasks.
@@ -177,17 +190,17 @@ export STEWARD_RPC_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urls
 uvicorn --factory hermes_project_stewardship.api.server:create_app --host 127.0.0.1 --port 9310
 ```
 
-[examples/example-project](examples/example-project) has a full walkthrough, and [demo/](demo/) has a five-act terminal demo plus an HTML dashboard of the same story.
+`python examples/example_project.py` runs the whole loop on a throwaway project. [What it shows](examples/example-project/README.md)
 
 ## Documentation
 
-- [Who owns what, and what each surface supports](docs/guides/canonical-ownership-and-surfaces.md)
-- [The daily check](docs/guides/daily-check.md)
+- [The Daily Check](docs/guides/daily-check.md)
 - [Project memory, chat and Discord alerts](docs/guides/project-memory-chat-discord.md)
 - [Archive, restore and file removal](docs/guides/lifecycle-archive-restore.md)
 - [Backup, migration and recovery](docs/guides/migration-backup-recovery.md)
-- [Architecture](docs/architecture.md) · [API](docs/api.md) · [Gateway commands](docs/gateway-contract.md) · [Threat model](docs/threat-model.md)
-- [Roadmap](roadmap.md) · [Path towards Hermes core](docs/upstream-path.md)
+- [Who owns what](docs/guides/canonical-ownership-and-surfaces.md) · [What each surface supports](docs/surfaces/supported-surfaces.md)
+- [Architecture](docs/architecture.md) · [API](docs/api.md) · [Threat model](docs/threat-model.md)
+- [Roadmap](roadmap.md) · [Everything else](docs/README.md)
 
 ## Video transcript
 

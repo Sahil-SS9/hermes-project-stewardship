@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from ..domain.health import health_words
 
-__version__ = "0.6.0"
+__version__ = "0.6.1"
 
 # --------------------------------------------------------------------- #
 # Tokens                                                                #

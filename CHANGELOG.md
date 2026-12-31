@@ -6,6 +6,40 @@ versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-31
+
+0.6.0, tidied up. The database does not change. If you come from 0.5.x, read the
+notes of 0.6.0 below as well.
+
+### Fixed
+- **PDFs show again** in a project's Content tab. Chromium shows no PDF in a
+  sandboxed frame, so the preview had been blank since 0.5.2. It now opens in the
+  browser's own PDF viewer, which keeps the file apart from Hermes's page.
+- On the Project Map, a project whose short name is another project's Hermes id
+  no longer offers that project's chats.
+- The Project Map reads a line again after any change of its file, also when the
+  new file has the same size and date.
+
+### Changed
+- `stewardctl workflows tick` and `stewardctl transfer retry` with
+  `--hermes-home`, and `dockyard-migrate-legacy`, start a second process for the
+  home they name. Nothing in the plugin writes the environment of its own process
+  any more. Which database they work on is decided as before.
+- Which bots can be given work is now Hermes's own public answer, not a private
+  function of Hermes.
+- `STEWARD_RPC_TOKEN`, for running the HTTP API on its own, is read from the
+  active Hermes profile first. `plugin.yaml` declares it as optional, so
+  installing does not ask for it.
+- The planning canvas is told the app's theme instead of watching the page for
+  it, and a download no longer adds a link to Hermes's page.
+- The README plays both videos, and says how to install from the Hermes catalogue
+  and when `--force` is needed.
+
+### Removed
+- Old plans, reviews, release papers, design mock-ups, a terminal demo that no
+  longer ran and an unused panel. A checkout is about 4 MB smaller; the history
+  keeps them.
+
 ## [0.6.0] - 2026-12-31
 
 ### Security

@@ -421,7 +421,7 @@ wheels = [
 
 [[package]]
 name = "hermes-project-stewardship"
-version = "0.6.0"
+version = "0.6.1"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
