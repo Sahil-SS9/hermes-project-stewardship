@@ -22,6 +22,7 @@ class Host:
         self.break_start = False
         self.break_take_back = False
         self.lose_reply_on_start = False
+        self.start_status = "ready"
         self.someone_else_on_failed_start = None
 
     def assignable_profiles(self):
@@ -59,7 +60,7 @@ class Host:
                 self.items[item_id]["assignee"] = self.someone_else_on_failed_start
             raise RuntimeError("the board is busy")
         self.started.append((item_id, status))
-        self.items[item_id]["status"] = "ready"
+        self.items[item_id]["status"] = self.start_status
         if self.lose_reply_on_start:
             raise RuntimeError("the reply was lost")
         return dict(self.items[item_id])
@@ -166,14 +167,17 @@ def test_a_retry_refuses_while_the_project_cannot_run_work(store, clock, enabled
     assert host.started == [("t1", "in_progress")]
 
 
-def test_a_lost_reply_on_the_start_is_a_start_not_a_failure(store, clock, enabled):
+@pytest.mark.parametrize("start_status", ["ready", "todo"])
+def test_a_lost_reply_on_the_start_is_a_start_not_a_failure(store, clock, enabled, start_status):
     """The host moved the card and only the reply was lost: taking the bot back would undo a real start."""
     host = Host({"t1": item()})
     host.lose_reply_on_start = True
+    host.start_status = start_status
     outcome = run(store, clock, host, [item()])
     assert outcome["state"] == "completed"
     assert host.started == [("t1", "in_progress")]
     assert host.taken_back == [], "a started item was not handed back"
+    assert host.items["t1"]["status"] == start_status
     assert host.items["t1"]["assignee"] == "new"
 
 
@@ -226,18 +230,19 @@ def test_a_change_made_after_the_snapshot_is_not_taken_back():
     assert host.items["t1"]["revision"] == 3
 
 
-def test_a_start_made_after_the_snapshot_stops_the_take_back():
+@pytest.mark.parametrize("start_status", ["ready", "todo"])
+def test_a_start_made_after_the_snapshot_stops_the_take_back(start_status):
     class StartsMeanwhile(Host):
         def get_task(self, *args, **kwargs):
             snapshot = super().get_task(*args, **kwargs)
-            self.items["t1"].update(status="ready", revision=3)
+            self.items["t1"].update(status=start_status, revision=3)
             return snapshot
 
     host = StartsMeanwhile({"t1": item(assignee="new", revision=2)})
     saga = TransferSaga(None, host, clock=lambda: 0)
     detail = saga._after_failed_start("demo", "task", "t1", "new", "gone")
     assert "left as it is" in detail and "claimed_or_running" in detail
-    assert host.items["t1"]["status"] == "ready" and host.items["t1"]["assignee"] == "new"
+    assert host.items["t1"]["status"] == start_status and host.items["t1"]["assignee"] == "new"
 
 
 def test_a_take_back_that_conflicts_keeps_the_other_holder_and_a_retry_leaves_it(store, clock, enabled):

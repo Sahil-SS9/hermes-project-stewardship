@@ -12,13 +12,10 @@ import json
 from typing import Any, Dict, List, Optional
 
 from ..domain.constants import OperationState, ProjectPhase, TransferEligibility
-from .canonical_work_service import CanonicalWorkService
+from .canonical_work_service import UNSTARTED, CanonicalWorkService
 from .canonical_work_store import CanonicalWorkMetadataStore
 from .service import ServiceError, StewardshipService
 from .store import Store, iso
-
-# Host words for a card nobody has started ("todo" is a card waiting its turn behind an open one).
-_UNSTARTED_HOST = frozenset({"backlog", "triage", "todo"})
 
 
 def preview_fingerprint(
@@ -154,7 +151,9 @@ class TransferSaga:
         except Exception as read_error:  # noqa: BLE001
             return f"could not read it back: {str(read_error)[:200]} (assignee may still be {to_profile})"
         holder = str(now.get("assignee") or "")
-        if holder == to_profile and str(now.get("status") or "") not in _UNSTARTED_HOST:
+        # As in _starts_when_given, "todo" is already queued behind a dependency.
+        # A lost reply must not undo that handover, even if it is not ready yet.
+        if holder == to_profile and str(now.get("status") or "") not in UNSTARTED:
             return "started"
         if holder != to_profile:
             return f"it is held by {holder or 'nobody'} now, so it was left as it is"
@@ -164,7 +163,7 @@ class TransferSaga:
         guard = {
             "expect_assignee": to_profile,
             "allow_unassigned": False,
-            "eligible_statuses": sorted(_UNSTARTED_HOST),
+            "eligible_statuses": sorted(UNSTARTED),
             "claim_lock_absent": True,
             "expected_revision": int(now.get("revision") or 0),
         }

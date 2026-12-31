@@ -231,6 +231,29 @@ def test_a_genuine_block_does_not_pass_a_waiting_card_guard(real_host):
     assert world.adapter.get_work(pid, "task", ref)["assignee"] == BOT
 
 
+def test_lost_bulk_start_reply_keeps_the_bot_queued_behind_a_dependency(real_host, monkeypatch):
+    world, pid = real_host
+    first, then = (new_item(world, pid, title)["ref"] for title in ("First", "Then"))
+    world.adapter.link_work(pid, first, then)
+    world.work.assign_item(pid, then, "a-person", actor=HUMAN)
+    move = world.adapter.transition_work
+
+    def move_but_lose_reply(*args, **kwargs):
+        move(*args, **kwargs)
+        raise RuntimeError("the reply was lost")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(world.adapter, "transition_work", move_but_lose_reply)
+        outcome = _bulk_transfer(world, pid, then, "a-person", BOT)
+    card = world.adapter.get_work(pid, "task", then)
+    assert (card["assignee"], card["status"]) == (BOT, "todo"), outcome
+    assert outcome["state"] == "completed" and outcome["completed_items"] == 1
+    assert a_bot_gets(world, pid) == []
+    world.work.transition(pid, first, "done", actor=HUMAN)
+    assert a_bot_gets(world, pid) == [then]
+    assert world.adapter.get_work(pid, "task", then)["assignee"] == BOT
+
+
 def test_a_bulk_transfer_to_a_bot_is_refused_while_the_project_is_paused(real_host):
     world, pid = real_host
     ref = new_item(world, pid, "Kept while paused")["ref"]
