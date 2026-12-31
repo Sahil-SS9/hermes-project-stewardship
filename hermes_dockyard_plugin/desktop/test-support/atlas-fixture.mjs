@@ -214,6 +214,8 @@ git("commit", "--allow-empty", "-qm", "noop")
 for rel, text in spec["changed"].items():
     (proj / rel).write_text(text)
 git("commit", "-am", "Fix the shelf\\n\\nProject-Chat: chat-test-1")
+for gone in spec["removed"]:
+    git("rm", "-q", gone); git("commit", "-qm", "Remove " + gone)
 def out(*args):
     return subprocess.run(["git", *args], cwd=proj, check=True, capture_output=True, text=True).stdout.strip()
 head = out("rev-parse", "HEAD"); older = out("rev-parse", "HEAD~1")
@@ -231,13 +233,13 @@ m = ProjectMap(lambda: [str(proj)], board=Board(), chats=lambda pid: {"chat-test
 print(json.dumps({"pid": pid, "atlas": atlas(m, pid), "code": atlas_code(m, pid), "head": head, "older": older, "folder": str(proj)}))
 `;
 
-export function buildFixture(extraFiles = {}, changed = FIXTURE_CHANGED) {
+export function buildFixture(extraFiles = {}, changed = FIXTURE_CHANGED, removed = []) {
   const files = { ...FIXTURE_FILES, ...extraFiles };
   const python = process.env.HPS_PYTHON || path.join(REPO, '.venv', 'bin', 'python');
   const out = execFileSync(python, ['-c', PY], {
     cwd: REPO,
     env: { ...process.env, PYTHONPATH: `${REPO}:${REPO}/src`, PYTHONDONTWRITEBYTECODE: '1',
-      ATLAS_FIXTURE_JSON: JSON.stringify({ files, changed }) },
+      ATLAS_FIXTURE_JSON: JSON.stringify({ files, changed, removed }) },
     maxBuffer: 64 * 1024 * 1024,
   });
   return JSON.parse(out.toString());

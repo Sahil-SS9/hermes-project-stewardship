@@ -3894,11 +3894,10 @@ def create_app(
     # A change names a chat only when that chat is one of this project's own recorded chat links.
     _claimed_chats = ChatLinkService(store, membership_service).claimed
 
-    def _map_chats(folder_id: str):
-        for folder, project_id in _map_board.project_ids().items():
-            if _project_id(folder) == folder_id:
-                return _claimed_chats(project_id)
-        return {}
+    def _map_chats(folder_id: str) -> Dict[str, Dict[str, Any]]:
+        """The map names a project by its folder; the links are kept under the project's name in this app."""
+        return {chat: link for folder, keys in _map_board.project_keys() if _project_id(folder) == folder_id
+                for key in keys for chat, link in _claimed_chats(key).items()}
 
     project_map = ProjectMap(_map_board.folders, board=_map_board, chats=_map_chats,
                              naming=_map_naming_responder(), preferences=StoredNames(store),

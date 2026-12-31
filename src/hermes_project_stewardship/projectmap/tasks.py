@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from ..kanban.vanilla_host import HostError, ProjectKanbanHost
 from .errors import MapError, NotThere
@@ -55,17 +55,14 @@ class MapBoard:
         except MapError:
             return []
 
-    def project_ids(self) -> Dict[str, str]:
-        """The Hermes project id for each known folder; empty when Hermes does not answer."""
+    def project_keys(self) -> List[Tuple[str, Tuple[str, str]]]:
+        """Each project's folder, with the two names it can be set up under in the app: Hermes's id for it and its
+        short name (persistence/project_registry.py). None when Hermes does not answer."""
         try:
             projects = self._ask(lambda host: host.list_existing_projects()["projects"])
         except MapError:
-            return {}
-        return {
-            str(project["repo_path"]): str(project["id"])
-            for project in projects
-            if project.get("repo_path") and project.get("id")
-        }
+            return []
+        return [(str(project["repo_path"]), (str(project["id"]), str(project["slug"]))) for project in projects]
 
     def make(self, *, title: str, body: str, key: str, by: str) -> str:
         """A task that waits; the same ``key`` gives the same task until it is dropped."""

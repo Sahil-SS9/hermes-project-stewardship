@@ -30488,7 +30488,7 @@ function mountAtlas(HOST) {
           el4("header", {}, el4("h4", {}, mono(file.path)), file.how ? el4("span", { class: "tag" }, { new: "new file", deleted: "deleted" }[file.how]) : file.was ? el4("span", { class: "tag" }, `moved from ${file.was}`) : null, plusMinus(file.add, file.del), T().files[file.path] ? link("Open file", () => openFile(file.path, null, "code")) : null),
           open ? diffView(file) : el4("p", { class: "note" }, file.twin ? ["The same change as in ", mono(shortest(file.twin, files.map((f) => f.path))), ". "] : null, link(`Show before and after, ${plural7(size, "line")}`, () => reveal(file.path)))
         );
-      })] : waiting()
+      })] : codeOf() ? el4("p", { class: "note" }, "None of the files in this change can be shown here.") : waiting()
     ];
   }
   function tablePage() {

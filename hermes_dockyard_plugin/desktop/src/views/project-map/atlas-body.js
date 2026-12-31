@@ -258,7 +258,7 @@ function changePage() {
       const size = file.skip ? 0 : file.add + file.del, open = state.shown.includes(file.path) || file.path === first || (!file.twin && size <= room); if (open) room -= size
       return el('section', { class: 'delta filed', 'data-file': file.path }, el('header', {}, el('h4', {}, mono(file.path)), file.how ? el('span', { class: 'tag' }, { new: 'new file', deleted: 'deleted' }[file.how]) : file.was ? el('span', { class: 'tag' }, `moved from ${file.was}`) : null, plusMinus(file.add, file.del), T().files[file.path] ? link('Open file', () => openFile(file.path, null, 'code')) : null),
         open ? diffView(file) : el('p', { class: 'note' }, file.twin ? ['The same change as in ', mono(shortest(file.twin, files.map((f) => f.path))), '. '] : null, link(`Show before and after, ${plural(size, 'line')}`, () => reveal(file.path))))
-    })] : waiting()]
+    })] : codeOf() ? el('p', { class: 'note' }, 'None of the files in this change can be shown here.') : waiting()]
 }
 
 function tablePage() {

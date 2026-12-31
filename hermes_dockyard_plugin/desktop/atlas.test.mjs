@@ -1134,3 +1134,113 @@ jobs:
     rmBuilt(built);
   }
 });
+
+// Leaves the map by another tab, as a person does, and comes back to the list of projects.
+async function leaveMap(page) {
+  await page.locator('[data-tab="project"]').click();
+  await page.locator('.hps-atlas').waitFor({ state: 'detached', timeout: 10000 });
+}
+async function returnToMap(page) {
+  await page.locator('[data-tab="project-map"]').click();
+  await page.locator('[data-project-map="projects"]').getByRole('button', { name: /shop/ }).click({ timeout: 20000 });
+}
+
+test('atlas history: a place remembered from another project does not open in this one', { timeout: 180000 }, async () => {
+  const fixture = buildFixture();
+  const built = buildDesktopBundle();
+  const host = await startAtlasHost(built.code, fixture);
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true, args: ['--disable-gpu'] });
+    const { page, errors, atlas } = await openMap(browser, host, fixture);
+    await leaveMap(page);
+    // What another project's map leaves behind when one of its commits was open.
+    await page.evaluate(() => window.history.replaceState({ ...window.history.state, stepNo: 1, mapId: 'another-project',
+      place: { ...window.history.state.place, tech: true, change: '0123456789ab' } }, '', '#technical/another-project/change/0123456789ab'));
+    await returnToMap(page);
+    const drawn = atlas.locator('#map > *').first();
+    await drawn.waitFor({ timeout: 10000 }).catch(() => {}); // a map that broke says why in the page's errors
+    assert.deepEqual(errors, [], errors.join('\n'));
+    assert.ok(await drawn.isVisible(), 'this project\u2019s own map is drawn');
+    assert.deepEqual(await page.evaluate(() => { const { mapId, place } = window.history.state; return { mapId, change: place.change }; }),
+      { mapId: fixture.pid, change: null }, 'the other project\u2019s commit is let go');
+    await page.close();
+  } finally {
+    await browser?.close();
+    await host.close();
+    rmBuilt(built);
+  }
+});
+
+test('atlas exit: leaving the map takes its window listeners and its size observer along', { timeout: 180000 }, async () => {
+  const fixture = buildFixture();
+  const built = buildDesktopBundle();
+  const host = await startAtlasHost(built.code, fixture);
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true, args: ['--disable-gpu'] });
+    const { page, errors, atlas } = await openMap(browser, host, fixture, (fresh) => fresh.addInitScript(() => {
+      const held = [], capture = (options) => Boolean(typeof options === 'object' ? options?.capture : options);
+      const at = (type, fn, options) => held.findIndex((one) => one.type === type && one.fn === fn && one.capture === capture(options));
+      const add = window.addEventListener.bind(window), remove = window.removeEventListener.bind(window), Observer = window.ResizeObserver;
+      window.addEventListener = (type, fn, options) => { if (at(type, fn, options) < 0) held.push({ type, fn, capture: capture(options) }); add(type, fn, options); };
+      window.removeEventListener = (type, fn, options) => { const n = at(type, fn, options); if (n >= 0) held.splice(n, 1); remove(type, fn, options); };
+      const observing = new Set();
+      window.ResizeObserver = class extends Observer {
+        observe(...args) { observing.add(this); super.observe(...args); }
+        disconnect() { observing.delete(this); super.disconnect(); }
+      };
+      window.__held = () => [...held.map((one) => one.type).sort(), `${observing.size} observers`];
+    }));
+    await leaveMap(page);
+    const before = await page.evaluate(() => window.__held());
+    assert.ok(!before.includes('popstate'), `nothing of the map answers Back any more: ${before}`);
+    for (let visit = 0; visit < 2; visit += 1) {
+      await returnToMap(page);
+      await atlas.locator('.lens-node').first().waitFor({ timeout: 20000 });
+      assert.ok((await page.evaluate(() => window.__held())).includes('popstate'), 'an open map does');
+      await leaveMap(page);
+    }
+    assert.deepEqual(await page.evaluate(() => window.__held()), before, 'a visit leaves nothing behind');
+    await page.evaluate(() => window.dispatchEvent(new PopStateEvent('popstate', { state: null })));
+    assert.deepEqual(errors, [], errors.join('\n'));
+    await page.close();
+  } finally {
+    await browser?.close();
+    await host.close();
+    rmBuilt(built);
+  }
+});
+
+test('atlas change: a deleted file shows the lines that went, and a change with no text in it says so', { timeout: 180000 }, async () => {
+  const fixture = buildFixture({ 'src/core/old_shelf.py': 'def old_shelf():\n    return 1\n', 'docs/logo.png': 'no text\n' },
+    undefined, ['src/core/old_shelf.py', 'docs/logo.png']);
+  const built = buildDesktopBundle();
+  const host = await startAtlasHost(built.code, fixture);
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true, args: ['--disable-gpu'] });
+    const { page, errors, atlas } = await openMap(browser, host, fixture);
+    const open = async (what) => {
+      const { id } = fixture.atlas.projects[0].changes.find((one) => one.what === what);
+      await page.evaluate((hash) => { window.history.pushState(null, '', hash); window.dispatchEvent(new PopStateEvent('popstate', { state: null })); },
+        `#technical/${fixture.pid}/change/${id}`);
+      await atlas.locator('#page', { hasText: what }).waitFor({ timeout: 10000 });
+      await atlas.locator('#page .wait').waitFor({ state: 'detached', timeout: 10000 });
+      return atlas.locator('#page');
+    };
+    const page1 = await open('Remove src/core/old_shelf.py');
+    assert.equal(await page1.locator('.delta').count(), 1);
+    assert.match(await page1.locator('.delta header').innerText(), /old_shelf\.py[\s\S]*deleted/);
+    assert.match(await page1.locator('.delta').innerText(), /def old_shelf\(\):/);
+    assert.equal(await page1.getByRole('button', { name: 'Open file' }).count(), 0, 'there is no file left to open');
+    const page2 = await open('Remove docs/logo.png');
+    assert.match(await page2.innerText(), /None of the files in this change can be shown here/);
+    assert.deepEqual(errors, [], errors.join('\n'));
+    await page.close();
+  } finally {
+    await browser?.close();
+    await host.close();
+    rmBuilt(built);
+  }
+});

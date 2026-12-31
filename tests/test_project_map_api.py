@@ -387,19 +387,40 @@ def test_the_app_ships_the_map_routes(tmp_path):
         store.close()
 
 
-def test_the_app_resolves_map_chats_by_the_stewardship_project_id(tmp_path, monkeypatch):
+@pytest.mark.parametrize("known_as", ["id", "slug"])
+def test_a_change_made_in_a_chat_with_the_project_offers_that_chat(real_host, tmp_path, known_as):
+    """On a real Hermes, through the app: the map knows a project by its folder, the chat links by the name it was set up
+    under here, which is Hermes's id for it or its short name."""
+    world, _ = real_host
+    place = make_project(tmp_path / "work", "shop")
+    native = world.adapter.host.provision_project(
+        idempotency_key="shop", name="Shop", slug="shop", board_slug="shop", description="A shop of parts",
+        lead_profile="default", repo_path=str(place))["project"]
+    name = world.project(str(native[known_as]))
+    with world.store.tx() as cx:
+        cx.execute("INSERT INTO project_chat_links(project_id, profile, created_by, created_at, expires_at, session_id, claimed_at)"
+                   " VALUES (?, 'default', 'sahil', '2026-12-31', '2026-12-31', 'chat-1', '2026-12-31')", (name,))
+    for args in (["init", "-q"], ["config", "user.email", "map@test"], ["config", "user.name", "Map"], ["add", "-A"],
+                 ["commit", "-qm", "Add the shop\n\nProject-Chat: chat-1"]):
+        subprocess.run(["git", *args], cwd=place, check=True, capture_output=True)
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=place, check=True, capture_output=True, text=True).stdout.strip()
+    client = TestClient(create_app(world.store, kanban_adapter=world.adapter))
+    change = client.get(f"{V}/project-map/projects/{_project_id(str(place))}/change", params={"sha": sha})
+    assert change.status_code == 200, change.text
+    assert change.json()["source"]["kind"] == "chat" and change.json()["source"]["id"] == "chat-1", change.text
+
+
+@pytest.mark.parametrize("known_as", ["p-1", "shop"])
+def test_the_app_finds_a_folders_chats_by_id_or_short_name(tmp_path, monkeypatch, known_as):
     from hermes_project_stewardship.persistence.chat_links import ChatLinkService
 
-    seen = []
-    monkeypatch.setattr(MapBoard, "project_ids", lambda self: {"/work/shop": "hermes-p1"})
-    monkeypatch.setattr(ChatLinkService, "claimed",
-                        lambda self, project_id: seen.append(project_id) or {"chat": {"project_id": project_id}})
+    monkeypatch.setattr(MapBoard, "project_keys", lambda self: [("/work/other", ("p-2", "other")), ("/work/shop", ("p-1", "shop"))])
+    monkeypatch.setattr(ChatLinkService, "claimed", lambda self, name: {f"chat of {name}": {}} if name in (known_as, "p-2") else {})
     store = Store(tmp_path / "map-chat.db")
-    app = create_app(store, kanban_adapter=ReferenceKanbanAdapter(store))
     try:
-        chats = app.state.project_map._chats_for(_project_id("/work/shop"))
-        assert chats == {"chat": {"project_id": "hermes-p1"}}
-        assert seen == ["hermes-p1"]
+        chats = create_app(store, kanban_adapter=ReferenceKanbanAdapter(store)).state.project_map._chats_for
+        assert chats(_project_id("/work/shop")) == {f"chat of {known_as}": {}}, "its own chats, and no other project's"
+        assert chats(_project_id("/work/unknown")) == {}
     finally:
         store.close()
 
@@ -754,11 +775,14 @@ def test_the_atlas_redacts_secrets_and_keeps_the_reading_limits(tmp_path):
     (place / "src" / "core").mkdir(parents=True)
     (place / "src" / "core" / "config.py").write_text(
         f'API_KEY = "{secret}"\nTIMEOUT = 30\nname = "shop"\n')
+    (place / "src" / "core" / "settings.json").write_text(
+        json.dumps({"token": secret, "ClientSecret": secret, "timeout": 30}, indent=1))
     (place / "src" / "core" / "big.py").write_text("# large\n" * 90000)  # ~540 KB, above the read bound
     (place / "src" / "core" / "link.py").symlink_to(outside)
     (place / "README.md").write_text("# Shop\nA shop.\n")
     for args in (["init", "-q"], ["config", "user.email", "map@test"], ["config", "user.name", "Map"],
-                 ["add", "src/core/config.py", "src/core/big.py", "README.md"], ["commit", "-qm", "Add the shop"]):
+                 ["add", "src/core/config.py", "src/core/settings.json", "src/core/big.py", "README.md"],
+                 ["commit", "-qm", "Add the shop"]):
         subprocess.run(["git", *args], cwd=place, check=True, capture_output=True)
 
     project_map = ProjectMap(lambda: [str(place)], board=FakeBoard())
@@ -773,6 +797,8 @@ def test_the_atlas_redacts_secrets_and_keeps_the_reading_limits(tmp_path):
     config = code["files"]["src/core/config.py"]
     assert "[redacted]" in config and secret not in config, config
     assert "TIMEOUT = 30" in config, "ordinary lines are kept as they are"
+    settings = code["files"]["src/core/settings.json"]
+    assert settings.count("[redacted]") == 2 and '"timeout": 30' in settings, settings
     assert "src/core/big.py" not in code["files"], "a file above the read bound is refused, not truncated silently"
     assert "src/core/link.py" not in code["files"], "a link is never followed"
     assert "SYNT-9f3a7c" not in json.dumps(code)
@@ -781,9 +807,5 @@ def test_the_atlas_redacts_secrets_and_keeps_the_reading_limits(tmp_path):
     assert all(secret not in p[2] for p in proofs)
 
 
-def test_map_board_project_ids_maps_folders_to_hermes_ids(tmp_path):
-    board = MapBoard(lambda: tmp_path)
-    board._ask = lambda question: question(SimpleNamespace(list_existing_projects=lambda: {
-        "projects": [{"id": "p1", "repo_path": "/work/shop"}, {"id": "p2", "repo_path": "/work/other"}]
-    }))
-    assert board.project_ids() == {"/work/shop": "p1", "/work/other": "p2"}
+def test_no_project_is_named_when_hermes_does_not_answer(tmp_path):
+    assert MapBoard(lambda: tmp_path / "no-hermes-here").project_keys() == []
