@@ -22,7 +22,7 @@ from . import atlas_tech as tech_mod
 _CLASS_START = re.compile(r"^class\s+(\w+)\s*(?:\((.*))?$")
 _CLASS_PLAIN = re.compile(r"^class\s+(\w+)\s*:\s*$")
 _FROM_IMPORT = re.compile(r"^\s*from\s+([.\w]+)\s+import\s+(.*)$")
-_IMPORT_ONLY = re.compile(r"^\s*import\s+([\w.,\s]+?)(?:\s+as\s+(\w+))?\s*$")
+_HEADER_LINES = 60  # a class whose brackets are not closed by then is not going to close them
 
 
 def _doc_words(text: str) -> str:
@@ -121,7 +121,7 @@ def _classes_in(path: str, lines: List[str]) -> List[Dict[str, Any]]:
         rest = found[2] or ""
         depth = 1 + rest.count("(") - rest.count(")")
         end = index
-        while depth > 0 and end + 1 < len(lines):
+        while depth > 0 and end + 1 < min(len(lines), index + _HEADER_LINES):
             end += 1
             depth += lines[end].count("(") - lines[end].count(")")
             rest += " " + lines[end]

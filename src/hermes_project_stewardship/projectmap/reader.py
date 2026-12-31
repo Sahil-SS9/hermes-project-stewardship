@@ -28,6 +28,7 @@ import os
 import re
 import stat
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -78,10 +79,12 @@ SECRET_PREFIXES = (".env", "credentials", "secrets", "id_rsa", "id_ed25519", "id
 SECRET_EXTS = frozenset({".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".kdbx", ".pub", ".gpg", ".age"})
 
 # A line that looks like a secret is shown redacted, never as it is.
-# A quoted key counts when its name ends in one of the words, however it is written: "token", "ClientSecret".
-_SECRET_WORD = r"(?:(?:api|access|private)[_-]?key|secret|passwd|password|token|credential|authorization|bearer)"
+# A quoted key counts when its name ends in one of the words, however it is written: "token", "ClientSecret". So does a
+# bare name, authToken, when it is given a quoted value without a space.
+_SECRET_WORD = r"(?:(?:api|access|private|secret)[_-]?key|secret|passwd|password|token|credential|authorization|bearer)"
 _SECRET_LINE = re.compile(
-    rf"(?i)(?:(?<![A-Za-z0-9]){_SECRET_WORD}|[\"'][\w.-]*{_SECRET_WORD}\\?[\"'])\s*[:=]\s*\S+")
+    rf"(?i)(?:(?<![A-Za-z0-9]){_SECRET_WORD}[_-]?\d*|[\"'][\w.-]*{_SECRET_WORD}\\?[\"'])\s*[:=]\s*\S+"
+    rf"|{_SECRET_WORD}\d*\s*[:=]\s*[\"'][^\"'\s]{{6,}}[\"']")
 _PRIVATE_KEY = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
 
 # ---- languages ----------------------------------------------------------------- #
@@ -129,7 +132,9 @@ DETAIL_LANGUAGES = frozenset({"Python", "JavaScript", "TypeScript", "Rust", "SQL
 
 _PY_FROM = re.compile(r"^\s*from\s+([.\w]+)\s+import\s+(.+?)\s*(?:#.*)?$")
 _PY_IMPORT = re.compile(r"^\s*import\s+([\w.]+)")
-_JS_IMPORT_FROM = re.compile(r"""(?:import|export)\b[^'"]*?from\s*['"]([^'"]+)['"]""")
+# What stands between the word and ``from`` ends at the next import or export, so a long line of them is read once.
+_JS_IMPORT_FROM = re.compile(
+    r"""(?:import|export)\b(?:(?!(?:import|export)\b)[^'"])*?from\s*['"]([^'"]+)['"]""")
 _JS_IMPORT_BARE = re.compile(r"""^\s*import\s*['"]([^'"]+)['"]""")
 _JS_REQUIRE = re.compile(r"""\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)""")
 _RUST_USE = re.compile(r"^\s*(?:pub\s+)?use\s+(crate|super|self)::?([\w:{}]*)")
@@ -142,17 +147,11 @@ _PY_ROUTE = re.compile(
 _PY_METHODS = re.compile(r"""methods\s*=\s*\[([^\]]*)\]""")
 _JS_ROUTE = re.compile(r"""\.\s*(get|post|put|patch|delete|all)\s*\(\s*['"]([^'"]+)['"]""")
 
-# CREATE TABLE, in SQL and in the strings of code.
-_CREATE_TABLE = re.compile(
-    r"""CREATE\s+(?:TEMPORARY\s+|TEMP\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["']?(\w+)["']?\s*\((.*?)\)\s*""",
-    re.IGNORECASE | re.DOTALL)
-_COLUMN = re.compile(r"""^\s*["']?(\w+)["']?\s+([\w<>,\s()\.[\]]+?)(?:\s*(PRIMARY\s+KEY|FOREIGN\s+KEY|UNIQUE|NOT\s+NULL|DEFAULT|REFERENCES))?\s*,?\s*$""",
-                    re.IGNORECASE)
+# The keys of a CREATE TABLE, in SQL and in the strings of code.
 _PK = re.compile(r"""(PRIMARY\s+KEY|UNIQUE)\s*\(([^)]*)\)""", re.IGNORECASE)
 _FK = re.compile(r"""FOREIGN\s+KEY\s*\(\s*(\w+)\s*\)\s*REFERENCES\s+(\w+)\s*\(\s*(\w+)\s*\)""", re.IGNORECASE)
 
-# Build steps and libraries.
-_NPM_SCRIPTS = re.compile(r'"scripts"\s*:\s*\{')
+# Libraries.
 _DEP_LINE = re.compile(r"""^\s*["']?([A-Za-z0-9@._/-]+)["']?\s*[=<>~!]{1,2}\s*([A-Za-z0-9._-]+)?""")
 
 
@@ -353,9 +352,26 @@ def text_in(read: MapRead, path: str) -> Optional[str]:
     return text
 
 
+@lru_cache(maxsize=8)
+def _lines_of(folder: str, rel: str, _stamp: Tuple[int, int, int]) -> Optional[Tuple[str, ...]]:
+    data = open_within(folder, rel)
+    return None if data is None else tuple(data.decode("utf-8", "replace").splitlines())
+
+
+def lines_within(folder: Path | str, rel: str) -> Optional[Tuple[str, ...]]:
+    """A project file's lines, or None when it may not be read. A drawing asks for many single lines of the same few
+    files, so the last ones stay at hand until they change. The stamp says only that: what may be read is decided by
+    ``open_within``."""
+    try:
+        info = os.stat(os.path.join(folder, rel))
+    except (OSError, ValueError):
+        return None
+    return _lines_of(str(folder), rel, (info.st_ino, info.st_size, info.st_mtime_ns))
+
+
 def _tidy_line(line: str) -> str:
     """A line of a project's file, safe to show: control characters gone, secrets redacted."""
-    clean = clean_text(line, 400).rstrip("\n")
+    clean = clean_text(line[:4000], 400).rstrip("\n")
     if _PRIVATE_KEY.search(clean) or _SECRET_LINE.search(clean):
         return "[redacted]"
     return clean
@@ -723,8 +739,8 @@ def _python(opened: ReadFile, lines: List[str]) -> None:
 
 def _js_ts(opened: ReadFile, lines: List[str]) -> None:
     for number, line in enumerate(lines, start=1):
-        for pattern in (_JS_IMPORT_FROM, _JS_IMPORT_BARE, _JS_REQUIRE):
-            found = pattern.search(line)
+        for word, pattern in (("from", _JS_IMPORT_FROM), ("import", _JS_IMPORT_BARE), ("require", _JS_REQUIRE)):
+            found = pattern.search(line) if word in line else None
             if found:
                 specifier = found[1]
                 opened.imports.append({"to": specifier, "line": number, "relative": specifier.startswith((".", "/")),
@@ -818,26 +834,31 @@ def _bracket_end(text: str, start: int) -> int:
     return index
 
 
-def _create_tables(text: str) -> List[Tuple[str, str, int, int]]:
-    """Every CREATE TABLE in ``text``: its name, the body inside its own brackets, and where it starts and ends.
+def _bodies(head_pattern: "re.Pattern[str]", text: str) -> Iterable[Tuple["re.Match[str]", str, int]]:
+    """Each statement ``head_pattern`` finds, with the body inside its own brackets and where that ends.
 
-    The body runs to the bracket that matches the one the table opens, so a column that carries its own
-    brackets -- ``REFERENCES project_stewardship(project_id)``, ``CHECK (x IN (0, 1))`` -- stays whole."""
-    out: List[Tuple[str, str, int, int]] = []
-    for head in _CREATE_HEAD.finditer(text):
-        start = head.end()  # just inside the table's opening bracket
+    The body runs to the bracket that matches the one the statement opens, so a column that carries its own
+    brackets -- ``REFERENCES project_stewardship(project_id)``, ``CHECK (x IN (0, 1))`` -- stays whole. A bracket that
+    never closes runs to the end of the text. A few of those are read; a file full of them is not worth its price."""
+    room = 4 * len(text)
+    for head in head_pattern.finditer(text):
+        start = head.end()  # just inside the opening bracket
         index = _bracket_end(text, start)
-        out.append((head[1], text[start:index], head.start(), index))
-    return out
+        yield head, text[start:index], index
+        room -= index - start
+        if room < 0:
+            return
+
+
+def _create_tables(text: str) -> List[Tuple[str, str, int, int]]:
+    """Every CREATE TABLE in ``text``: its name, its body, and where it starts and ends."""
+    return [(head[1], body, head.start(), index) for head, body, index in _bodies(_CREATE_HEAD, text)]
 
 
 def _virtual_tables(text: str) -> List[Tuple[str, str, List[str], int, int]]:
     """FTS and other virtual tables declared by a project: their name, module, columns and span."""
     out: List[Tuple[str, str, List[str], int, int]] = []
-    for head in _CREATE_VIRTUAL.finditer(text):
-        start = head.end()
-        index = _bracket_end(text, start)
-        body = text[start:index]
+    for head, body, index in _bodies(_CREATE_VIRTUAL, text):
         columns: List[str] = []
         for raw in _split_defs(body):
             definition = raw.strip()
@@ -869,9 +890,16 @@ def _select_columns(select: str) -> List[Dict[str, Any]]:
     return columns
 
 
+def _statement(text: str, start: int, end: int) -> str:
+    """The beginning of one SQL statement as it is shown, line by line under the map's own rule."""
+    return "\n".join(_tidy_line(row) for row in text[start:min(end, start + 40_000)].splitlines())[:4000]
+
+
 def _views_at(opened: ReadFile, text: str) -> None:
     """Every CREATE VIEW in ``text``: its name, columns, the tables it reads and its own SQL."""
     for head in _CREATE_VIEW.finditer(text):
+        if len(opened.views) >= MAX_FACTS_PER_KIND:
+            return
         line = text[:head.start()].count("\n") + 1
         end = text.find(";", head.end())
         if end < 0 or end - head.end() > 4000:
@@ -887,9 +915,8 @@ def _views_at(opened: ReadFile, text: str) -> None:
         for table in re.findall(r"\b(?:FROM|JOIN)\s+[\"'`\[]?(\w+)", body, re.IGNORECASE):
             if table not in reads and table.lower() not in ("select", "where"):
                 reads.append(table)
-        sql = "\n".join(_tidy_line(row) for row in text[head.start():end].splitlines())[:4000]
-        if len(opened.views) < MAX_FACTS_PER_KIND:
-            opened.views.append({"name": head[1], "line": line, "columns": columns, "reads": reads, "sql": sql})
+        opened.views.append({"name": head[1], "line": line, "columns": columns, "reads": reads,
+                             "sql": _statement(text, head.start(), end)})
 
 
 def _schema_at(opened: ReadFile, text: str) -> None:
@@ -899,9 +926,9 @@ def _schema_at(opened: ReadFile, text: str) -> None:
         if len(opened.tables) >= MAX_FACTS_PER_KIND:
             break
         line = text[:offset].count("\n") + 1
-        sql = "\n".join(_tidy_line(row) for row in text[offset:closed + 1].splitlines())[:4000]
         if any(one["name"] == name for one in opened.tables):
             continue
+        sql = _statement(text, offset, closed + 1)
         opened.tables.append({"name": name, "line": line, "kind": "virtual",
                               "columns": [{"name": col, "type": "", "must": False} for col in columns],
                               "keys": [], "sql": sql, "module": module})
@@ -916,7 +943,7 @@ def _table_at(opened: ReadFile, text: str) -> None:
     first, so a ``DEFAULT 0 CHECK (x IN (0, 1))`` never leaks into the column's type."""
     for name, body, offset, closed in _create_tables(text):
         line = text[:offset].count("\n") + 1
-        statement = "\n".join(_tidy_line(row) for row in text[offset:closed + 1].splitlines())[:4000]
+        statement = _statement(text, offset, closed + 1)
         columns: List[Dict[str, Any]] = []
         keys: List[Dict[str, Any]] = []
         for raw in _split_defs(body):
@@ -924,7 +951,7 @@ def _table_at(opened: ReadFile, text: str) -> None:
             if not definition:
                 continue
             if _CONSTRAINT.match(definition):
-                primary = _PK.search(definition)
+                primary = _PK.search(definition, 0, 2000)
                 if primary:
                     for part in primary[2].split(","):
                         keys.append({"kind": "primary" if primary[1].upper().startswith("PRIMARY") else "unique",
@@ -978,7 +1005,7 @@ def _json_manifest(opened: ReadFile, text: str) -> None:
     name = PurePosixPath(opened.path).name
     try:
         data = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):  # not JSON, or nested deeper than anything a person writes
         return
     if not isinstance(data, dict):
         return

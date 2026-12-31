@@ -34,14 +34,8 @@ def plural(n: int, word: str) -> str:
 
 def text_of(folder: str, path: str, line: int) -> Optional[str]:
     """One line of a project file by the map's own rule: bounded read, secrets redacted."""
-    raw = reader_mod.open_within(folder, path)
-    if raw is None:
-        return None
-    try:
-        lines = raw.decode("utf-8", "replace").splitlines()
-    except Exception:  # noqa: BLE001
-        return None
-    if not 0 < line <= len(lines):
+    lines = reader_mod.lines_within(folder, path)
+    if lines is None or not 0 < line <= len(lines):
         return None
     return reader_mod._tidy_line(lines[line - 1]).strip()
 
@@ -196,10 +190,9 @@ def things_of(tables: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 def column_line(folder: str, table: Dict[str, Any], column: str) -> Tuple[int, Optional[Tuple[str, int, str]]]:
     """The line inside a CREATE TABLE that names one column, and its proof."""
-    raw = reader_mod.open_within(folder, table["file"])
-    if raw is None:
+    lines = reader_mod.lines_within(folder, table["file"])
+    if lines is None:
         return table["line"], proof_at(folder, table["file"], table["line"])
-    lines = raw.decode("utf-8", "replace").splitlines()
     pattern = re.compile(r"\b%s\b" % re.escape(column))
     for index in range(int(table["line"]) - 1, min(len(lines), int(table["line"]) + 200)):
         if pattern.search(lines[index]):

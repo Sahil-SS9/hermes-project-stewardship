@@ -73,22 +73,7 @@ def _label(text: str, chars: int = 13, how: str = "") -> Dict[str, Any]:
             "h": 16 * (len(lines) + bool(how)) + 4}
 
 
-def _text_of(folder: str, path: str, line: int) -> Optional[str]:
-    """One line of a project file by the map's own rule: bounded read, secrets redacted."""
-    raw = reader_mod.open_within(folder, path)
-    if raw is None:
-        return None
-    try:
-        lines = raw.decode("utf-8", "replace").splitlines()
-    except Exception:  # noqa: BLE001
-        return None
-    if not 0 < line <= len(lines):
-        return None
-    return reader_mod._tidy_line(lines[line - 1]).strip()
-
-def _proof(folder: str, path: str, line: int) -> Optional[Tuple[str, int, str]]:
-    text = _text_of(folder, path, line)
-    return (path, line, text[:200]) if text else None
+_proof = tech_mod.proof_at
 
 
 def _stack(nodes: List[Dict[str, Any]], x: int, height: Optional[int] = None, gap: int = 24) -> int:
@@ -730,7 +715,7 @@ def _simple(pid: str, folder: str, label: str, group: Any, links: List[Dict[str,
 def _handler_name(folder: str, path: str, line: int) -> str:
     """The name of the handler a route line answers with: the next def or assignment after the route."""
     for step in (1, 2, 3):
-        text = _text_of(folder, path, line + step) or ""
+        text = tech_mod.text_of(folder, path, line + step) or ""
         match = re.match(r"(?:async\s+)?def\s+(\w+)|(\w+)\s*=\s*(?:router|app)\.", text)
         if match:
             return match.group(1) or match.group(2)

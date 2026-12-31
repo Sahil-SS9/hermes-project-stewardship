@@ -137,7 +137,7 @@ def load(root: str | Path, files: List[str]) -> Grouping:
         return fallback
     try:
         data = json.loads(candidate.read_text("utf-8", "replace"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         fallback.file_reason = "the grouping file is not readable JSON, so it was set aside"
         return fallback
     if not isinstance(data, dict) or not isinstance(data.get("parts"), list):

@@ -296,7 +296,7 @@ def _event_name(name: Optional[str]) -> Optional[str]:
     if len(name) < 3 or not re.match(r"^[A-Za-z][\w.:\-/]*$", name):
         return None
     return name
-_CONSTANT = re.compile(r"^\s*([A-Z][A-Z0-9_]{2,})\s*=\s*['\"]([\w.:\-/]+)['\"]", re.MULTILINE)
+_CONSTANT = re.compile(r"^[ \t]*([A-Z][A-Z0-9_]{2,})[ \t]*=[ \t]*['\"]([\w.:\-/]+)['\"]", re.MULTILINE)
 
 
 def _call_args(text: str, start: int) -> str:
@@ -678,7 +678,7 @@ def _observed_deployment(folder: str, read: reader_mod.MapRead) -> Dict[str, Any
         return {}
     try:
         data = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):
         return {}
     if not isinstance(data, dict) or not isinstance(data.get("services"), list):
         return {}

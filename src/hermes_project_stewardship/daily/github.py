@@ -427,7 +427,7 @@ class GitHub:
 def _plain(markdown: str, limit: int = 420) -> str:
     """The beginning of a text somebody wrote on GitHub, without its marks."""
     text = re.sub(r"<!--.*?-->", "", clean_text(markdown, 20_000), flags=re.S)
-    text = re.sub(r"!?\[([^\]\n]*)\]\([^)\n]*\)", r"\1", text)
+    text = re.sub(r"!?\[([^\]\n]{0,400})\]\([^)\n]{0,2000}\)", r"\1", text)
     text = re.sub(r"(?m)^[ \t]*(?:#{1,6}|>)[ \t]*", "", text)
     text = re.sub(r"\*{1,3}(?=\S)|(?<=\S)\*{1,3}|`+", "", text)
     text = re.sub(r"\n{3,}", "\n\n", text).strip()

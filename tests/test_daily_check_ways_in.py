@@ -382,6 +382,13 @@ def test_days_and_closed_problems_are_kept_for_a_year(tmp_path):
     assert [row["repo"] for row in check.db.problems("1=1")] == ["me/open"] and check.db.day("2026-12-27") is None
 
 
+def test_a_strangers_text_cannot_keep_hermes_busy():
+    """Anybody can write to a public project. The whole of Hermes waits while a text is made plain."""
+    begun = time.process_time()
+    assert github._plain("[" * 20_000).startswith("[[[")
+    assert time.process_time() - begun < 1
+
+
 def test_a_repository_that_vanishes_between_thread_pages_is_left_out():
     github_client = GitHub(lambda *_, **__: None, lambda _: "")
     calls = []

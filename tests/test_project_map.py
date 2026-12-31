@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -179,9 +180,12 @@ def test_a_line_that_looks_like_a_secret_is_shown_redacted():
     for line in ('api_key="SYNT-MARKER-9f3a7c"', "password: SYNT-MARKER-9f3a7c", "AWS_SECRET_ACCESS_KEY=SYNT-MARKER-9f3a7c",
                  '{"token":"SYNT-MARKER-9f3a7c"}', '"password" : "SYNT-MARKER-9f3a7c",', "'client_secret': 'SYNT-MARKER-9f3a7c'",
                  '"ClientSecret": "SYNT-MARKER-9f3a7c"', '"accessToken":"SYNT-MARKER-9f3a7c"',
+                 "SECRET_KEY = 'SYNT-MARKER-9f3a7c'", "STRIPE_SECRET_KEY=SYNT-MARKER-9f3a7c", 'password1 = "SYNT-MARKER-9f3a7c"',
+                 "DB_PASSWORD_2=SYNT-MARKER-9f3a7c", 'const authToken = "SYNT-MARKER-9f3a7c"',
                  r'body = "{\"token\":\"SYNT-MARKER-9f3a7c\"}"'):
         assert reader_mod._tidy_line(line) == "[redacted]", line
-    for line in ("plain = 1", '"max_tokens": 4096,', "nextToken = tokens[i]", '"tokenizer": "bpe"'):
+    for line in ("plain = 1", '"max_tokens": 4096,', "nextToken = tokens[i]", '"tokenizer": "bpe"', "secret_keys = []",
+                 'tokenType: "bearer"', 'grant = "refresh_token"'):
         assert reader_mod._tidy_line(line) == line, "an ordinary line stays readable"
 
 
@@ -1262,6 +1266,70 @@ def test_a_deleted_file_still_appears_in_its_commit_change(tmp_path):
     gone = files["settings.py"]
     assert (gone["how"], gone["add"], gone["del"]) == ("deleted", 0, 4) and "how" not in files["keep.py"]
     assert "-DEBUG = False" in gone["hunks"][0][4] and "SYNT-" not in json.dumps(code)
+
+
+AWKWARD = {
+    "words.js": "import export " * 20_000,
+    "blank.py": "\n" * 100_000 + "X = 1\n",
+    "keys.sql": "CREATE TABLE t (\n id INT,\n UNIQUE '" + "UNIQUE(" * 40_000 + "'\n);\n",
+    "open.sql": "CREATE TABLE t (\n" * 8_000,
+    "virtual.sql": "CREATE VIRTUAL TABLE x USING fts5(" * 3_000,
+    "classes.py": "class A(\n" * 14_000,
+    "routes.py": '@app.get("/x")\n' * 14_000,
+    "requirements.txt": "".join(f"lib{n}==1\n" for n in range(40_000)),
+    "package.json": json.dumps({"dependencies": {f"lib{n}": "1" for n in range(12_000)}}),
+    "nested.json": "[" * 100_000,  # as in the test files of many JSON readers; it kept the whole map from opening
+}
+
+
+@pytest.mark.parametrize("name", sorted(AWKWARD))
+def test_an_awkward_file_does_not_hold_up_the_map(tmp_path, name):
+    """Hermes waits while a project is read. Each of these is under the size limit, and took from 14 seconds to minutes
+    when a file was read again for every fact in it, or a pattern started over at every word."""
+    from hermes_project_stewardship.projectmap.atlas import atlas
+
+    place = make_project(tmp_path)
+    (place / name).write_text(AWKWARD[name])
+    service = ProjectMap(lambda: [str(place)])
+    begun = time.process_time()
+    drawn = atlas(service, _project_id(str(place)))
+    assert time.process_time() - begun < 8
+    assert "src/shop/service.py" in json.dumps(drawn), "the rest of the project is drawn as ever"
+
+
+def test_long_and_unfinished_code_still_gives_its_facts(tmp_path):
+    """What keeps an awkward file cheap takes nothing from an ordinary one."""
+    place = tmp_path / "kept"
+    place.mkdir()
+    (place / "bundle.js").write_text('export{a};export const b=1;import{c as d}from"./c.js";' + "x();" * 3_000 + "\n")
+    (place / "store.py").write_text(
+        'NOTE = "CREATE TABLE unfinished ("\n\nSCHEMA = """\nCREATE TABLE orders (\n    id INTEGER PRIMARY KEY,\n'
+        '    shop_id INTEGER REFERENCES shops(id),\n    UNIQUE (shop_id, id)\n);\n"""\n\n\n  \nEVENT = "order.made"\n')
+    read = reader_mod.read(str(place))
+    files = {one.path: one for one in read.files}
+    assert [one["to"] for one in files["bundle.js"].imports] == ["./c.js"]
+    tables = {one["name"]: one for one in files["store.py"].tables}
+    assert [one["name"] for one in tables["orders"]["columns"]] == ["id", "shop_id"]
+    assert {(one["kind"], one["column"]) for one in tables["orders"]["keys"]} >= {("unique", "shop_id"), ("unique", "id")}
+    from hermes_project_stewardship.projectmap import atlas_behaviour
+    assert [found.groups() for found in atlas_behaviour._CONSTANT.finditer(read.texts["store.py"])] == [("EVENT", "order.made")]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="needs a symbolic link")
+def test_a_line_is_read_again_once_its_file_has_changed(tmp_path):
+    from hermes_project_stewardship.projectmap.atlas_tech import text_of
+
+    place = make_project(tmp_path)
+    file = place / "src" / "shop" / "service.py"
+    file.write_text("first = 1\nsecond = 2\n")
+    assert [text_of(str(place), "src/shop/service.py", n) for n in (1, 2, 3)] == ["first = 1", "second = 2", None]
+    file.write_text("changed = 1\n")
+    assert text_of(str(place), "src/shop/service.py", 1) == "changed = 1"
+    outside = tmp_path / "outside.py"
+    outside.write_text("private = 1\n")
+    file.unlink()
+    file.symlink_to(outside)
+    assert text_of(str(place), "src/shop/service.py", 1) is None, "what was read before opens no way out of the project"
 
 
 def test_files_outside_the_reading_cost_one_question_per_change(tmp_path):
