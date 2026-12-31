@@ -807,5 +807,12 @@ def test_the_atlas_redacts_secrets_and_keeps_the_reading_limits(tmp_path):
     assert all(secret not in p[2] for p in proofs)
 
 
+def test_a_short_name_that_is_another_projects_id_opens_none_of_its_chats(tmp_path, monkeypatch):
+    projects = [{"id": "p-1", "slug": "p-2", "repo_path": "/work/shop"}, {"id": "p-2", "slug": "other", "repo_path": "/work/other"}]
+    host = SimpleNamespace(list_existing_projects=lambda: {"projects": projects})
+    monkeypatch.setattr(MapBoard, "_ask", lambda self, ask: ask(host))
+    assert MapBoard(lambda: tmp_path).project_keys() == [("/work/shop", ("p-1",)), ("/work/other", ("p-2", "other"))]
+
+
 def test_no_project_is_named_when_hermes_does_not_answer(tmp_path):
     assert MapBoard(lambda: tmp_path / "no-hermes-here").project_keys() == []

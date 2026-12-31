@@ -55,14 +55,16 @@ class MapBoard:
         except MapError:
             return []
 
-    def project_keys(self) -> List[Tuple[str, Tuple[str, str]]]:
+    def project_keys(self) -> List[Tuple[str, Tuple[str, ...]]]:
         """Each project's folder, with the two names it can be set up under in the app: Hermes's id for it and its
-        short name (persistence/project_registry.py). None when Hermes does not answer."""
+        short name (persistence/project_registry.py). A short name that is another project's id is that project's, so
+        it is left out. None when Hermes does not answer."""
         try:
             projects = self._ask(lambda host: host.list_existing_projects()["projects"])
         except MapError:
             return []
-        return [(str(project["repo_path"]), (str(project["id"]), str(project["slug"]))) for project in projects]
+        ids = {str(project["id"]) for project in projects}
+        return [(str(project["repo_path"]), (str(project["id"]), *({str(project["slug"])} - ids))) for project in projects]
 
     def make(self, *, title: str, body: str, key: str, by: str) -> str:
         """A task that waits; the same ``key`` gives the same task until it is dropped."""

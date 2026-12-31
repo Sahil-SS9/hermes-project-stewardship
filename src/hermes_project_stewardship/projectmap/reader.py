@@ -353,7 +353,7 @@ def text_in(read: MapRead, path: str) -> Optional[str]:
 
 
 @lru_cache(maxsize=8)
-def _lines_of(folder: str, rel: str, _stamp: Tuple[int, int, int]) -> Optional[Tuple[str, ...]]:
+def _lines_of(folder: str, rel: str, _stamp: Tuple[int, ...]) -> Optional[Tuple[str, ...]]:
     data = open_within(folder, rel)
     return None if data is None else tuple(data.decode("utf-8", "replace").splitlines())
 
@@ -366,7 +366,7 @@ def lines_within(folder: Path | str, rel: str) -> Optional[Tuple[str, ...]]:
         info = os.stat(os.path.join(folder, rel))
     except (OSError, ValueError):
         return None
-    return _lines_of(str(folder), rel, (info.st_ino, info.st_size, info.st_mtime_ns))
+    return _lines_of(str(folder), rel, (info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
 
 
 def _tidy_line(line: str) -> str:

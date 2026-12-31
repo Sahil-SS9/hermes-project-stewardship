@@ -1325,6 +1325,11 @@ def test_a_line_is_read_again_once_its_file_has_changed(tmp_path):
     assert [text_of(str(place), "src/shop/service.py", n) for n in (1, 2, 3)] == ["first = 1", "second = 2", None]
     file.write_text("changed = 1\n")
     assert text_of(str(place), "src/shop/service.py", 1) == "changed = 1"
+    was = file.stat()
+    file.write_text("another = 1\n")
+    os.utime(file, ns=(was.st_atime_ns, was.st_mtime_ns))  # as long as before, and dated as before
+    assert file.stat().st_size == was.st_size
+    assert text_of(str(place), "src/shop/service.py", 1) == "another = 1"
     outside = tmp_path / "outside.py"
     outside.write_text("private = 1\n")
     file.unlink()
