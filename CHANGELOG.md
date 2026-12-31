@@ -18,7 +18,7 @@ notes of 0.6.0 below as well.
 - On the Project Map, a project whose short name is another project's Hermes id
   no longer offers that project's chats.
 - The Project Map reads a line again after any change of its file, also when the
-  new file has the same size and date.
+  new file has the same size and date. (On Windows one of the two has to differ.)
 
 ### Changed
 - `stewardctl workflows tick` and `stewardctl transfer retry` with
